@@ -1,0 +1,86 @@
+package platform
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"time"
+)
+
+// NextNo sinh số chứng từ dạng PREFIX-YYMM-0001 (vd CV-2612-0001), an toàn khi chạy song song.
+func NextNo(ctx context.Context, q Querier, prefix string, t time.Time) (string, error) {
+	key := fmt.Sprintf("%s-%s", prefix, t.In(VN).Format("0601"))
+	var n int
+	err := q.QueryRow(ctx, `INSERT INTO sys_seq (prefix, last_no) VALUES ($1, 1)
+		ON CONFLICT (prefix) DO UPDATE SET last_no = sys_seq.last_no + 1 RETURNING last_no`, key).Scan(&n)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s-%04d", key, n), nil
+}
+
+// NextCode sinh mã liên tục không theo tháng, vd NV0001.
+func NextCode(ctx context.Context, q Querier, prefix string, width int) (string, error) {
+	var n int
+	err := q.QueryRow(ctx, `INSERT INTO sys_seq (prefix, last_no) VALUES ($1, 1)
+		ON CONFLICT (prefix) DO UPDATE SET last_no = sys_seq.last_no + 1 RETURNING last_no`, "CODE:"+prefix).Scan(&n)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s%0*d", prefix, width, n), nil
+}
+
+// Audit ghi nhật ký thao tác (lỗi ghi log không chặn nghiệp vụ).
+func Audit(ctx context.Context, q Querier, userID int64, feature, action, entity string, entityID any, oldData, newData any, ip string) {
+	toJSON := func(v any) any {
+		if v == nil {
+			return nil
+		}
+		b, err := json.Marshal(v)
+		if err != nil || string(b) == "null" {
+			return nil
+		}
+		return string(b)
+	}
+	_, _ = q.Exec(ctx, `INSERT INTO sys_audit_log (user_id, feature_code, action, entity, entity_id, old_data, new_data, ip)
+		VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8)`, userID, feature, action, entity, fmt.Sprint(entityID), toJSON(oldData), toJSON(newData), ip)
+}
+
+// Param đọc tham số hệ thống.
+func Param(ctx context.Context, q Querier, code, def string) string {
+	var v *string
+	if err := q.QueryRow(ctx, `SELECT value FROM sys_param WHERE code = $1`, code).Scan(&v); err != nil || v == nil || *v == "" {
+		return def
+	}
+	return *v
+}
+
+func ParamFloat(ctx context.Context, q Querier, code string, def float64) float64 {
+	f, err := strconv.ParseFloat(Param(ctx, q, code, ""), 64)
+	if err != nil {
+		return def
+	}
+	return f
+}
+
+// RoundTo làm tròn tiền đến bội số unit (vd 1000).
+func RoundTo(v float64, unit float64) float64 {
+	if unit <= 0 {
+		unit = 1
+	}
+	if v >= 0 {
+		return float64(int64(v/unit+0.5)) * unit
+	}
+	return -float64(int64(-v/unit+0.5)) * unit
+}
+
+// PeriodLocked kiểm tra kỳ công đã khóa chưa.
+func PeriodLocked(ctx context.Context, q Querier, d time.Time) (bool, error) {
+	var st string
+	err := q.QueryRow(ctx, `SELECT status FROM att_period WHERE period = $1`, d.In(VN).Format("2006-01")).Scan(&st)
+	if err != nil {
+		return false, nil
+	}
+	return st == "LOCKED", nil
+}

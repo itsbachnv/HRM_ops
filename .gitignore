@@ -1,0 +1,33 @@
+# Config & bí mật (giữ .env.example làm mẫu)
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/dev-dist/
+frontend/*.tsbuildinfo
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+frontend/e2e-shots/
+
+# Backend
+backend/bin/
+backend/data/
+backend/web/dist/*
+!backend/web/dist/index.html
+backend/coverage.out
+
+# Log, file tạm, IDE, hệ điều hành
+*.log
+*.tmp
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

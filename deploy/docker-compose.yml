@@ -1,0 +1,67 @@
+# HRM-Ops — cổng riêng (máy đang có dự án khác dùng cổng mặc định):
+#   5100 backend (app) · 5200 frontend dev (Vite) · 5300 PostgreSQL · 5400 Caddy HTTP · 5443 Caddy HTTPS
+name: hrm-ops
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: hrm-ops-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-hrm}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hrm}
+      POSTGRES_DB: ${DB_NAME:-hrm}
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${DB_PORT:-5300}:5432"
+    volumes:
+      - hrm_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-hrm} -d ${DB_NAME:-hrm}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    profiles: ["prod"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: hrm-ops:latest
+    container_name: hrm-ops-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ../.env
+    environment:
+      APP_PORT: "5100"
+      DB_URL: postgres://${DB_USER:-hrm}:${DB_PASSWORD:-hrm}@db:5432/${DB_NAME:-hrm}?sslmode=disable
+      DB_RO_URL: postgres://hrm_ro:${DB_RO_PASSWORD:-hrm_ro}@db:5432/${DB_NAME:-hrm}?sslmode=disable
+      FILE_DIR: /data/files
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:5100:5100"
+    volumes:
+      - hrm_files:/data/files
+
+  caddy:
+    profiles: ["prod"]
+    image: caddy:2-alpine
+    container_name: hrm-ops-caddy
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "5400:80"
+      - "5443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  hrm_db:
+  hrm_files:
+  caddy_data:

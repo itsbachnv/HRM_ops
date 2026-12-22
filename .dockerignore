@@ -1,0 +1,13 @@
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+frontend/e2e-shots
+backend/bin
+backend/data
+.env
+**/.git
+frontend/*.tsbuildinfo
+*.log
+.env.*
+!.env.example

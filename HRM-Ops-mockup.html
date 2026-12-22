@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRM-Ops – Mockup</title>
+<meta name="claude:search" content="Mockup giao diện hệ thống quản lý nhân sự và vận hành: lịch làm việc, giao việc, hồ sơ nhân sự, điểm danh, duyệt chấm công bù, chuyến bốc xếp, soát phiếu cân xe hàng, lương nháp, phân quyền theo mã tính năng và khai báo SEARCH/SEARCHFLD. Thanh bên đen, điểm nhấn xanh bạc hà, tìm tính năng theo mã bằng Ctrl+K. Dạng ERP, HRM, admin dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e100f);--panel:light-dark(#f5f6f5,#161917);--card:light-dark(#ffffff,#121513);
+  --ink:light-dark(#0b0b0c,#eef1ef);--muted:light-dark(#5b625e,#9ba49f);--line:light-dark(#e3e6e4,#272c29);
+  --mint:#b8f5d0;--mint-2:light-dark(#e9fbf0,#173326);--side:#0b0b0c;
+  --ok:light-dark(#137141,#7fe0a8);--ok-bg:light-dark(#e2f6ea,#12301f);
+  --warn:light-dark(#8f5500,#f5c56b);--warn-bg:light-dark(#fff0d4,#36280d);
+  --bad:light-dark(#b0261c,#ff9c90);--bad-bg:light-dark(#fde3df,#3b1612);
+  --info:light-dark(#3b4a8f,#a9b7ff);--info-bg:light-dark(#e9edff,#1c2140)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.scroll{overflow-x:auto}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);color:#dfe4e1;position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 12px 24px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.brand b{font:700 19px "Space Grotesk",sans-serif;color:#fff;letter-spacing:-.01em}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--mint);display:grid;place-items:center;color:#0b0b0c;font:700 13px "Space Grotesk";font-style:normal}
+.codebox{display:flex;align-items:center;gap:8px;width:100%;height:42px;border-radius:10px;border:1px solid #2b302d;background:#151816;color:#9ba49f;padding:0 10px;text-align:left}
+.codebox:hover{border-color:#3d4440}
+.codebox span{flex:1}
+.kbd{font:600 11px ui-monospace,monospace;border:1px solid #3a403c;border-radius:5px;padding:1px 5px;color:#c7cec9}
+.nav-h{display:flex;align-items:center;gap:9px;width:100%;border:0;background:transparent;color:#eef1ef;padding:9px 8px;border-radius:8px;font-size:14px;font-weight:600;text-align:left}
+.nav-h:hover{background:#1a1e1b}
+.nav-h .c{background:#2a302c;color:#eef1ef}
+.nav-h.cur .c{background:var(--mint);color:#0b0b0c}
+.nav-h .cv{margin-left:auto;color:#7f8883;transition:transform .15s;flex:none}
+.nav-h .n{margin-left:auto}.nav-h .n+.cv{margin-left:6px}
+.nav-h.open .cv{transform:rotate(180deg)}
+.nav-sub{padding:2px 0 8px 10px;border-left:1px solid #262b28;margin-left:18px}
+.nav-g{font-size:11.5px;color:#7f8883;margin:6px 8px 4px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;color:#d5dbd7;text-decoration:none;font-size:14px}
+.nav a:hover{background:#1a1e1b}
+.nav a.on{background:var(--mint);color:#0b0b0c;font-weight:600}
+.nav a.on .c{background:#0b0b0c;color:var(--mint)}
+.nav .c{font:600 11px ui-monospace,monospace;background:#1f2421;color:#9fe9bd;border-radius:5px;padding:1px 5px;flex:none}
+.nav .n{margin-left:auto;font-size:11px;font-weight:700;background:#f5c56b;color:#0b0b0c;border-radius:99px;padding:0 6px}
+.side-foot{margin-top:auto;font-size:12px;color:#7f8883;padding:0 8px}
+@media(max-width:980px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:0 auto 0 0;width:270px;z-index:50;transform:translateX(-102%);transition:transform .2s}.side.open{transform:none}}
+</style>
+<div class="shell">
+<aside class="side" id="side">
+  <div class="brand"><i>HR</i><b>HRM-Ops</b></div>
+  <button class="codebox" id="openPal" aria-label="Tìm tính năng theo mã"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Nhập mã, vd 1101</span><em class="kbd">Ctrl K</em></button>
+  <nav class="nav" id="nav"></nav>
+  <div class="side-foot">Mockup giao diện · dữ liệu mẫu</div>
+</aside>
+
+<style>
+.main{display:flex;flex-direction:column;min-height:100vh}
+.top{display:flex;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);z-index:20}
+.menu-btn{display:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+@media(max-width:980px){.menu-btn{display:grid;place-items:center}.top{padding:12px 16px}}
+.crumb{font-size:13px;color:var(--muted)}
+.user{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--mint);color:#0b0b0c;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.page{padding:24px 28px 60px;max-width:1400px;width:100%}
+@media(max-width:980px){.page{padding:18px 16px 60px}}
+.ph{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.ph h1{font-size:clamp(26px,3.2vw,36px);font-weight:700;letter-spacing:-.02em}
+.ph .code{font:700 13px ui-monospace,monospace;background:var(--mint);color:#0b0b0c;border-radius:6px;padding:3px 8px;vertical-align:6px;margin-right:10px}
+.ph p{margin:6px 0 0;color:var(--muted)}
+.ph .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.mint{background:var(--mint);color:#0b0b0c;border-color:var(--mint)}
+.btn.ok{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+.btn.danger{color:var(--bad)}
+.btn.sm{height:32px;padding:0 11px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn:focus-visible,.codebox:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.pad{padding:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+@media(max-width:1180px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.p-ok{background:var(--ok-bg);color:var(--ok)}.p-warn{background:var(--warn-bg);color:var(--warn)}.p-bad{background:var(--bad-bg);color:var(--bad)}.p-info{background:var(--info-bg);color:var(--info)}.p-mute{background:var(--panel);color:var(--muted)}
+.p-mint{background:var(--mint);color:#0b0b0c}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;font-size:12.5px;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover td{background:color-mix(in srgb,var(--mint) 14%,transparent)}
+tr.click{cursor:pointer}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+.field input,.field select,.field textarea,.inp{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 11px;background:var(--card);font-weight:400;font-size:15px}
+.field textarea{height:auto;padding:9px 11px;min-height:84px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:14px 16px;border-bottom:1px solid var(--line)}
+.filters .field{min-width:160px;flex:1;max-width:240px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{height:34px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:600}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .n{opacity:.6;margin-left:4px}
+.note{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.meta-badge{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;background:var(--mint-2);border:1px solid color-mix(in srgb,var(--mint) 70%,var(--line));border-radius:8px;padding:4px 9px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+</style>
+<div class="main">
+  <header class="top" id="top"></header>
+  <main class="page" id="page"></main>
+</div>
+</div>
+
+<style>
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:60;opacity:0;pointer-events:none;transition:opacity .18s}
+.drawer-bg.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:61;transform:translateX(102%);transition:transform .22s;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.drawer.show{transform:none}
+.dh{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.dh h3{font-size:20px}
+.db{padding:20px 22px;overflow-y:auto;flex:1}
+.df{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fgrid .full{grid-column:1/-1}
+@media(max-width:520px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.fgroup{font:600 13px "Space Grotesk";margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.fgroup:first-child{margin-top:0}
+.pal-bg{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:70;display:none;align-items:flex-start;justify-content:center;padding-top:12vh}
+.pal-bg.show{display:flex}
+.pal{width:min(560px,92vw);background:var(--bg);border-radius:16px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.pal input{width:100%;height:58px;border:0;border-bottom:1px solid var(--line);padding:0 18px;font-size:18px;background:transparent;outline:none}
+.pal ul{list-style:none;margin:0;padding:8px;max-height:52vh;overflow-y:auto}
+.pal li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer}
+.pal li.on{background:var(--mint);color:#0b0b0c}
+.pal li .c{font:700 13px ui-monospace,monospace;width:44px}
+.pal li small{margin-left:auto;opacity:.65}
+.pal .hint{font-size:12px;color:var(--muted);padding:8px 18px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .2s;z-index:90}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="drawer-bg" id="dbg"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="pal-bg" id="palBg"><div class="pal" role="dialog" aria-label="Tìm tính năng">
+  <input id="palIn" placeholder="Gõ mã (1101) hoặc tên tính năng…" autocomplete="off">
+  <ul id="palList"></ul>
+  <div class="hint">↑↓ chọn · Enter mở · Esc đóng · chỉ hiện tính năng bạn có quyền xem</div>
+</div></div>
+<div class="toast" id="toast"></div>
+<nav class="tabbar" id="tabbar" aria-label="Điều hướng chính"></nav>
+<template id="tplPaper"><h4>PHIẾU CÂN HÀNG</h4><div class="c">TRẠM CÂN SỐ 2 · Cân điện tử 80 tấn</div>
+     <div class="r"><span>Số phiếu:</span><b>PC-0215847</b></div>
+     <div class="r"><span>Ngày:</span><b>21/12/2026</b></div>
+     <div class="r"><span>Giờ cân L1 / L2:</span><b>08:42 / 09:15</b></div>
+     <div class="r"><span>Biển số xe:</span><b>51C-482.<span class="blur">17</span></b></div>
+     <div class="r"><span>Lái xe:</span><span class="hw">Ng. Văn Tâm</span></div>
+     <div class="r"><span>Khách hàng:</span><b>KH-0042</b></div>
+     <div class="r"><span>Hàng hóa:</span><b>Thép cuộn D10</b></div>
+     <div class="r"><span>TL tổng (kg):</span><b>32.480</b></div>
+     <div class="r"><span>TL bì (kg):</span><b>11.260</b></div>
+     <div class="r"><span>TL hàng (kg):</span><b>21.220</b></div>
+     <div class="r"><span>Đơn giá (đ/tấn):</span><span class="hw">85.000</span></div>
+     <div class="r"><span>Thành tiền (đ):</span><b>1.803.700</b></div>
+     <div class="sig"><span>Người cân</span><span>Lái xe</span></div></template>
+<style>
+/* ===== Mobile app shell ===== */
+.tabbar{display:none}
+.mt{display:flex;align-items:center;gap:8px;width:100%}
+.mtt{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.mtt b{font:700 19px "Space Grotesk",sans-serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtt span{font-size:11.5px;color:var(--muted)}
+.ibtn{width:42px;height:42px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;flex:none}
+.ibtn:active{background:var(--panel)}
+.ibtn svg{width:22px;height:22px}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;background:var(--ink);color:var(--bg);display:grid;place-items:center;border:0;z-index:25;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.fab svg{width:26px;height:26px}
+.mbar{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));padding:12px 14px 10px;background:linear-gradient(to bottom,transparent,var(--bg) 28%);z-index:24;display:flex;gap:10px}
+.mbar .btn{flex:1;height:50px;border-radius:14px;font-size:15.5px;justify-content:center}
+.mlist{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mrow{display:flex;gap:12px;align-items:center;padding:12px 14px;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:transparent;min-height:64px}
+.mrow:last-child{border-bottom:0}
+.mrow:active{background:var(--panel)}
+.mrow .tt{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .st{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .mid{flex:1;min-width:0}
+.mrow .rt{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.mrow .cc{font:700 11.5px ui-monospace,monospace;background:var(--mint);color:#0b0b0c;border-radius:6px;padding:2px 6px;flex:none}
+.chev{color:var(--muted);flex:none}
+.hs{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 12px;padding:2px 14px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.hs .tab,.hs .stat{flex:none}
+.hs .stat{min-width:112px;padding:10px 12px}
+.hs .stat b{font-size:22px}
+.msearch{display:flex;align-items:center;gap:8px;height:46px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--panel);margin-bottom:12px}
+.msearch input{flex:1;border:0;background:transparent;font-size:16px;outline:none;height:100%}
+.msec{font:600 13px "Space Grotesk",sans-serif;color:var(--muted);margin:18px 4px 8px}
+.mcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:4px 8px 10px}
+.mcal-grid .w{font-size:11.5px;color:var(--muted);text-align:center;font-weight:600;padding:4px 0}
+.mc{height:50px;border:0;background:transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px}
+.mc.out{opacity:.3}
+.mc.today b{color:var(--ok);text-decoration:underline;text-underline-offset:3px}
+.mc.sel{background:var(--ink);color:var(--bg)}
+.mc.sel.today b{color:var(--mint)}
+.mdots{display:flex;gap:3px;height:6px}
+.mdots .dot{width:6px;height:6px}
+.dk{background:var(--ink)}.mc.sel .dk{background:var(--bg)}
+.hero{background:var(--side);color:#fff;border-radius:20px;padding:18px}
+.hero .clock{font:700 44px "Space Grotesk";letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.hero .btn{height:52px;border-radius:14px;width:100%;justify-content:center;font-size:16px;margin-top:14px}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.seg.full{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin-top:10px}
+.seg.full button{height:44px;font-size:13.5px}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:block;width:100%;text-align:left}
+.mcard .row{display:flex;align-items:center;gap:8px}
+.mcard .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mcard .acts .btn{height:44px;justify-content:center}
+.mimg{border-radius:16px;overflow:hidden;margin-bottom:12px}
+.mimg .imgbox{min-height:auto;padding:16px 12px;border-radius:0}
+.mimg .paper{font-size:11.5px;padding:14px}
+.mperm summary{list-style:none;display:flex;align-items:center;gap:8px;padding:14px;font:600 15px "Space Grotesk";cursor:pointer}
+.mperm summary::-webkit-details-marker{display:none}
+.mperm details{border-bottom:1px solid var(--line)}
+.mperm details:last-child{border-bottom:0}
+.prow{padding:10px 14px;border-top:1px solid var(--line)}
+.acts6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
+.acts6 label{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:6px 0;border-radius:10px;border:1px solid var(--line)}
+.acts6 label:has(input:checked){background:var(--mint);color:#0b0b0c;border-color:var(--mint)}
+.acts6 input{width:0;height:0;opacity:0;position:absolute}
+.acts6 b{font-size:13px;color:inherit}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left}
+.tile b{display:block;font:700 15px "Space Grotesk"}
+.tile span{font-size:12.5px;color:var(--muted)}
+.tile .cc{font:700 12px ui-monospace,monospace;background:var(--mint);color:#0b0b0c;border-radius:6px;padding:2px 6px;display:inline-block;margin-bottom:8px}
+a.btn{color:inherit;text-decoration:none}
+.msearch svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.mperm summary .cc{font:700 11.5px ui-monospace,monospace;background:var(--mint);color:#0b0b0c;border-radius:6px;padding:2px 6px}
+.mperm details[open] summary .chev{transform:rotate(90deg)}
+.mperm summary .chev{transition:transform .15s}
+@media(max-width:760px){
+  .mcard .shift{display:inline-block}
+  .grid2{grid-template-columns:minmax(0,1fr)!important}
+  .fgrid{grid-template-columns:minmax(0,1fr)!important}
+  .side,.menu-btn{display:none!important}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .top{padding:calc(8px + env(safe-area-inset-top)) 10px 8px 12px;min-height:60px}
+  .page{padding:12px 14px calc(100px + env(safe-area-inset-bottom))}
+  .page.hasbar{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+  .ph{margin-bottom:12px}.ph h1,.ph>div>p{display:none}.ph .acts{margin-left:0}
+  .tabbar{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--muted);text-decoration:none;font-weight:600;padding:2px 0;position:relative}
+  .tabbar .ic{width:56px;height:30px;border-radius:99px;display:grid;place-items:center;transition:background .15s}
+  .tabbar svg{width:23px;height:23px}
+  .tabbar a.on{color:var(--ink)}.tabbar a.on .ic{background:var(--mint);color:#0b0b0c}
+  .tabbar .bd{position:absolute;top:0;left:calc(50% + 8px);background:var(--bad);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:16px}
+  .drawer{top:auto;left:0;right:0;width:100%;height:94dvh;border-radius:20px 20px 0 0;transform:translateY(102%);border-left:0;border-top:1px solid var(--line)}
+  .drawer.show{transform:none}
+  .drawer::before{content:"";width:40px;height:5px;border-radius:9px;background:var(--line);position:absolute;top:7px;left:50%;margin-left:-20px}
+  .dh{padding:20px 16px 12px}.dh h3{font-size:18px}
+  .db{padding:16px}
+  .df{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}.df .btn{flex:1;height:48px;justify-content:center}
+  .fgrid{grid-template-columns:minmax(0,1fr)}
+  .field input,.field select,.field textarea,.inp,.tinp{font-size:16px;height:46px}
+  .pal-bg{padding-top:0;align-items:stretch}.pal{width:100%;border-radius:0;height:100dvh;border:0}.pal ul{max-height:none}
+  .pal input{padding-top:env(safe-area-inset-top);height:calc(62px + env(safe-area-inset-top))}
+  .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top));max-width:90%}
+  .toast.show{transform:translate(-50%,0)}
+  .xf{grid-template-columns:minmax(0,1fr) 46px;gap:4px 10px}.xf label{grid-column:1/-1}.xf input{height:46px;font-size:16px}
+}
+</style>
+
+
+<style>
+/* Calendar 1301 */
+.cal-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.cal-head h3{font-size:20px;margin-right:auto}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal .dow{font-size:12px;font-weight:600;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.day{min-height:104px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 8px;display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card);border-top:0;border-left:0}
+.day:nth-child(7n){border-right:0}
+.day.out{background:var(--panel);color:var(--muted)}
+.day.sel{outline:2px solid var(--ink);outline-offset:-2px;position:relative;z-index:1}
+.day .d{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.day.today .d b{background:var(--ink);color:var(--bg);border-radius:99px;padding:0 7px}
+.shift{font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 6px;background:var(--panel);width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shift.hc{background:var(--mint-2)}.shift.night{background:var(--info-bg);color:var(--info)}.shift.off{color:var(--muted)}
+.tcount{font-size:11.5px;color:var(--muted);display:flex;gap:4px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.d-ok{background:var(--ok)}.d-half{background:#e0a020}.d-bad{background:var(--bad)}.d-none{background:var(--line)}
+.att{margin-left:auto}
+@media(max-width:700px){.day{min-height:64px;padding:5px}.shift,.tcount span{display:none}}
+.task{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.task:last-child{border-bottom:0}
+.task .t{font-weight:600}
+.task .chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex:none;margin-top:1px;background:var(--card);display:grid;place-items:center}
+.task.done .chk{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.task.done .t{text-decoration:line-through;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+/* Kanban 1302 */
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.kan{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--panel);border-radius:14px;padding:12px;min-height:200px}
+.col h3{font-size:15px;display:flex;justify-content:space-between;margin:2px 4px 10px}
+.kc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.kc .t{font-weight:600;margin:4px 0 8px}
+.kc .f{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.avs{display:flex;margin-left:auto}
+.avs span{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:10.5px;font-weight:700;display:grid;place-items:center;border:2px solid var(--card);margin-left:-6px}
+.prio{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
+.pr4{background:var(--bad);color:#fff}.pr3{background:var(--warn-bg);color:var(--warn)}.pr2{background:var(--panel);color:var(--muted)}
+.over{color:var(--bad);font-weight:600}
+</style>
+
+<style>
+/* Attendance 1101 */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--card);height:32px;padding:0 10px;font-size:12.5px;font-weight:600;border-right:1px solid var(--line);white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button.on.s-PRESENT{background:var(--ok);color:var(--bg)}
+.seg button.on.s-HALF{background:#e0a020;color:#0b0b0c}
+.seg button.on.s-ABSENT{background:var(--bad);color:#fff}
+.seg button.on.s-LEAVE{background:var(--info);color:var(--bg)}
+.tinp{width:78px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);font-size:13.5px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{border-radius:12px;padding:12px 14px;background:var(--panel)}
+.stat b{display:block;font:700 26px "Space Grotesk";font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat.big{background:var(--mint);color:#0b0b0c}.stat.big span{color:#2b3a31}
+/* Loading 1401 */
+.trip{display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--card);width:100%;border-left:0;border-right:0;border-top:0;text-align:left}
+.trip.on{background:var(--mint-2);box-shadow:inset 3px 0 0 var(--ink)}
+.trip .dir{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.dir.IN{background:var(--info-bg);color:var(--info)}.dir.OUT{background:var(--warn-bg);color:var(--warn)}
+.big-amt{font:700 34px "Space Grotesk";letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.split{display:grid;gap:8px}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) 70px 120px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.wk:last-child{border-bottom:0}
+.bar{height:6px;border-radius:9px;background:var(--panel);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ink)}
+</style>
+
+<style>
+/* Vehicle ticket 1502 */
+.queue{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+.qi{flex:none;width:190px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);text-align:left}
+.qi.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.qi .thumb{height:54px;border-radius:8px;background:repeating-linear-gradient(0deg,var(--panel) 0 6px,color-mix(in srgb,var(--line) 70%,transparent) 6px 7px);margin-bottom:8px}
+.review{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.review{grid-template-columns:minmax(0,1fr)}}
+.imgbox{background:#2a2e2b;border-radius:14px;padding:26px 18px;display:grid;place-items:center;min-height:520px;position:relative;overflow:hidden}
+.imgbox .tag{position:absolute;top:12px;left:12px;font-size:11.5px;color:#cfd6d2;background:rgba(0,0,0,.4);padding:3px 8px;border-radius:6px}
+.paper{width:min(400px,100%);background:#f4f1e8;color:#232323;border-radius:4px;padding:20px 22px;font:13px/1.55 ui-monospace,"Courier New",monospace;transform:rotate(-2.2deg);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.paper h4{text-align:center;margin:0 0 2px;font-size:15px;letter-spacing:.04em}
+.paper .c{text-align:center;font-size:11.5px;margin-bottom:10px}
+.paper .r{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted #9b978c;padding:3px 0}
+.paper .r b{font-weight:700}
+.paper .hw{font-family:"Segoe Print","Bradley Hand",cursive;font-size:15px;color:#1d3a8a}
+.paper .blur{filter:blur(1.2px)}
+.paper .sig{display:flex;justify-content:space-between;margin-top:16px;font-size:11.5px}
+.xf{display:grid;grid-template-columns:150px minmax(0,1fr) 54px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.xf:last-child{border-bottom:0}
+.xf label{font-size:13px;font-weight:600}
+.xf input{height:38px;border:1.5px solid var(--line);border-radius:9px;padding:0 10px;background:var(--card);font-size:14.5px;width:100%}
+.xf.c-hi input{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.xf.c-mid input{border-color:#e0a020;background:var(--warn-bg)}
+.xf.c-low input{border-color:var(--bad);background:var(--bad-bg)}
+.xf.touched input{border-color:var(--ink);background:var(--card)}
+.conf{font:600 12px ui-monospace,monospace;text-align:right}
+.rule{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:6px 0}
+.rule .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.rule.pass .ic{background:var(--ok-bg);color:var(--ok)}.rule.fail .ic{background:var(--bad-bg);color:var(--bad)}
+@media(max-width:520px){.xf{grid-template-columns:minmax(0,1fr) 46px}.xf label{grid-column:1/-1}}
+/* Payroll 1603 */
+.tot td{font-weight:700;background:var(--panel)}
+.detail td{background:var(--mint-2)!important}
+.detail .kv{grid-template-columns:auto auto;max-width:520px}
+/* Perm 1002 */
+.roles{display:flex;flex-direction:column}
+.role{padding:12px 16px;border-bottom:1px solid var(--line);text-align:left;background:var(--card);border-left:0;border-right:0;border-top:0}
+.role.on{background:var(--mint-2);box-shadow:inset 3px 0 0 var(--ink)}
+.role b{display:block}
+.mtx td,.mtx th{text-align:center;padding:8px 6px}
+.mtx td:first-child,.mtx th:first-child{text-align:left;padding-left:14px}
+.mtx .mod td{background:var(--panel);font:600 13px "Space Grotesk";text-align:left}
+.mtx input[type=checkbox]{width:18px;height:18px;accent-color:#0b0b0c}
+.mtx select{height:30px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:12.5px}
+/* Meta 1004 */
+.field textarea.sql,.sql{width:100%;min-height:230px;height:auto;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#0f1210;color:#d6f5e3;font:13px/1.6 ui-monospace,Menlo,monospace;resize:vertical}
+.ftbl td{padding:6px 8px}.ftbl th{padding:8px}
+.ftbl input[type=text]{height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;background:var(--card);font-size:13px;width:100%;min-width:90px}
+.ftbl select{height:30px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:12.5px}
+.ftbl input[type=checkbox]{width:16px;height:16px;accent-color:#0b0b0c}
+.lock{font-size:12px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
+</style>
+
+<script>
+{
+/* ================= DATA ================= */
+const MODULES={'10':'Hệ thống','11':'Chấm công','12':'Nhân sự','13':'Lịch & công việc','14':'Bốc xếp','15':'Kiểm kê xe hàng','16':'Lương','17':'Kho'};
+const FEATURES=[
+ ['1301','Lịch làm việc','C'],['1302','Giao việc','C'],['1303','Việc của tôi','C'],['1304','Xếp ca','C'],
+ ['1101','Điểm danh hằng ngày','C'],['1102','Khai báo chấm công bù','C'],['1103','Duyệt chấm công bù','C'],['1104','Bảng công tháng','C'],['1105','Ca làm việc','M'],['1106','Khóa kỳ công','C'],
+ ['1201','Hồ sơ nhân sự','M'],['1202','Hợp đồng lao động','M'],['1203','Phòng ban','M'],['1204','Chức vụ','M'],['1206','Giấy tờ nhân sự','M'],
+ ['1401','Chuyến hàng','C'],['1402','Đơn giá bốc xếp','M'],['1403','Tổng hợp tiền bốc xếp','C'],['1404','Chi trả bốc xếp','C'],
+ ['1501','Tải phiếu & bóc tách','C'],['1502','Soát & xác nhận phiếu','C'],['1503','Danh sách xe hàng','M'],['1504','Báo cáo xe hàng','C'],
+ ['1601','Tham số lương','M'],['1602','Phụ cấp & khấu trừ','M'],['1603','Bảng lương nháp','C'],['1604','Phiếu lương','C'],
+ ['1701','Mở hệ thống kho','L'],['1702','Đồng bộ phiếu kho','C'],
+ ['1001','Người dùng','M'],['1002','Vai trò & phân quyền','C'],['1003','Danh mục tính năng','M'],['1004','Khai báo SEARCH/SEARCHFLD','C'],['1005','Tham số hệ thống','M'],['1006','Nhật ký thao tác','M']
+].map(([code,name,type])=>({code,name,type,mod:code.slice(0,2)}));
+const MOD_ORDER=['13','11','12','14','15','16','17','10'];
+const MOCKED=['1301','1302','1101','1102','1103','1201','1105','1402','1401','1502','1501','1603','1002','1004'];
+const BADGE={'1103':3,'1502':2};
+
+const EMP=[
+ {id:1,code:'NV0001',name:'Trần Văn Bình',dept:'Tổ bốc xếp A',pos:'Tổ trưởng',type:'LOADER',phone:'0903 112 457',join:'2022-03-14',st:'ACTIVE',gender:'M',dob:'1988-07-02',idn:'079088xxxxxx',bank:'0071000xxxxxx',base:'350.000/ngày'},
+ {id:2,code:'NV0002',name:'Lê Thị Hoa',dept:'Văn phòng',pos:'Nhân sự',type:'OFFICIAL',phone:'0912 556 210',join:'2021-08-01',st:'ACTIVE',gender:'F',dob:'1992-11-20',idn:'001192xxxxxx',bank:'1903xxxxxx',base:'12.000.000'},
+ {id:3,code:'NV0003',name:'Nguyễn Văn Cường',dept:'Tổ bốc xếp A',pos:'Công nhân',type:'LOADER',phone:'0987 203 118',join:'2023-01-09',st:'ACTIVE',gender:'M',dob:'1995-04-15',idn:'',bank:'',base:'320.000/ngày'},
+ {id:4,code:'NV0004',name:'Phạm Minh Đức',dept:'Tổ bốc xếp A',pos:'Công nhân',type:'LOADER',phone:'0934 780 552',join:'2023-06-19',st:'ACTIVE',gender:'M',dob:'1997-09-01',idn:'',bank:'',base:'320.000/ngày'},
+ {id:5,code:'NV0005',name:'Hoàng Văn Em',dept:'Tổ bốc xếp B',pos:'Tổ trưởng',type:'LOADER',phone:'0977 415 006',join:'2022-05-03',st:'ACTIVE',gender:'M',dob:'1986-01-27',idn:'',bank:'',base:'350.000/ngày'},
+ {id:6,code:'NV0006',name:'Đỗ Thị Giang',dept:'Kho',pos:'Thủ kho',type:'OFFICIAL',phone:'0868 330 914',join:'2021-02-22',st:'ACTIVE',gender:'F',dob:'1990-06-08',idn:'',bank:'',base:'10.000.000'},
+ {id:7,code:'NV0007',name:'Vũ Văn Hải',dept:'Tổ bốc xếp B',pos:'Công nhân',type:'DAILY',phone:'0945 201 773',join:'2024-09-10',st:'ACTIVE',gender:'M',dob:'1999-12-12',idn:'',bank:'',base:'300.000/ngày'},
+ {id:8,code:'NV0008',name:'Bùi Thị Lan',dept:'Kế toán',pos:'Kế toán viên',type:'OFFICIAL',phone:'0918 664 029',join:'2021-04-05',st:'ACTIVE',gender:'F',dob:'1991-03-30',idn:'',bank:'',base:'11.000.000'},
+ {id:9,code:'NV0009',name:'Ngô Văn Khoa',dept:'Điều phối',pos:'Điều phối viên',type:'OFFICIAL',phone:'0909 778 140',join:'2022-10-17',st:'ACTIVE',gender:'M',dob:'1993-08-24',idn:'',bank:'',base:'10.500.000'},
+ {id:10,code:'NV0010',name:'Đặng Văn Long',dept:'Tổ bốc xếp B',pos:'Công nhân',type:'SEASONAL',phone:'0396 512 887',join:'2025-11-03',st:'ACTIVE',gender:'M',dob:'2000-05-19',idn:'',bank:'',base:'300.000/ngày'},
+ {id:11,code:'NV0011',name:'Lý Văn Minh',dept:'Tổ bốc xếp A',pos:'Công nhân',type:'SEASONAL',phone:'0378 225 640',join:'2025-12-01',st:'LEFT',gender:'M',dob:'2001-02-11',idn:'',bank:'',base:'300.000/ngày'}
+];
+const EMPTYPE={OFFICIAL:'Chính thức',SEASONAL:'Thời vụ',DAILY:'Công nhật',LOADER:'Bốc xếp'};
+const ini=n=>n.split(' ').slice(-2).map(w=>w[0]).join('');
+const byId=id=>EMP.find(e=>e.id===id);
+
+const TODAY=new Date(2026,11,22);
+const TASKS=[
+ {no:'CV-2612-0031',title:'Dỡ hàng xe 51C-482.17 (thép cuộn)',from:'2026-12-22',to:'2026-12-22',p:3,st:'DOING',who:[1,3,4]},
+ {no:'CV-2612-0032',title:'Sắp xếp lại kệ A01–A02 sau khi nhập',from:'2026-12-22',to:'2026-12-23',p:2,st:'NEW',who:[1,6]},
+ {no:'CV-2612-0028',title:'Kiểm tra xe nâng số 2 trước ca',from:'2026-12-20',to:'2026-12-21',p:3,st:'NEW',who:[1]},
+ {no:'CV-2612-0033',title:'Bốc 3 xe xi măng xuất cho khách',from:'2026-12-23',to:'2026-12-23',p:3,st:'NEW',who:[1,3,4]},
+ {no:'CV-2612-0025',title:'Vệ sinh khu vực tập kết hàng',from:'2026-12-18',to:'2026-12-18',p:2,st:'DONE',who:[1,3]},
+ {no:'CV-2612-0035',title:'Kiểm kê cuối năm khu B',from:'2026-12-28',to:'2026-12-30',p:4,st:'NEW',who:[1,5,6]},
+ {no:'CV-2612-0030',title:'Đối chiếu phiếu cân tuần 51',from:'2026-12-21',to:'2026-12-22',p:2,st:'DOING',who:[9,8]},
+ {no:'CV-2612-0034',title:'Cập nhật hồ sơ 2 nhân viên thời vụ mới',from:'2026-12-22',to:'2026-12-24',p:2,st:'NEW',who:[2]},
+ {no:'CV-2612-0027',title:'Chốt danh sách tạm ứng tháng 12',from:'2026-12-17',to:'2026-12-19',p:3,st:'DONE',who:[8]},
+ {no:'CV-2612-0029',title:'Xếp ca Tết cho tổ bốc xếp',from:'2026-12-20',to:'2026-12-26',p:3,st:'DOING',who:[2,1,5]}
+];
+const PRIO={1:'Thấp',2:'Bình thường',3:'Cao',4:'Khẩn'};
+
+/* Attendance */
+const ATT_PEOPLE=[1,3,4,11,5,7,10,6];
+const SHIFTS={HC:{n:'HC',t:'07:30 – 17:00'},DEM:{n:'Ca đêm',t:'19:00 – 05:00'}};
+const att={1:{s:'PRESENT',in:'07:22',out:'',ot:''},3:{s:'PRESENT',in:'07:28',out:'',ot:''},4:{s:'',in:'',out:'',ot:''},11:{s:'',in:'',out:'',ot:''},5:{s:'PRESENT',in:'07:15',out:'',ot:''},7:{s:'HALF',in:'13:00',out:'',ot:''},10:{s:'',in:'',out:'',ot:''},6:{s:'LEAVE',in:'',out:'',ot:''}};
+
+const ADJ=[
+ {no:'CB-2612-0007',emp:4,date:'19/12/2026',kind:'Có mặt · 1 công',time:'07:30 – 17:00',ot:0,reason:'Quên điểm danh, có mặt bốc 2 chuyến BX-2612-0035 và BX-2612-0036',by:4,st:'PENDING',at:'20/12 08:10'},
+ {no:'CB-2612-0008',emp:7,date:'20/12/2026',kind:'Nửa công · 0,5',time:'13:00 – 17:00',ot:0,reason:'Buổi sáng đi khám bệnh, chiều vào làm bình thường',by:7,st:'PENDING',at:'21/12 07:45'},
+ {no:'CB-2612-0009',emp:3,date:'20/12/2026',kind:'Tăng ca · 2 giờ',time:'17:00 – 19:00',ot:2,reason:'Tăng ca dỡ xe 51D-118.06 về muộn',by:1,st:'PENDING',at:'21/12 09:02'},
+ {no:'CB-2612-0005',emp:10,date:'16/12/2026',kind:'Có mặt · 1 công',time:'07:30 – 17:00',ot:0,reason:'Máy điện thoại hết pin, không bấm vào ca',by:10,st:'APPROVED',at:'17/12 08:30',dec:'Hoàng Văn Em · 17/12'},
+ {no:'CB-2612-0004',emp:11,date:'15/12/2026',kind:'Có mặt · 1 công',time:'07:30 – 17:00',ot:0,reason:'Có đi làm',by:11,st:'REJECTED',at:'16/12 10:12',dec:'Trần Văn Bình · 16/12',rej:'Không có tên trong danh sách bốc xếp ngày 15/12'}
+];
+
+/* Loading trips */
+const TRIPS=[
+ {no:'BX-2612-0041',date:'22/12/2026',dir:'IN',plate:'51C-482.17',driver:'Nguyễn Văn Tâm',cargo:'Thép cuộn',qty:21.22,unit:'tấn',price:45000,st:'DRAFT',team:[[1,1.2],[3,1],[4,1]],method:'EQUAL',pay:'PAYROLL',ticket:'PC-0215847',wms:'PN-2612-0118'},
+ {no:'BX-2612-0040',date:'21/12/2026',dir:'OUT',plate:'60H-215.33',driver:'Trịnh Văn Phúc',cargo:'Xi măng bao 50kg',qty:600,unit:'kiện',price:1200,st:'CONFIRMED',team:[[5,1],[7,1],[10,1]],method:'EQUAL',pay:'PAYROLL',ticket:'',wms:'PX-2612-0207'},
+ {no:'BX-2612-0039',date:'20/12/2026',dir:'IN',plate:'51D-118.06',driver:'Lâm Quốc Vinh',cargo:'Phôi thép',qty:1,unit:'chuyến',price:350000,st:'PAID',team:[[1,1],[3,1]],method:'EQUAL',pay:'CASH',ticket:'PC-0215802',wms:'PN-2612-0115'},
+ {no:'BX-2612-0038',date:'20/12/2026',dir:'OUT',plate:'29C-774.20',driver:'Mai Văn Sơn',cargo:'Thép cây D16',qty:18.5,unit:'tấn',price:50000,st:'CONFIRMED',team:[[5,1.2],[7,1]],method:'RATIO',pay:'PAYROLL',ticket:'PC-0215790',wms:'PX-2612-0203'}
+];
+const TRIPST={DRAFT:['Nháp','p-mute'],CONFIRMED:['Đã xác nhận','p-info'],PAID:['Đã trả','p-ok']};
+
+/* Payroll */
+const PAY=[
+ {e:1,type:'DAY',base:350000,days:25,ot:6,alw:300000,load:4820000,ded:1000000,ins:0},
+ {e:2,type:'MONTH',base:12000000,days:26,ot:0,alw:500000,load:0,ded:0,ins:12000000},
+ {e:3,type:'DAY',base:320000,days:24,ot:4,alw:0,load:3950000,ded:500000,ins:0},
+ {e:4,type:'DAY',base:320000,days:22.5,ot:0,alw:0,load:3610000,ded:0,ins:0},
+ {e:5,type:'DAY',base:350000,days:26,ot:8,alw:300000,load:4410000,ded:0,ins:0},
+ {e:6,type:'MONTH',base:10000000,days:25.5,ot:3,alw:500000,load:0,ded:0,ins:10000000},
+ {e:7,type:'DAY',base:300000,days:20,ot:0,alw:0,load:2880000,ded:0,ins:0},
+ {e:8,type:'MONTH',base:11000000,days:26,ot:0,alw:500000,load:0,ded:2000000,ins:11000000},
+ {e:9,type:'MONTH',base:10500000,days:24,ot:5,alw:300000,load:0,ded:0,ins:10500000},
+ {e:10,type:'DAY',base:300000,days:18,ot:2,alw:0,load:2160000,ded:0,ins:0}
+];
+const PARAM={STD:26,HRS:8,OT:1.5,INS:0.105};
+
+/* Meta CRUD declarations (mô phỏng SEARCH/SEARCHFLD) */
+const META={
+ '1201':{title:'Hồ sơ nhân sự',sql:`SELECT e.id, e.emp_code, e.full_name, e.gender, e.dob, e.phone,
+       e.dept_id, d.name AS dept_name, e.position_id, p.name AS position_name,
+       e.emp_type, e.join_date, e.status,
+       e.id_number, e.bank_account, e.base_salary
+FROM hr_employee e
+LEFT JOIN hr_department d ON d.id = e.dept_id
+LEFT JOIN hr_position  p ON p.id = e.position_id
+WHERE e.deleted_at IS NULL`,base:'hr_employee',
+  rows:()=>EMP.map(e=>({emp_code:e.code,full_name:e.name,gender:e.gender,dob:e.dob,phone:e.phone,dept_name:e.dept,position_name:e.pos,emp_type:e.type,join_date:e.join,status:e.st,id_number:e.idn,bank_account:e.bank,base_salary:e.base})),
+  fields:[
+   {f:'emp_code',l:'Mã NV',t:'TEXT',c:'TEXT',list:1,filter:'LIKE',form:1,req:1,g:'Thông tin chung',w:110},
+   {f:'full_name',l:'Họ tên',t:'TEXT',c:'TEXT',list:1,filter:'LIKE',form:1,req:1,g:'Thông tin chung'},
+   {f:'gender',l:'Giới tính',t:'TEXT',c:'SELECT',form:1,g:'Thông tin chung',opts:{M:'Nam',F:'Nữ'}},
+   {f:'dob',l:'Ngày sinh',t:'DATE',c:'DATE',form:1,g:'Thông tin chung'},
+   {f:'phone',l:'Điện thoại',t:'TEXT',c:'TEXT',list:1,form:1,g:'Liên hệ'},
+   {f:'dept_name',l:'Phòng ban',t:'TEXT',c:'LOOKUP',list:1,filter:'EQ',form:1,req:1,g:'Công việc',lookup:'1203'},
+   {f:'position_name',l:'Chức vụ',t:'TEXT',c:'LOOKUP',list:1,form:1,g:'Công việc',lookup:'1204'},
+   {f:'emp_type',l:'Loại NV',t:'TEXT',c:'SELECT',list:1,filter:'EQ',form:1,g:'Công việc',opts:EMPTYPE},
+   {f:'join_date',l:'Ngày vào',t:'DATE',c:'DATE',list:1,form:1,g:'Công việc'},
+   {f:'status',l:'Trạng thái',t:'TEXT',c:'SELECT',list:1,filter:'EQ',form:1,g:'Công việc',opts:{ACTIVE:'Đang làm',LEFT:'Nghỉ việc'}},
+   {f:'id_number',l:'Số CCCD',t:'TEXT',c:'TEXT',form:1,g:'Thông tin nhạy cảm',sens:1},
+   {f:'bank_account',l:'Số tài khoản',t:'TEXT',c:'TEXT',form:1,g:'Thông tin nhạy cảm',sens:1},
+   {f:'base_salary',l:'Lương cơ bản',t:'DECIMAL',c:'NUMBER',form:1,g:'Thông tin nhạy cảm',sens:1}
+  ]},
+ '1105':{title:'Ca làm việc',sql:`SELECT id, code, name, start_time, end_time, break_minutes, work_value, is_night
+FROM wk_shift WHERE deleted_at IS NULL`,base:'wk_shift',
+  rows:()=>[{code:'HC',name:'Hành chính',start_time:'07:30',end_time:'17:00',break_minutes:90,work_value:1,is_night:'Không'},{code:'DEM',name:'Ca đêm',start_time:'19:00',end_time:'05:00',break_minutes:60,work_value:1,is_night:'Có'},{code:'SANG',name:'Ca sáng',start_time:'06:00',end_time:'14:00',break_minutes:30,work_value:1,is_night:'Không'},{code:'NUA',name:'Nửa ca chiều',start_time:'13:00',end_time:'17:00',break_minutes:0,work_value:0.5,is_night:'Không'}],
+  fields:[{f:'code',l:'Mã ca',t:'TEXT',c:'TEXT',list:1,filter:'LIKE',form:1,req:1,g:'Ca'},{f:'name',l:'Tên ca',t:'TEXT',c:'TEXT',list:1,form:1,req:1,g:'Ca'},{f:'start_time',l:'Bắt đầu',t:'TEXT',c:'TEXT',list:1,form:1,req:1,g:'Giờ'},{f:'end_time',l:'Kết thúc',t:'TEXT',c:'TEXT',list:1,form:1,req:1,g:'Giờ'},{f:'break_minutes',l:'Nghỉ (phút)',t:'INT',c:'NUMBER',list:1,form:1,g:'Giờ'},{f:'work_value',l:'Số công',t:'DECIMAL',c:'NUMBER',list:1,form:1,g:'Giờ'},{f:'is_night',l:'Ca đêm',t:'BOOL',c:'SELECT',list:1,form:1,g:'Giờ',opts:{'Có':'Có','Không':'Không'}}]},
+ '1402':{title:'Đơn giá bốc xếp',sql:`SELECT r.id, c.name AS cargo_name, r.direction, r.unit, r.unit_price,
+       r.effective_from, r.effective_to
+FROM ld_rate r JOIN ld_cargo_type c ON c.id = r.cargo_type_id
+WHERE r.deleted_at IS NULL`,base:'ld_rate',
+  rows:()=>[['Thép cuộn','IN','TON',45000],['Thép cuộn','OUT','TON',48000],['Thép cây','OUT','TON',50000],['Xi măng bao 50kg','OUT','PACKAGE',1200],['Xi măng bao 50kg','IN','PACKAGE',1100],['Phôi thép','IN','TRIP',350000]].map(([a,b,c,d])=>({cargo_name:a,direction:b,unit:c,unit_price:d.toLocaleString('vi-VN'),effective_from:'2026-01-01',effective_to:''})),
+  fields:[{f:'cargo_name',l:'Loại hàng',t:'TEXT',c:'LOOKUP',list:1,filter:'EQ',form:1,req:1,g:'Đơn giá'},{f:'direction',l:'Chiều',t:'TEXT',c:'SELECT',list:1,filter:'EQ',form:1,req:1,g:'Đơn giá',opts:{IN:'Nhập (xuống hàng)',OUT:'Xuất (bốc lên)'}},{f:'unit',l:'Đơn vị',t:'TEXT',c:'SELECT',list:1,form:1,req:1,g:'Đơn giá',opts:{TON:'Tấn',PACKAGE:'Kiện',TRIP:'Chuyến'}},{f:'unit_price',l:'Đơn giá (đ)',t:'DECIMAL',c:'NUMBER',list:1,form:1,req:1,g:'Đơn giá'},{f:'effective_from',l:'Hiệu lực từ',t:'DATE',c:'DATE',list:1,form:1,req:1,g:'Hiệu lực'},{f:'effective_to',l:'Đến',t:'DATE',c:'DATE',list:1,form:1,g:'Hiệu lực'}]}
+};
+
+/* Roles & permissions */
+const ROLES=[
+ {code:'ADMIN',name:'Quản trị hệ thống',n:1},{code:'HR',name:'Nhân sự',n:2},{code:'MANAGER',name:'Quản lý / tổ trưởng',n:4},
+ {code:'ACCOUNTANT',name:'Kế toán',n:1},{code:'DISPATCH',name:'Điều phối / thủ kho',n:2},{code:'EMPLOYEE',name:'Nhân viên',n:11}
+];
+const ACTS=['V','A','E','D','P','X'];
+const ACTN={V:'Xem',A:'Thêm',E:'Sửa',D:'Xóa',P:'Duyệt',X:'Xuất'};
+const PERMS={
+ MANAGER:{'1301':'VAE:DEPT','1302':'VAE:DEPT','1303':'VE:SELF','1304':'VAE:DEPT','1101':'VAE:DEPT','1102':'VA:DEPT','1103':'VP:DEPT','1104':'VX:DEPT','1201':'V:DEPT','1401':'VAE:DEPT','1403':'V:DEPT'},
+ EMPLOYEE:{'1301':'V:SELF','1303':'VE:SELF','1101':'VA:SELF','1102':'VA:SELF','1604':'V:SELF'},
+ HR:{'1201':'VAEDX:ALL','1202':'VAEDX:ALL','1203':'VAED:ALL','1204':'VAED:ALL','1206':'VAED:ALL','1101':'VAEX:ALL','1102':'VA:ALL','1103':'VP:ALL','1104':'VX:ALL','1105':'VAED:ALL','1106':'VP:ALL','1301':'VAE:ALL','1302':'VAE:ALL','1304':'VAE:ALL','1601':'VE:ALL','1602':'VAE:ALL'},
+ ACCOUNTANT:{'1104':'VX:ALL','1401':'V:ALL','1402':'VAE:ALL','1403':'VX:ALL','1404':'VAEPX:ALL','1503':'VX:ALL','1504':'VX:ALL','1601':'VAE:ALL','1602':'VAED:ALL','1603':'VAEPX:ALL','1604':'V:ALL'},
+ DISPATCH:{'1401':'VAEP:ALL','1402':'V:ALL','1501':'VA:ALL','1502':'VEP:ALL','1503':'VX:ALL','1504':'VX:ALL','1701':'V:ALL','1702':'V:ALL'}
+};
+PERMS.ADMIN=Object.fromEntries(FEATURES.map(f=>[f.code,'VAEDPX:ALL']));
+const SENS_CODE='1205';
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vnd=n=>Math.round(n).toLocaleString('vi-VN');
+const strip=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const fdate=iso=>{if(!iso)return '';const [y,m,d]=iso.split('-');return `${d}/${m}/${y}`};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+function drawer(title,body,foot){$('#drawer').innerHTML=`<div class="dh"><h3>${title}</h3><button class="btn sm" style="margin-left:auto" data-act="dclose" aria-label="Đóng">Đóng</button></div><div class="db">${body}</div>${foot?`<div class="df">${foot}</div>`:''}`;$('#drawer').classList.add('show');$('#dbg').classList.add('show');$('#drawer').setAttribute('aria-hidden','false')}
+function dclose(){$('#drawer').classList.remove('show');$('#dbg').classList.remove('show');$('#drawer').setAttribute('aria-hidden','true')}
+const feat=c=>FEATURES.find(f=>f.code===c);
+function head(code,sub,acts=''){const f=feat(code);return `<div class="ph"><div><h1><span class="code">${code}</span>${esc(f.name)}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="acts">${acts}</div></div>`}
+
+/* ================= NAV & PALETTE ================= */
+const openMods=new Set();
+function renderNav(cur){
+  const cm=feat(cur)?.mod; if(cm) openMods.add(cm);
+  $('#nav').innerHTML=MOD_ORDER.map(m=>{const fs=FEATURES.filter(f=>f.mod===m),open=openMods.has(m),bd=fs.reduce((s,f)=>s+(BADGE[f.code]||0),0);
+    return `<button class="nav-h ${open?'open':''} ${m===cm?'cur':''}" data-mod="${m}" aria-expanded="${open}"><span class="c">${m}</span>${MODULES[m]}${bd&&!open?`<span class="n">${bd}</span>`:''}<svg class="cv" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`+
+    (open?`<div class="nav-sub">${fs.map(f=>`<a href="#${f.code}" class="${f.code===cur?'on':''}"><span class="c">${f.code}</span>${esc(f.name)}${BADGE[f.code]?`<span class="n">${BADGE[f.code]}</span>`:''}</a>`).join('')}</div>`:'')}).join('');
+}
+let palSel=0,palItems=[];
+function openPal(){ $('#palBg').classList.add('show'); $('#palIn').value=''; palFilter(); setTimeout(()=>$('#palIn').focus(),20) }
+function closePal(){ $('#palBg').classList.remove('show') }
+function palFilter(){
+  const q=strip($('#palIn').value.trim());
+  palItems=FEATURES.filter(f=>!q||f.code.startsWith(q)||strip(f.name).includes(q)||strip(MODULES[f.mod]).includes(q));
+  palItems.sort((a,b)=>(b.code.startsWith(q)?1:0)-(a.code.startsWith(q)?1:0)||a.code.localeCompare(b.code));
+  palSel=0; palDraw();
+}
+function palDraw(){
+  $('#palList').innerHTML=palItems.length?palItems.map((f,i)=>`<li class="${i===palSel?'on':''}" data-go="${f.code}"><span class="c">${f.code}</span>${esc(f.name)}<small>${MODULES[f.mod]}</small></li>`).join(''):`<li class="muted">Không có tính năng nào khớp</li>`;
+  const on=$('#palList .on'); on&&on.scrollIntoView({block:'nearest'});
+}
+
+/* ================= SCREENS ================= */
+const S={};
+
+/* ---- 1301 Lịch làm việc ---- */
+let calEmp=1, calSel=iso(TODAY);
+function shiftOf(d,empId){const dow=d.getDay(); if(dow===0) return null; if(empId===1 && (d.getDate()===26||d.getDate()===27)) return 'DEM'; return 'HC'}
+function attOf(d,empId){ if(d>=TODAY) return d.getTime()===TODAY.getTime()?(att[empId]?.s||''):''; if(d.getDay()===0) return ''; if(empId===1&&d.getDate()===19) return 'NONE'; if(empId===1&&d.getDate()===11) return 'HALF'; return 'PRESENT' }
+function tasksOn(dIso,empId){return TASKS.filter(t=>t.who.includes(empId)&&(t.st==='DONE'?t.to===dIso:(dIso>=t.from&&dIso<=t.to)||(t.to<iso(TODAY)&&dIso===iso(TODAY))))}
+S['1301']=()=>{
+  const e=byId(calEmp);
+  const first=new Date(2026,11,1), start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
+  let cells='';
+  for(let i=0;i<42;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i);
+    const di=iso(d), out=d.getMonth()!==11, sh=shiftOf(d,calEmp), a=attOf(d,calEmp), tk=tasksOn(di,calEmp);
+    const overdue=tk.some(t=>t.st!=='DONE'&&t.to<iso(TODAY));
+    const dot=a==='PRESENT'?'d-ok':a==='HALF'?'d-half':a==='NONE'||a==='ABSENT'?'d-bad':'';
+    cells+=`<button class="day ${out?'out':''} ${di===calSel?'sel':''} ${d.getTime()===TODAY.getTime()?'today':''}" data-day="${di}">
+      <span class="d"><b>${d.getDate()}</b>${dot?`<i class="dot ${dot} att" title="Chấm công"></i>`:''}</span>
+      ${out?'':`<span class="shift ${sh==='HC'?'hc':sh==='DEM'?'night':'off'}">${sh?SHIFTS[sh].n+' '+SHIFTS[sh].t.split(' – ')[0]:'Nghỉ'}</span>
+      ${tk.length?`<span class="tcount ${overdue?'over':''}">${overdue?'● ':''}${tk.length} việc<span>${overdue?' · quá hạn':''}</span></span>`:''}`}
+    </button>`;
+  }
+  const sd=(([y,mo,dd])=>new Date(y,mo-1,dd))(calSel.split('-').map(Number)), sh=shiftOf(sd,calEmp), a=attOf(sd,calEmp), tk=tasksOn(calSel,calEmp);
+  const aTxt={PRESENT:['Có mặt','p-ok'],HALF:['Nửa công','p-warn'],NONE:['Chưa điểm danh','p-bad'],ABSENT:['Vắng','p-bad'],LEAVE:['Phép','p-info'],'':['—','p-mute']}[a]||['—','p-mute'];
+  return head('1301','Ca làm, việc được giao và chấm công của từng người theo ngày',`<button class="btn" data-go="1304">Xếp ca</button><button class="btn pri" data-go="1302">+ Giao việc</button>`)+
+  `<div class="grid2"><div class="card">
+    <div class="cal-head"><h3>Tháng 12/2026</h3>
+      <select class="inp" id="calEmp" aria-label="Nhân viên">${EMP.filter(x=>x.st==='ACTIVE').map(x=>`<option value="${x.id}" ${x.id===calEmp?'selected':''}>${x.code} · ${esc(x.name)}</option>`).join('')}</select>
+      <div class="tabs"><button class="tab on">Tháng</button><button class="tab">Tuần</button></div></div>
+    <div class="cal">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
+    <div class="pad note" style="gap:16px;flex-wrap:wrap"><span><i class="dot d-ok"></i> Có mặt</span><span><i class="dot d-half"></i> Nửa công</span><span><i class="dot d-bad"></i> Vắng / chưa điểm danh</span><span class="over">● Có việc quá hạn</span></div>
+  </div>
+  <div class="card pad">
+    <div class="muted small">${['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][sd.getDay()]}</div>
+    <h2 style="font-size:28px;margin:2px 0 4px">${fdate(calSel)}</h2>
+    <div class="muted small" style="margin-bottom:14px">${esc(e.name)} · ${esc(e.dept)}</div>
+    <dl class="kv"><dt>Ca</dt><dd>${sh?SHIFTS[sh].n+' · '+SHIFTS[sh].t:'Nghỉ'}</dd>
+      <dt>Chấm công</dt><dd><span class="pill ${aTxt[1]}">${aTxt[0]}</span></dd>
+      <dt>Giờ vào</dt><dd>${calSel===iso(TODAY)&&att[calEmp]?.in?att[calEmp].in:a==='PRESENT'?'07:2'+(sd.getDate()%9):'—'}</dd></dl>
+    ${a==='NONE'?`<div class="note" style="margin-top:10px;color:var(--bad)">Có đơn chấm công bù đang chờ duyệt <a href="#1103" style="color:inherit;font-weight:600">CB-2612-0007</a></div>`:''}
+    <h3 style="font-size:16px;margin:20px 0 4px">Việc trong ngày <span class="muted">(${tk.length})</span></h3>
+    ${tk.length?tk.map(t=>{const over=t.st!=='DONE'&&t.to<iso(TODAY);return `<div class="task ${t.st==='DONE'?'done':''}"><button class="chk" data-done="${t.no}" aria-label="Đánh dấu xong">${t.st==='DONE'?'✓':''}</button><div style="flex:1"><div class="t">${esc(t.title)}</div><div class="small muted">${t.no} · Hạn ${fdate(t.to)} ${over?'<span class="over">· Quá hạn</span>':''}</div></div><span class="prio pr${Math.max(2,t.p)}">${PRIO[t.p]}</span></div>`}).join(''):'<div class="muted small" style="padding:12px 0">Không có việc.</div>'}
+  </div></div>`;
+};
+
+/* ---- 1302 Giao việc ---- */
+S['1302']=()=>{
+  const cols=[['NEW','Mới'],['DOING','Đang làm'],['DONE','Hoàn thành']];
+  return head('1302','Giao việc cho một hoặc nhiều người, việc tự hiện lên lịch của người nhận',`<div class="tabs"><button class="tab">Danh sách</button><button class="tab on">Kanban</button></div><button class="btn pri" data-act="newtask">+ Giao việc</button>`)+
+  `<div class="kan">${cols.map(([k,n])=>{const ts=TASKS.filter(t=>t.st===k);return `<div class="col"><h3>${n}<span class="muted">${ts.length}</span></h3>${ts.map(t=>{const over=t.st!=='DONE'&&t.to<iso(TODAY);return `<div class="kc"><div class="f"><span class="mono">${t.no}</span><span class="prio pr${Math.max(2,t.p)}" style="margin-left:auto">${PRIO[t.p]}</span></div><div class="t">${esc(t.title)}</div><div class="f"><span class="${over?'over':''}">${fdate(t.from).slice(0,5)} → ${fdate(t.to).slice(0,5)}${over?' · quá hạn':''}</span><span class="avs">${t.who.map(i=>`<span title="${esc(byId(i).name)}">${ini(byId(i).name)}</span>`).join('')}</span></div></div>`}).join('')}</div>`}).join('')}</div>`;
+};
+function taskForm(){
+  drawer('Giao việc mới',`<div class="fgrid">
+   <label class="field full">Tiêu đề<input placeholder="VD: Dỡ hàng xe 51C-482.17"></label>
+   <label class="field full">Mô tả<textarea placeholder="Nội dung, yêu cầu…"></textarea></label>
+   <label class="field full">Người nhận<select multiple style="height:120px">${EMP.filter(e=>e.st==='ACTIVE').map(e=>`<option>${e.code} · ${esc(e.name)} — ${esc(e.dept)}</option>`).join('')}</select></label>
+   <label class="field">Bắt đầu<input type="date" value="2026-12-22"></label>
+   <label class="field">Hạn<input type="date" value="2026-12-23"></label>
+   <label class="field">Ưu tiên<select><option>Bình thường</option><option>Cao</option><option>Khẩn</option><option>Thấp</option></select></label>
+   <label class="field">Đính kèm<input type="file"></label></div>
+   <p class="note" style="margin-top:14px">Số việc tự sinh dạng CV-2612-xxxx. Việc sẽ hiện trên lịch (1301) của từng người nhận.</p>`,
+   `<button class="btn" data-act="dclose">Hủy</button><button class="btn pri" data-act="savetask">Giao việc</button>`);
+}
+
+/* ---- Meta CRUD generic ---- */
+let crudFilter={};
+function crudView(code,preview){
+  const m=META[code], hasSens=false;
+  const fl=m.fields.filter(f=>f.list), ff=m.fields.filter(f=>f.filter);
+  let rows=m.rows().map((r,i)=>({...r,__i:i}));
+  Object.entries(crudFilter[code]||{}).forEach(([k,v])=>{if(!v)return;const fd=m.fields.find(x=>x.f===k);rows=rows.filter(r=>fd.filter==='LIKE'?strip(String(r[k])).includes(strip(v)):String(r[k])===v)});
+  const disp=(f,r)=>f.opts?(f.opts[r[f.f]]??r[f.f]):f.t==='DATE'?fdate(r[f.f]):r[f.f];
+  return `<div class="card">
+   <div class="filters">${ff.map(f=>`<label class="field">${f.l}${f.c==='SELECT'||f.filter==='EQ'?`<select data-cf="${code}" data-k="${f.f}"><option value="">Tất cả</option>${(f.opts?Object.entries(f.opts):[...new Set(m.rows().map(r=>r[f.f]))].map(v=>[v,v])).map(([v,t])=>`<option value="${esc(v)}" ${(crudFilter[code]||{})[f.f]===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`:`<input data-cf="${code}" data-k="${f.f}" placeholder="Chứa…" value="${esc((crudFilter[code]||{})[f.f]||'')}">`}</label>`).join('')}
+     <span class="meta-badge" style="margin-left:auto">Dựng từ <b class="mono">SEARCH ${code}</b> · ${m.fields.length} trường</span></div>
+   <div class="scroll"><table><thead><tr>${fl.map(f=>`<th>${f.l}</th>`).join('')}</tr></thead>
+   <tbody>${rows.map((r,i)=>`<tr class="click" data-row="${code}:${r.__i}">${fl.map(f=>`<td>${f.f==='status'?`<span class="pill ${r[f.f]==='ACTIVE'?'p-ok':'p-mute'}">${esc(disp(f,r))}</span>`:esc(disp(f,r))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${fl.length}" class="empty">Không có dữ liệu</td></tr>`}</tbody></table></div>
+   <div class="pad note" style="justify-content:space-between;flex-wrap:wrap"><span>${rows.length} dòng · trang 1/1</span><span>${preview?'Chế độ xem trước – chỉ đọc':'Bấm vào dòng để sửa'}</span></div></div>`;
+}
+function crudForm(code,idx){
+  const m=META[code], r=idx>=0?m.rows()[idx]:{};
+  const groups=[...new Set(m.fields.filter(f=>f.form).map(f=>f.g))];
+  const body=groups.map(g=>`<div class="fgroup">${g}${g==='Thông tin nhạy cảm'?` <span class="lock">🔒 cần quyền 1205</span>`:''}</div><div class="fgrid">${m.fields.filter(f=>f.form&&f.g===g).map(f=>{
+    const v=r[f.f]??'';
+    if(f.sens) return `<label class="field">${f.l}<input value="${v?'••••••••':''}" disabled placeholder="Không có quyền xem"></label>`;
+    if(f.c==='SELECT') return `<label class="field">${f.l}${f.req?' *':''}<select>${Object.entries(f.opts).map(([k,t])=>`<option ${k===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+    if(f.c==='LOOKUP') return `<label class="field">${f.l}${f.req?' *':''}<select><option>${esc(v||'— chọn —')}</option></select></label>`;
+    return `<label class="field">${f.l}${f.req?' *':''}<input type="${f.c==='DATE'?'date':'text'}" value="${esc(v)}"></label>`}).join('')}</div>`).join('');
+  drawer(`${idx>=0?'Sửa':'Thêm'} · ${m.title}`,body+`<p class="note" style="margin-top:18px">Form sinh tự động từ SEARCHFLD (form_show, group_name, form_required, ctrl_type). Trường đánh dấu is_sensitive bị backend ẩn giá trị khi người dùng không có quyền 1205.</p>`,`${idx>=0?'<button class="btn danger" data-act="dclose" style="margin-right:auto">Xóa</button>':''}<button class="btn" data-act="dclose">Hủy</button><button class="btn pri" data-act="crudsave">Lưu</button>`);
+}
+const metaScreen=code=>()=>head(code,`Màn CRUD dựng tự động từ khai báo SEARCH/SEARCHFLD — không cần code riêng`,`<button class="btn">Nhập Excel</button><button class="btn">Xuất Excel</button><button class="btn pri" data-new="${code}">+ Thêm</button>`)+crudView(code);
+['1201','1105','1402'].forEach(c=>S[c]=metaScreen(c));
+
+/* ---- 1101 Điểm danh ---- */
+let attDept='Tất cả';
+S['1101']=()=>{
+  const list=ATT_PEOPLE.map(byId).filter(e=>attDept==='Tất cả'||e.dept===attDept);
+  const cnt=k=>list.filter(e=>att[e.id].s===k).length, none=list.filter(e=>!att[e.id].s).length;
+  const btns=id=>[['PRESENT','Có mặt'],['HALF','Nửa công'],['ABSENT','Vắng'],['LEAVE','Phép']].map(([k,t])=>`<button class="s-${k} ${att[id].s===k?'on':''}" data-att="${id}:${k}">${t}</button>`).join('');
+  return head('1101','Tổ trưởng điểm danh hàng loạt. Chỉ sửa trực tiếp trong ngày — qua ngày phải khai báo chấm công bù (1102).',`<button class="btn" data-act="allp">Tất cả có mặt</button><button class="btn pri" data-act="saveatt">Lưu điểm danh</button>`)+
+  `<div class="stats"><div class="stat big"><b>${none}</b><span>Chưa điểm danh</span></div><div class="stat"><b>${cnt('PRESENT')}</b><span>Có mặt</span></div><div class="stat"><b>${cnt('HALF')}</b><span>Nửa công</span></div><div class="stat"><b>${cnt('ABSENT')}</b><span>Vắng</span></div><div class="stat"><b>${cnt('LEAVE')}</b><span>Phép</span></div></div>
+  <div class="card"><div class="filters"><label class="field">Ngày<input type="date" value="2026-12-22"></label>
+   <label class="field">Phòng ban / tổ<select id="attDept">${['Tất cả','Tổ bốc xếp A','Tổ bốc xếp B','Kho'].map(d=>`<option ${d===attDept?'selected':''}>${d}</option>`).join('')}</select></label>
+   <span class="note" style="margin-left:auto">Ca mặc định lấy từ lịch xếp ca (1304)</span></div>
+  <div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Ca</th><th>Trạng thái</th><th>Giờ vào</th><th>Giờ ra</th><th>OT (giờ)</th><th>Nguồn</th></tr></thead><tbody>
+  ${list.map(e=>`<tr><td><b>${esc(e.name)}</b><div class="small muted">${e.code} · ${esc(e.dept)}${e.st==='LEFT'?' · <span style="color:var(--bad)">đã nghỉ việc</span>':''}</div></td><td>HC 07:30</td><td><div class="seg">${btns(e.id)}</div></td>
+   <td><input class="tinp" value="${att[e.id].in}" placeholder="--:--" aria-label="Giờ vào"></td><td><input class="tinp" placeholder="--:--" aria-label="Giờ ra"></td><td><input class="tinp" style="width:60px" placeholder="0" aria-label="OT"></td>
+   <td>${att[e.id].s?`<span class="pill ${e.id===7?'p-info':'p-mute'}">${e.id===7?'Tự khai':'Tổ trưởng'}</span>`:'<span class="muted small">—</span>'}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+};
+
+/* ---- 1102/1103 Chấm công bù ---- */
+let adjTab='PENDING';
+S['1103']=()=>{
+  const n=k=>ADJ.filter(a=>a.st===k).length;
+  const list=ADJ.filter(a=>a.st===adjTab);
+  return head('1103','Người duyệt là quản lý trực tiếp. Người khai không được tự duyệt đơn của mình.',`<button class="btn pri" data-act="newadj">+ Khai báo bù (1102)</button>`)+
+  `<div class="tabs" style="margin-bottom:14px">${[['PENDING','Chờ duyệt'],['APPROVED','Đã duyệt'],['REJECTED','Từ chối']].map(([k,t])=>`<button class="tab ${adjTab===k?'on':''}" data-adjtab="${k}">${t}<span class="n">${n(k)}</span></button>`).join('')}</div>
+  <div class="card"><div class="scroll"><table><thead><tr><th>Số đơn</th><th>Nhân viên</th><th>Ngày bù</th><th>Nội dung</th><th>Lý do</th><th>Người khai</th><th></th></tr></thead><tbody>
+  ${list.map(a=>{const e=byId(a.emp),b=byId(a.by);return `<tr><td class="mono small">${a.no}<div class="muted">${a.at}</div></td><td><b>${esc(e.name)}</b><div class="small muted">${e.code}</div></td><td><b>${a.date}</b></td><td>${a.kind}<div class="small muted">${a.time}</div></td><td style="max-width:280px">${esc(a.reason)}${a.rej?`<div class="small" style="color:var(--bad);margin-top:4px">Lý do từ chối: ${esc(a.rej)}</div>`:''}</td><td class="small">${esc(b.name)}${a.by!==a.emp?'<div class="muted">khai thay</div>':''}</td>
+   <td class="num">${a.st==='PENDING'?`<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn sm danger" data-rej="${a.no}">Từ chối</button><button class="btn sm ok" data-apv="${a.no}">Duyệt</button></div>`:`<span class="pill ${a.st==='APPROVED'?'p-ok':'p-bad'}">${a.st==='APPROVED'?'Đã duyệt':'Từ chối'}</span><div class="small muted">${a.dec}</div>`}</td></tr>`}).join('')||`<tr><td colspan="7" class="empty">Không có đơn</td></tr>`}
+  </tbody></table></div></div>`;
+};
+S['1102']=()=>{setTimeout(adjForm,60);return S['1103']()};
+function adjForm(){
+  drawer('<span class="code" style="font:700 12px ui-monospace;background:var(--mint);color:#0b0b0c;border-radius:5px;padding:2px 6px;margin-right:8px">1102</span>Khai báo chấm công bù',`<div class="fgrid">
+   <label class="field full">Nhân viên<select>${EMP.filter(e=>e.st==='ACTIVE').map(e=>`<option>${e.code} · ${esc(e.name)}</option>`).join('')}</select></label>
+   <label class="field">Ngày cần bù<input type="date" value="2026-12-19" max="2026-12-21"></label>
+   <label class="field">Loại<select><option>Có mặt (1 công)</option><option>Nửa công (0,5)</option><option>Tăng ca</option><option>Phép</option></select></label>
+   <label class="field">Giờ vào<input type="time" value="07:30"></label><label class="field">Giờ ra<input type="time" value="17:00"></label>
+   <label class="field">Giờ OT<input type="number" value="0" min="0" step="0.5"></label><label class="field">Ảnh minh chứng<input type="file" accept="image/*"></label>
+   <label class="field full">Lý do *<textarea placeholder="Bắt buộc nhập lý do"></textarea></label></div>
+   <p class="note" style="margin-top:14px">Không khai được cho kỳ công đã khóa (1106), không khai trùng ngày đang có đơn chờ duyệt. Đơn gửi tới quản lý trực tiếp.</p>`,
+   `<button class="btn" data-act="dclose">Hủy</button><button class="btn pri" data-act="sendadj">Gửi duyệt</button>`);
+}
+
+/* ---- 1401 Chuyến hàng ---- */
+let tripSel=0;
+function splitTeam(t){
+  const amount=Math.round(t.qty*t.price), tot=t.method==='EQUAL'?t.team.length:t.team.reduce((s,[,r])=>s+r,0);
+  const parts=t.team.map(([id,r])=>Math.floor(amount*(t.method==='EQUAL'?1:r)/tot/1000)*1000);
+  parts[0]+=amount-parts.reduce((a,b)=>a+b,0);
+  return {amount,parts};
+}
+S['1401']=()=>{
+  const t=TRIPS[tripSel], {amount,parts}=splitTeam(t), mx=Math.max(...parts);
+  return head('1401','Mỗi chuyến ghi đội bốc xếp, tính tiền theo đơn giá (1402) và chia cho từng người',`<button class="btn" data-go="1403">Tổng hợp (1403)</button><button class="btn pri">+ Chuyến hàng</button>`)+
+  `<div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)"><div class="card" style="overflow:hidden">
+   <div class="filters"><label class="field">Ngày<input type="date" value="2026-12-22"></label><label class="field">Trạng thái<select><option>Tất cả</option><option>Nháp</option><option>Đã xác nhận</option><option>Đã trả</option></select></label></div>
+   ${TRIPS.map((x,i)=>{const s=splitTeam(x);return `<button class="trip ${i===tripSel?'on':''}" data-trip="${i}"><span class="dir ${x.dir}">${x.dir==='IN'?'NHẬP':'XUẤT'}</span><span style="flex:1"><b class="mono">${x.no}</b><div class="small muted">${x.date} · ${x.plate} · ${esc(x.cargo)}</div></span><span class="num"><b>${vnd(s.amount)}</b><div><span class="pill ${TRIPST[x.st][1]}">${TRIPST[x.st][0]}</span></div></span></button>`}).join('')}
+  </div>
+  <div class="card pad">
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="dir ${t.dir}" style="width:auto;padding:4px 10px;border-radius:8px;font-weight:700;font-size:12px;display:inline-block">${t.dir==='IN'?'NHẬP · xuống hàng':'XUẤT · bốc lên'}</span><span class="pill ${TRIPST[t.st][1]}">${TRIPST[t.st][0]}</span><span class="mono muted small" style="margin-left:auto">${t.no}</span></div>
+   <div class="big-amt" style="margin:14px 0 2px">${vnd(amount)} đ</div>
+   <div class="muted small">${String(t.qty).replace('.',',')} ${t.unit} × ${vnd(t.price)} đ/${t.unit} · đơn giá theo bảng 1402</div>
+   <dl class="kv" style="margin:16px 0"><dt>Xe · lái xe</dt><dd>${t.plate} · ${esc(t.driver)}</dd><dt>Loại hàng</dt><dd>${esc(t.cargo)}</dd><dt>Phiếu cân</dt><dd>${t.ticket?`<a href="#1502" style="color:inherit">${t.ticket}</a>`:'—'}</dd><dt>Phiếu kho</dt><dd>${t.wms}</dd><dt>Chi trả</dt><dd>${t.pay==='CASH'?'Trả ngay (tiền mặt)':'Cộng vào lương nháp'}</dd></dl>
+   <div style="display:flex;align-items:center;gap:10px;margin:18px 0 6px;flex-wrap:wrap"><h3 style="font-size:16px;margin-right:auto">Đội bốc xếp (${t.team.length})</h3>
+     <div class="tabs">${[['EQUAL','Chia đều'],['RATIO','Theo tỷ lệ']].map(([k,n])=>`<button class="tab ${t.method===k?'on':''}" data-method="${k}" ${t.st!=='DRAFT'?'disabled':''}>${n}</button>`).join('')}</div></div>
+   <div class="split">${t.team.map(([id,r],i)=>`<div class="wk"><div><b>${esc(byId(id).name)}</b><div class="bar"><i style="width:${parts[i]/mx*100}%"></i></div></div><div class="num small muted">${t.method==='RATIO'?'× '+String(r).replace('.',','):''}</div><div class="num"><b>${vnd(parts[i])}</b></div></div>`).join('')}</div>
+   <p class="note" style="margin-top:10px">Làm tròn 1.000 đ, phần lẻ dồn cho người đầu danh sách. Mỗi dòng chỉ được trả một lần (trả ngay hoặc qua lương).</p>
+   ${t.st==='DRAFT'?`<div style="display:flex;gap:10px;margin-top:16px"><button class="btn">Sửa</button><button class="btn pri" data-act="conftrip" style="flex:1">Xác nhận chuyến</button></div>`:''}
+  </div></div>`;
+};
+
+/* ---- 1502 Soát phiếu xe hàng ---- */
+const XF=[
+ ['ticket_no','Mã phiếu cân','PC-0215847',.98],['weigh_time','Ngày giờ cân','21/12/2026 09:15',.95],['vehicle_plate','Biển số xe','51C-482.1',.58],
+ ['driver_name','Lái xe','Nguyễn Văn Tâm',.74],['customer','Khách hàng','KH-0042 · Đại lý vật liệu số 4',.91],['goods_name','Tên hàng','Thép cuộn D10',.96],
+ ['gross_kg','KL tổng (kg)','32.480',.97],['tare_kg','KL bì (kg)','11.260',.96],['net_kg','KL hàng (kg)','21.220',.95],['unit_price','Đơn giá (đ/tấn)','85.000',.93],['amount','Thành tiền (đ)','1.803.700',.94]
+];
+let xv=Object.fromEntries(XF.map(f=>[f[0],f[2]])), touched={};
+const num=s=>Number(String(s).replace(/\./g,'').replace(',','.'))||0;
+function rules(){
+  const g=num(xv.gross_kg),ta=num(xv.tare_kg),n=num(xv.net_kg),p=num(xv.unit_price),a=num(xv.amount);
+  return [
+   ['KL tổng − KL bì = KL hàng',Math.abs(g-ta-n)<=1,`${vnd(g)} − ${vnd(ta)} = ${vnd(g-ta)}`],
+   ['Thành tiền = KL hàng (tấn) × đơn giá',Math.abs(n/1000*p-a)<=1,`${(n/1000).toLocaleString('vi-VN')} × ${vnd(p)} = ${vnd(n/1000*p)}`],
+   ['Biển số đúng định dạng',/^\d{2}[A-Z]{1,2}-\d{3}\.\d{2}$|^\d{2}[A-Z]{1,2}-\d{4,5}$/.test(xv.vehicle_plate.trim().toUpperCase()),'VD: 51C-482.17'],
+   ['Mã phiếu cân chưa có trong hệ thống',xv.ticket_no.trim()!=='PC-0215802','Đã kiểm tra 1.284 phiếu'],
+   ['Ngày cân hợp lệ',true,'Không ở tương lai, trong 30 ngày']
+  ];
+}
+function confCls(k,c){ if(touched[k]) return 'touched'; return c>=.9?'c-hi':c>=.6?'c-mid':'c-low' }
+function canConfirm(){ return rules().every(r=>r[1]) && XF.every(([k,,,c])=>c>=.6||touched[k]) }
+const QUEUE=[['PC-0215847','51C-482.1?','REVIEW','09:21'],['PC-0215851','60C-118.92','REVIEW','09:34'],['—','—','EXTRACTING','09:40'],['—','—','QUEUED','09:41'],['PC-0215839','51D-330.15','DONE','08:55']];
+const QST={REVIEW:['Chờ soát','p-warn'],EXTRACTING:['Đang bóc tách','p-info'],QUEUED:['Trong hàng đợi','p-mute'],DONE:['Đã xác nhận','p-ok']};
+S['1502']=()=>{
+  const rs=rules();
+  return head('1502','Ảnh gốc bên trái, dữ liệu AI bóc tách bên phải. Trường vàng nên xem lại, trường đỏ bắt buộc phải sửa hoặc chạm vào trước khi xác nhận.',`<button class="btn" data-go="1501">Tải phiếu (1501)</button>`)+
+  `<div class="queue">${QUEUE.map((q,i)=>`<button class="qi ${i===0?'on':''}"><div class="thumb"></div><div class="mono small"><b>${q[0]}</b></div><div class="small muted">${q[1]} · ${q[3]}</div><span class="pill ${QST[q[2]][1]}" style="margin-top:6px">${QST[q[2]][0]}</span></button>`).join('')}</div>
+  <div class="review">
+   <div class="imgbox"><span class="tag">Ảnh mẫu minh họa · lái xe gửi lúc 09:21 · xoay EXIF tự động</span>
+    <div class="paper"><h4>PHIẾU CÂN HÀNG</h4><div class="c">TRẠM CÂN SỐ 2 · Cân điện tử 80 tấn</div>
+     <div class="r"><span>Số phiếu:</span><b>PC-0215847</b></div>
+     <div class="r"><span>Ngày:</span><b>21/12/2026</b></div>
+     <div class="r"><span>Giờ cân L1 / L2:</span><b>08:42 / 09:15</b></div>
+     <div class="r"><span>Biển số xe:</span><b>51C-482.<span class="blur">17</span></b></div>
+     <div class="r"><span>Lái xe:</span><span class="hw">Ng. Văn Tâm</span></div>
+     <div class="r"><span>Khách hàng:</span><b>KH-0042</b></div>
+     <div class="r"><span>Hàng hóa:</span><b>Thép cuộn D10</b></div>
+     <div class="r"><span>TL tổng (kg):</span><b>32.480</b></div>
+     <div class="r"><span>TL bì (kg):</span><b>11.260</b></div>
+     <div class="r"><span>TL hàng (kg):</span><b>21.220</b></div>
+     <div class="r"><span>Đơn giá (đ/tấn):</span><span class="hw">85.000</span></div>
+     <div class="r"><span>Thành tiền (đ):</span><b>1.803.700</b></div>
+     <div class="sig"><span>Người cân</span><span>Lái xe</span></div></div>
+   </div>
+   <div class="card pad">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap"><h3 style="font-size:18px;margin-right:auto">Dữ liệu bóc tách</h3><span class="note"><i class="dot d-ok"></i>≥ 0,9 <i class="dot d-half"></i>0,6–0,9 <i class="dot d-bad"></i>&lt; 0,6</span></div>
+    ${XF.map(([k,l,,c])=>`<div class="xf ${confCls(k,c)}" data-xf="${k}"><label for="x-${k}">${l}</label><input id="x-${k}" data-x="${k}" value="${esc(xv[k])}"><span class="conf" style="color:${c>=.9?'var(--ok)':c>=.6?'var(--warn)':'var(--bad)'}">${c.toFixed(2)}</span></div>`).join('')}
+    <h3 style="font-size:15px;margin:18px 0 4px">Kiểm tra quy tắc</h3>
+    <div id="rules">${rs.map(([n,ok,d])=>`<div class="rule ${ok?'pass':'fail'}"><span class="ic">${ok?'✓':'!'}</span><span><b>${n}</b><div class="small muted">${d}</div></span></div>`).join('')}</div>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn danger">Từ chối</button><button class="btn" id="mkTrip" ${canConfirm()?'':'disabled'}>Xác nhận + tạo chuyến bốc xếp</button><button class="btn pri" id="cfTicket" style="flex:1" ${canConfirm()?'':'disabled'}>Xác nhận phiếu</button></div>
+   </div></div>`;
+};
+function refreshRules(){
+  const rs=rules();
+  $('#rules').innerHTML=rs.map(([n,ok,d])=>`<div class="rule ${ok?'pass':'fail'}"><span class="ic">${ok?'✓':'!'}</span><span><b>${n}</b><div class="small muted">${d}</div></span></div>`).join('');
+  const ok=canConfirm(); $('#cfTicket').disabled=!ok; $('#mkTrip').disabled=!ok;
+}
+S['1501']=()=>head('1501','Kéo thả nhiều ảnh cùng lúc, hoặc chụp trực tiếp bằng điện thoại. Ảnh vào hàng đợi, AI bóc tách xong sẽ chuyển sang 1502 để soát.')+
+ `<div class="card pad" style="border:2px dashed var(--line);text-align:center;padding:60px 20px"><div style="font:700 24px 'Space Grotesk'">Thả ảnh phiếu cân vào đây</div><p class="muted">JPG, PNG, HEIC · tối đa 20 ảnh mỗi lần · mỗi ảnh một phiếu</p><label class="btn pri" style="margin-top:8px">Chọn ảnh<input type="file" accept="image/*" capture="environment" multiple hidden></label></div>
+ <div class="card" style="margin-top:16px"><div class="scroll"><table><thead><tr><th>Thời gian</th><th>Nguồn</th><th>Mã phiếu</th><th>Biển số</th><th>Trạng thái</th></tr></thead><tbody>${QUEUE.map(q=>`<tr><td>22/12 ${q[3]}</td><td>Web</td><td class="mono">${q[0]}</td><td>${q[1]}</td><td><span class="pill ${QST[q[2]][1]}">${QST[q[2]][0]}</span></td></tr>`).join('')}</tbody></table></div></div>`;
+
+/* ---- 1603 Lương nháp ---- */
+let payOpen=-1;
+function calcPay(p){
+  const hourly=p.type==='MONTH'?p.base/PARAM.STD/PARAM.HRS:p.base/PARAM.HRS;
+  const sal=p.type==='MONTH'?p.base/PARAM.STD*p.days:p.base*p.days;
+  const ot=hourly*p.ot*PARAM.OT, ins=p.ins*PARAM.INS;
+  const net=Math.round((sal+ot+p.alw+p.load-ins-p.ded)/1000)*1000;
+  return {sal,ot,ins,net,hourly};
+}
+S['1603']=()=>{
+  const rows=PAY.map(p=>({p,e:byId(p.e),c:calcPay(p)}));
+  const sum=k=>rows.reduce((s,r)=>s+(k in r.c?r.c[k]:r.p[k]),0);
+  return head('1603','Kỳ 12/2026 · NHÁP – chưa phải số chi trả chính thức. Kỳ công đã khóa ngày 21/12.',`<button class="btn">Tính lại</button><button class="btn">Xuất Excel</button><button class="btn pri" data-act="lockpay">Khóa bảng lương</button>`)+
+  `<div class="stats"><div class="stat big"><b>${(sum('net')/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})} tr</b><span>Tổng thực lĩnh</span></div><div class="stat"><b>${rows.length}</b><span>Nhân viên</span></div><div class="stat"><b>${(sum('load')/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})} tr</b><span>Tiền bốc xếp</span></div><div class="stat"><b>${(sum('ot')/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})} tr</b><span>Tăng ca</span></div><div class="stat"><b>${(sum('ded')/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})} tr</b><span>Tạm ứng / khấu trừ</span></div></div>
+  <div class="card"><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Kiểu lương</th><th class="num">Công</th><th class="num">Lương theo công</th><th class="num">OT</th><th class="num">Phụ cấp</th><th class="num">Bốc xếp</th><th class="num">Bảo hiểm</th><th class="num">Khấu trừ</th><th class="num">Thực lĩnh</th></tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr class="click" data-pay="${i}"><td><b>${esc(r.e.name)}</b><div class="small muted">${r.e.code} · ${EMPTYPE[r.e.type]}</div></td><td class="small">${r.p.type==='MONTH'?'Tháng '+vnd(r.p.base):'Ngày '+vnd(r.p.base)}</td><td class="num">${String(r.p.days).replace('.',',')}</td><td class="num">${vnd(r.c.sal)}</td><td class="num">${r.p.ot?vnd(r.c.ot):'–'}</td><td class="num">${r.p.alw?vnd(r.p.alw):'–'}</td><td class="num">${r.p.load?vnd(r.p.load):'–'}</td><td class="num">${r.c.ins?'−'+vnd(r.c.ins):'–'}</td><td class="num">${r.p.ded?'−'+vnd(r.p.ded):'–'}</td><td class="num"><b>${vnd(r.c.net)}</b></td></tr>
+   ${payOpen===i?`<tr class="detail"><td colspan="10"><dl class="kv"><dt>Lương theo công</dt><dd>${r.p.type==='MONTH'?`${vnd(r.p.base)} / ${PARAM.STD} × ${String(r.p.days).replace('.',',')}`:`${vnd(r.p.base)} × ${String(r.p.days).replace('.',',')}`} = ${vnd(r.c.sal)}</dd><dt>Tăng ca</dt><dd>${vnd(r.c.hourly)} đ/giờ × ${r.p.ot} giờ × ${String(PARAM.OT).replace('.',',')} = ${vnd(r.c.ot)}</dd><dt>Bốc xếp</dt><dd>${r.p.load?`${vnd(r.p.load)} từ các chuyến đã xác nhận trong kỳ (1401)`:'–'}</dd><dt>Bảo hiểm</dt><dd>${r.p.ins?`${vnd(r.p.ins)} × ${(PARAM.INS*100).toLocaleString('vi-VN')}% (tham số 1601) = ${vnd(r.c.ins)}`:'Không áp dụng cho loại NV này'}</dd><dt>Khấu trừ</dt><dd>${r.p.ded?vnd(r.p.ded)+' (tạm ứng, 1602)':'–'}</dd></dl></td></tr>`:''}`).join('')}
+  <tr class="tot"><td colspan="3">Tổng cộng</td><td class="num">${vnd(sum('sal'))}</td><td class="num">${vnd(sum('ot'))}</td><td class="num">${vnd(sum('alw'))}</td><td class="num">${vnd(sum('load'))}</td><td class="num">−${vnd(sum('ins'))}</td><td class="num">−${vnd(sum('ded'))}</td><td class="num">${vnd(sum('net'))}</td></tr>
+  </tbody></table></div><div class="pad note">Bấm vào một dòng để xem cách tính. Tỷ lệ bảo hiểm ${(PARAM.INS*100).toLocaleString('vi-VN')}% là giá trị mẫu của tham số INS_EMP_RATE.</div></div>`;
+};
+
+/* ---- 1002 Phân quyền ---- */
+let roleSel='MANAGER';
+S['1002']=()=>{
+  const p=PERMS[roleSel]||{};
+  return head('1002','Mỗi vai trò có quyền trên từng mã tính năng: 6 thao tác + phạm vi dữ liệu. Người có nhiều vai trò được hợp quyền.',`<button class="btn">+ Vai trò</button><button class="btn pri" data-act="saveperm">Lưu</button>`)+
+  `<div class="grid2" style="grid-template-columns:260px minmax(0,1fr)"><div class="card roles" style="overflow:hidden">${ROLES.map(r=>`<button class="role ${r.code===roleSel?'on':''}" data-role="${r.code}"><b>${esc(r.name)}</b><span class="mono small muted">${r.code} · ${r.n} người</span></button>`).join('')}</div>
+  <div class="card"><div class="scroll"><table class="mtx"><thead><tr><th>Tính năng</th>${ACTS.map(a=>`<th title="${ACTN[a]}">${ACTN[a]}</th>`).join('')}<th>Phạm vi</th></tr></thead><tbody>
+  ${MOD_ORDER.map(m=>`<tr class="mod"><td colspan="8">${m} · ${MODULES[m]}</td></tr>`+FEATURES.filter(f=>f.mod===m).map(f=>{const [acts,scope]=(p[f.code]||':').split(':');return `<tr><td><span class="mono small" style="font-weight:700;margin-right:8px">${f.code}</span>${esc(f.name)}</td>${ACTS.map(a=>`<td><input type="checkbox" ${acts.includes(a)?'checked':''} aria-label="${ACTN[a]} ${esc(f.name)}"></td>`).join('')}<td><select ${acts?'':'disabled'}>${['SELF','DEPT','ALL'].map(s=>`<option ${s===scope?'selected':''}>${s}</option>`).join('')}</select></td></tr>`}).join('')).join('')}
+  <tr class="mod"><td colspan="8">Quyền đặc biệt</td></tr><tr><td><span class="mono small" style="font-weight:700;margin-right:8px">1205</span>Xem thông tin nhạy cảm (CCCD, tài khoản, lương)</td><td><input type="checkbox" ${['ADMIN','HR'].includes(roleSel)?'checked':''}></td><td colspan="6" class="small muted" style="text-align:left">Không có màn — mở khóa các trường is_sensitive</td></tr>
+  </tbody></table></div></div></div>`;
+};
+
+/* ---- 1004 SEARCH / SEARCHFLD ---- */
+let metaSel='1201', metaPrev=false;
+S['1004']=()=>{
+  const m=META[metaSel];
+  return head('1004','Khai báo câu SQL (SEARCH) và danh sách trường (SEARCHFLD). App tự dựng màn lọc, lưới, form thêm/sửa.',`<button class="btn" data-act="prev">${metaPrev?'Về khai báo':'Xem trước'}</button><button class="btn pri" data-act="savemeta">Lưu khai báo</button>`)+
+  `<div class="grid2" style="grid-template-columns:240px minmax(0,1fr)"><div class="card roles" style="overflow:hidden">${Object.entries(META).map(([c,x])=>`<button class="role ${c===metaSel?'on':''}" data-meta="${c}"><b>${esc(x.title)}</b><span class="mono small muted">SEARCH ${c} · ${x.base}</span></button>`).join('')}<div class="pad note">+ 9 SEARCH khác (1001, 1003, 1005, 1006, 1202–1206, 1503, 1601, 1602)</div></div>
+  <div>${metaPrev?crudView(metaSel,true):`<div class="card pad">
+   <div class="fgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))"><label class="field">Mã SEARCH<input value="${metaSel}" disabled></label><label class="field">Tiêu đề<input value="${esc(m.title)}"></label><label class="field">Bảng gốc (ghi)<input class="mono" value="${m.base}"></label><label class="field">Sắp xếp mặc định<input class="mono" value="id DESC"></label></div>
+   <label class="field" style="margin-top:14px">sql_text — chỉ 1 câu SELECT, chạy với user DB chỉ đọc<textarea class="sql" spellcheck="false">${esc(m.sql)}</textarea></label>
+   <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="cols">Lấy cột từ SQL</button><span class="note"><i class="dot d-ok"></i> Câu lệnh hợp lệ · ${m.fields.length} cột</span></div></div>
+   <div class="card" style="margin-top:16px"><div class="pad" style="padding-bottom:6px"><h3 style="font-size:16px">SEARCHFLD · ${m.fields.length} trường</h3></div><div class="scroll"><table class="ftbl"><thead><tr><th>#</th><th>field_name</th><th>label</th><th>ctrl_type</th><th>Lưới</th><th>Lọc</th><th>Toán tử</th><th>Form</th><th>Bắt buộc</th><th>Nhóm</th><th>Nhạy cảm</th></tr></thead><tbody>
+   ${m.fields.map((f,i)=>`<tr><td class="muted">${i+1}</td><td class="mono small">${f.f}</td><td><input type="text" value="${esc(f.l)}"></td><td><select>${['TEXT','TEXTAREA','NUMBER','DATE','SELECT','LOOKUP','CHECKBOX','FILE'].map(c=>`<option ${c===f.c?'selected':''}>${c}</option>`).join('')}</select></td>
+    <td><input type="checkbox" ${f.list?'checked':''}></td><td><input type="checkbox" ${f.filter?'checked':''}></td><td><select ${f.filter?'':'disabled'}>${['EQ','LIKE','RANGE','IN'].map(o=>`<option ${o===f.filter?'selected':''}>${o}</option>`).join('')}</select></td><td><input type="checkbox" ${f.form?'checked':''}></td><td><input type="checkbox" ${f.req?'checked':''}></td><td><input type="text" value="${esc(f.g)}"></td><td><input type="checkbox" ${f.sens?'checked':''}></td></tr>`).join('')}
+   </tbody></table></div></div>`}</div></div>`;
+};
+
+/* ---- Placeholder ---- */
+function placeholder(code){
+  const f=feat(code);
+  const txt=f.type==='M'?'Màn này dựng bằng Meta CRUD từ khai báo SEARCH/SEARCHFLD — giao diện giống màn 1201.':f.type==='L'?'Mở hệ thống kho hiện có ở tab mới.':'Màn nghiệp vụ riêng, chưa có trong bản mockup này. Xem đặc tả trong tài liệu thiết kế.';
+  return head(code,'')+`<div class="card empty"><div style="font:700 22px 'Space Grotesk';color:var(--ink);margin-bottom:6px">Chưa có mockup</div>${txt}<div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${f.type==='M'?'<button class="btn" data-go="1201">Xem màn 1201</button>':''}<button class="btn" data-go="1301">Về lịch làm việc</button></div></div>`;
+}
+
+/* ================= MOBILE (app) ================= */
+const M=()=>matchMedia('(max-width:760px)').matches;
+const IC={
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+ task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8.5 9.5l2 2 4-4M8.5 15.5h7"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+ truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+ grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ chev:'<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+};
+const TABS=[['1301','Lịch','cal'],['1302','Công việc','task'],['1101','Chấm công','clock'],['1502','Xe hàng','truck'],['more','Thêm','grid']];
+function tabOf(c){ if(c==='more')return 'more'; if(c==='1302'||c==='1303')return '1302'; const m=c.slice(0,2); if(m==='13')return '1301'; if(m==='11')return '1101'; if(m==='14'||m==='15')return '1502'; return 'more' }
+function renderTab(c){ const on=tabOf(c); $('#tabbar').innerHTML=TABS.map(([k,n,i])=>`<a href="#${k}" class="${k===on?'on':''}"><span class="ic">${IC[i]}</span>${n}${k==='1101'&&BADGE['1103']>0?`<span class="bd">${BADGE['1103']}</span>`:''}${k==='1502'&&BADGE['1502']>0?`<span class="bd">${BADGE['1502']}</span>`:''}</a>`).join('') }
+let mBack=null;
+function renderTop(c){
+  if(M()){
+    const f=feat(c), title=c==='more'?'Tất cả tính năng':mBack==='trip'?TRIPS[mTrip].no:f.name;
+    $('#top').innerHTML=`<div class="mt">${mBack||!['1301','1302','1101','1502','more'].includes(c)?`<button class="ibtn" data-act="mback" aria-label="Quay lại">${IC.back}</button>`:''}<div class="mtt"><b>${esc(title)}</b><span>${c==='more'?'Lê Thị Hoa · HR, MANAGER':(mBack==='trip'?'1401 · Chuyến hàng':c+' · '+MODULES[f.mod])}</span></div><button class="ibtn" data-act="pal" aria-label="Tìm tính năng theo mã">${IC.search}</button><a href="#more" class="av" aria-label="Tài khoản" style="text-decoration:none">LH</a></div>`;
+  } else {
+    const f=feat(c)||feat('1301');
+    $('#top').innerHTML=`<button class="menu-btn" data-act="menu" aria-label="Mở menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="crumb">${f.mod} · ${MODULES[f.mod]} › <b style="color:var(--ink)">${f.code}</b></div><div class="user"><span class="muted small" style="text-align:right">Lê Thị Hoa<br>HR · MANAGER</span><span class="av">LH</span></div>`;
+  }
+}
+const fab=(act,label)=>`<button class="fab" data-act="${act}" aria-label="${label}">${IC.plus}</button>`;
+const SM={};
+
+/* 'Thêm' – app menu */
+SM['more']=()=>`<div class="mcard" style="display:flex;gap:12px;align-items:center"><span class="av" style="width:48px;height:48px;font-size:16px">LH</span><div><b style="font-size:16px">Lê Thị Hoa</b><div class="small muted">NV0002 · Văn phòng · HR, MANAGER</div></div></div>
+ <button class="msearch" data-act="pal" style="width:100%;text-align:left">${IC.search}<span class="muted" style="flex:1">Nhập mã tính năng, vd 1101</span></button>
+ <div class="msec">Phân hệ</div><div class="mlist mperm">${MOD_ORDER.map(m=>{const fs=FEATURES.filter(f=>f.mod===m),bd=fs.reduce((s,f)=>s+(BADGE[f.code]||0),0);return `<details><summary><span class="cc">${m}</span>${MODULES[m]}<span class="small muted" style="margin-left:auto;font-family:Inter">${fs.length}</span>${bd?`<span class="pill p-bad">${bd}</span>`:''}${IC.chev}</summary>${fs.map(f=>`<a class="mrow" href="#${f.code}" style="color:inherit;text-decoration:none;min-height:52px;border-top:1px solid var(--line);border-bottom:0;padding-left:22px"><span class="mono small" style="font-weight:700">${f.code}</span><span class="mid tt" style="font-weight:500">${esc(f.name)}</span>${BADGE[f.code]?`<span class="pill p-bad">${BADGE[f.code]}</span>`:''}</a>`).join('')}</details>`}).join('')}</div>`;
+
+/* 1301 */
+SM['1301']=()=>{
+  const e=byId(calEmp), first=new Date(2026,11,1), start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
+  let cells='';
+  for(let i=0;i<35;i++){const d=new Date(start);d.setDate(start.getDate()+i);const di=iso(d),a=attOf(d,calEmp),tk=tasksOn(di,calEmp),out=d.getMonth()!==11;
+    const dot=a==='PRESENT'?'d-ok':a==='HALF'?'d-half':a==='NONE'?'d-bad':'';
+    cells+=`<button class="mc ${out?'out':''} ${di===calSel?'sel':''} ${d.getTime()===TODAY.getTime()?'today':''}" data-day="${di}"><b>${d.getDate()}</b><span class="mdots">${dot&&!out?`<i class="dot ${dot}"></i>`:''}${tk.length&&!out?'<i class="dot dk"></i>':''}</span></button>`}
+  const sd=(([y,mo,dd])=>new Date(y,mo-1,dd))(calSel.split('-').map(Number)), sh=shiftOf(sd,calEmp), a=attOf(sd,calEmp), tk=tasksOn(calSel,calEmp);
+  const aTxt={PRESENT:['Có mặt','p-ok'],HALF:['Nửa công','p-warn'],NONE:['Chưa điểm danh','p-bad'],LEAVE:['Phép','p-info']}[a]||['—','p-mute'];
+  return `<select class="inp" id="calEmp" style="width:100%;margin-bottom:10px" aria-label="Nhân viên">${EMP.filter(x=>x.st==='ACTIVE').map(x=>`<option value="${x.id}" ${x.id===calEmp?'selected':''}>${esc(x.name)} · ${x.code}</option>`).join('')}</select>
+  <div class="card"><div style="display:flex;align-items:center;padding:12px 14px 4px"><b style="font:700 17px 'Space Grotesk'">Tháng 12/2026</b><span class="note" style="margin-left:auto"><i class="dot d-ok"></i>công <i class="dot dk"></i>việc</span></div>
+  <div class="mcal-grid">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="w">${x}</div>`).join('')}${cells}</div></div>
+  <div class="msec">${['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][sd.getDay()]}, ${fdate(calSel)}</div>
+  <div class="mcard"><div class="row"><span class="shift ${sh==='HC'?'hc':sh==='DEM'?'night':'off'}" style="font-size:13px;padding:3px 9px">${sh?SHIFTS[sh].n+' · '+SHIFTS[sh].t:'Ngày nghỉ'}</span><span class="pill ${aTxt[1]}" style="margin-left:auto">${aTxt[0]}</span></div>
+   ${a==='NONE'?`<a href="#1103" class="small" style="display:block;margin-top:10px;color:var(--bad);font-weight:600">Đơn bù CB-2612-0007 đang chờ duyệt ›</a>`:''}</div>
+  <div class="msec">Việc trong ngày (${tk.length})</div>
+  <div class="mlist" style="padding:0 14px">${tk.length?tk.map(t=>{const over=t.st!=='DONE'&&t.to<iso(TODAY);return `<div class="task ${t.st==='DONE'?'done':''}"><button class="chk" data-done="${t.no}" aria-label="Đánh dấu xong" style="width:26px;height:26px">${t.st==='DONE'?'✓':''}</button><div style="flex:1;min-width:0"><div class="t">${esc(t.title)}</div><div class="small muted">Hạn ${fdate(t.to)} ${over?'<span class="over">· Quá hạn</span>':''}</div></div><span class="prio pr${Math.max(2,t.p)}">${PRIO[t.p]}</span></div>`}).join(''):'<div class="muted small" style="padding:16px 0">Không có việc.</div>'}</div>
+  ${fab('newtask','Giao việc')}`;
+};
+
+/* 1302 */
+let taskTab='DOING';
+SM['1302']=()=>{
+  const n=k=>TASKS.filter(t=>t.st===k).length, list=TASKS.filter(t=>t.st===taskTab);
+  return `<div class="hs">${[['NEW','Mới'],['DOING','Đang làm'],['DONE','Hoàn thành']].map(([k,t])=>`<button class="tab ${taskTab===k?'on':''}" data-ttab="${k}">${t}<span class="n">${n(k)}</span></button>`).join('')}</div>
+  ${list.map(t=>{const over=t.st!=='DONE'&&t.to<iso(TODAY);return `<div class="mcard"><div class="row"><span class="mono small muted">${t.no}</span><span class="prio pr${Math.max(2,t.p)}" style="margin-left:auto">${PRIO[t.p]}</span></div><div style="font-weight:600;font-size:15.5px;margin:6px 0 10px">${esc(t.title)}</div><div class="row small"><span class="${over?'over':'muted'}">${fdate(t.from).slice(0,5)} → ${fdate(t.to).slice(0,5)}${over?' · quá hạn':''}</span><span class="avs">${t.who.map(i=>`<span>${ini(byId(i).name)}</span>`).join('')}</span></div>
+   ${t.st!=='DONE'?`<div class="acts"><button class="btn" data-mv="${t.no}:${t.st==='NEW'?'DOING':'NEW'}">${t.st==='NEW'?'Bắt đầu':'Chuyển về Mới'}</button><button class="btn pri" data-mv="${t.no}:DONE">Hoàn thành</button></div>`:''}</div>`}).join('')||'<div class="empty">Không có việc</div>'}
+  ${fab('newtask','Giao việc')}`;
+};
+
+/* Meta CRUD (mobile list) */
+const MV={'1201':{t:'full_name',s:['emp_code','dept_name','position_name'],r:'status'},'1105':{t:'name',s:['code','start_time','end_time'],r:'work_value'},'1402':{t:'cargo_name',s:['direction','unit'],r:'unit_price'}};
+let msq={}, mchip={};
+function mcrud(code){
+  const m=META[code], v=MV[code], q=strip(msq[code]||'');
+  const sel=m.fields.find(f=>f.filter==='EQ'&&f.opts);
+  let rows=m.rows().map((r,i)=>({...r,__i:i}));
+  if(q) rows=rows.filter(r=>m.fields.some(f=>f.list&&strip(String(r[f.f]??'')).includes(q)));
+  if(sel&&mchip[code]) rows=rows.filter(r=>r[sel.f]===mchip[code]);
+  const disp=(f,r)=>{const fd=m.fields.find(x=>x.f===f);return fd?.opts?(fd.opts[r[f]]??r[f]):r[f]};
+  return `<div class="msearch">${IC.search}<input data-msq="${code}" placeholder="Tìm trong ${esc(m.title.toLowerCase())}…" value="${esc(msq[code]||'')}" aria-label="Tìm"></div>
+  ${sel?`<div class="hs"><button class="tab ${!mchip[code]?'on':''}" data-chip="${code}:">Tất cả</button>${Object.entries(sel.opts).map(([k,t])=>`<button class="tab ${mchip[code]===k?'on':''}" data-chip="${code}:${k}">${esc(t)}</button>`).join('')}</div>`:''}
+  <div class="note" style="margin:0 4px 8px">${rows.length} dòng · <span class="mono">SEARCH ${code}</span></div>
+  <div class="mlist">${rows.map(r=>`<button class="mrow" data-row="${code}:${r.__i}">${code==='1201'?`<span class="av" style="background:var(--panel);color:var(--ink)">${ini(r.full_name)}</span>`:''}<span class="mid"><div class="tt">${esc(disp(v.t,r))}</div><div class="st">${v.s.map(f=>esc(disp(f,r))).filter(Boolean).join(' · ')}</div></span><span class="rt">${v.r==='status'?`<span class="pill ${r.status==='ACTIVE'?'p-ok':'p-mute'}">${esc(disp('status',r))}</span>`:`<b>${esc(disp(v.r,r))}</b>`}</span></button>`).join('')||'<div class="empty">Không có dữ liệu</div>'}</div>
+  ${fab('new:'+code,'Thêm')}`;
+}
+['1201','1105','1402'].forEach(c=>SM[c]=()=>mcrud(c));
+
+/* 1101 */
+let attMode='me', myIn=null, myOut=null;
+SM['1101']=()=>{
+  const nowS='09:3'+(new Date().getSeconds()%10);
+  if(attMode==='me'){
+    const hist=[['21/12','Thứ hai','07:25 – 17:08','1 công','p-ok'],['20/12','Chủ nhật','—','Nghỉ','p-mute'],['19/12','Thứ bảy','07:31 – 17:02','1 công','p-ok'],['18/12','Thứ sáu','07:28 – 12:00','Nửa công','p-warn'],['17/12','Thứ năm','07:20 – 19:05','1 công · OT 2h','p-ok']];
+    return `<div class="hs">${[['me','Của tôi'],['team','Điểm danh tổ']].map(([k,t])=>`<button class="tab ${attMode===k?'on':''}" data-amode="${k}">${t}</button>`).join('')}</div>
+    <div class="hero"><div class="small" style="color:#9ba49f">Thứ ba, 22/12/2026 · Ca HC 07:30 – 17:00</div>
+     <div class="clock" style="margin:10px 0 4px">${myIn?(myOut||'Đang làm'):'09:32'}</div>
+     <div class="small" style="color:#cfd6d2">${myIn?`Vào ca lúc <b>${myIn}</b>${myOut?` · Tan ca <b>${myOut}</b>`:''} · giờ lấy theo máy chủ`:'Bạn chưa vào ca hôm nay'}</div>
+     ${myOut?'<button class="btn" disabled style="background:#2a2e2b;color:#9ba49f;border:0">Đã hoàn thành ca</button>':`<button class="btn mint" data-act="${myIn?'myout':'myin'}">${myIn?'Tan ca':'Vào ca'}</button>`}</div>
+    <div style="display:flex;gap:10px;margin-top:10px"><button class="btn" style="flex:1;justify-content:center;height:46px" data-act="newadj">Khai báo bù</button><a class="btn" style="flex:1;justify-content:center;height:46px;text-decoration:none" href="#1104">Bảng công</a></div>
+    <div class="msec">Gần đây</div><div class="mlist">${hist.map(h=>`<div class="mrow"><span class="mid"><div class="tt">${h[0]} · ${h[1]}</div><div class="st">${h[2]}</div></span><span class="pill ${h[4]}">${h[3]}</span></div>`).join('')}</div>`;
+  }
+  const list=ATT_PEOPLE.map(byId).filter(e=>attDept==='Tất cả'||e.dept===attDept);
+  const cnt=k=>list.filter(e=>att[e.id].s===k).length, none=list.filter(e=>!att[e.id].s).length;
+  return `<div class="hs">${[['me','Của tôi'],['team','Điểm danh tổ']].map(([k,t])=>`<button class="tab ${attMode===k?'on':''}" data-amode="${k}">${t}</button>`).join('')}</div>
+  <select class="inp" id="attDept" style="width:100%;margin-bottom:10px" aria-label="Tổ">${['Tất cả','Tổ bốc xếp A','Tổ bốc xếp B','Kho'].map(d=>`<option ${d===attDept?'selected':''}>${d}</option>`).join('')}</select>
+  <div class="hs"><div class="stat big"><b>${none}</b><span>Chưa điểm danh</span></div><div class="stat"><b>${cnt('PRESENT')}</b><span>Có mặt</span></div><div class="stat"><b>${cnt('HALF')}</b><span>Nửa công</span></div><div class="stat"><b>${cnt('ABSENT')}</b><span>Vắng</span></div><div class="stat"><b>${cnt('LEAVE')}</b><span>Phép</span></div></div>
+  ${list.map(e=>`<div class="acard"><div class="row" style="display:flex;align-items:center;gap:10px"><span class="av" style="background:var(--panel);color:var(--ink)">${ini(e.name)}</span><div style="flex:1;min-width:0"><b>${esc(e.name)}</b><div class="small muted">${e.code} · HC 07:30${e.st==='LEFT'?' · <span style="color:var(--bad)">đã nghỉ việc</span>':''}</div></div>${att[e.id].in?`<span class="small muted">vào ${att[e.id].in}</span>`:''}</div>
+   <div class="seg full">${[['PRESENT','Có mặt'],['HALF','Nửa'],['ABSENT','Vắng'],['LEAVE','Phép']].map(([k,t])=>`<button class="s-${k} ${att[e.id].s===k?'on':''}" data-att="${e.id}:${k}">${t}</button>`).join('')}</div></div>`).join('')}
+  <div class="mbar"><button class="btn" data-act="allp">Tất cả có mặt</button><button class="btn pri" data-act="saveatt">Lưu (${list.length-none}/${list.length})</button></div>`;
+};
+
+/* 1103 / 1102 */
+SM['1103']=()=>{
+  const n=k=>ADJ.filter(a=>a.st===k).length, list=ADJ.filter(a=>a.st===adjTab);
+  return `<div class="hs">${[['PENDING','Chờ duyệt'],['APPROVED','Đã duyệt'],['REJECTED','Từ chối']].map(([k,t])=>`<button class="tab ${adjTab===k?'on':''}" data-adjtab="${k}">${t}<span class="n">${n(k)}</span></button>`).join('')}</div>
+  ${list.map(a=>{const e=byId(a.emp),b=byId(a.by);return `<div class="mcard"><div class="row"><span class="av" style="background:var(--panel);color:var(--ink)">${ini(e.name)}</span><div style="flex:1;min-width:0"><b>${esc(e.name)}</b><div class="small muted">${a.no} · gửi ${a.at}</div></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px"><span class="pill p-mint">${a.date}</span><span class="pill p-mute">${a.kind}</span><span class="pill p-mute">${a.time}</span></div>
+   <div style="font-size:14.5px">${esc(a.reason)}</div>${a.by!==a.emp?`<div class="small muted" style="margin-top:6px">${esc(b.name)} khai thay</div>`:''}
+   ${a.rej?`<div class="small" style="color:var(--bad);margin-top:8px">Lý do từ chối: ${esc(a.rej)}</div>`:''}
+   ${a.st==='PENDING'?`<div class="acts"><button class="btn danger" data-rej="${a.no}">Từ chối</button><button class="btn ok" data-apv="${a.no}">Duyệt</button></div>`:`<div class="small muted" style="margin-top:8px">${a.st==='APPROVED'?'Đã duyệt':'Từ chối'} bởi ${a.dec}</div>`}</div>`}).join('')||'<div class="empty">Không có đơn</div>'}
+  ${fab('newadj','Khai báo bù')}`;
+};
+SM['1102']=()=>{setTimeout(adjForm,60);return SM['1103']()};
+
+/* 1401 */
+let mTrip=-1;
+SM['1401']=()=>{
+  if(mTrip<0){ mBack=null; return `<select class="inp" style="width:100%;margin-bottom:12px" aria-label="Trạng thái">${['Tất cả trạng thái','Nháp','Đã xác nhận','Đã trả'].map(t=>`<option>${t}</option>`).join('')}</select>
+   <div class="mlist">${TRIPS.map((x,i)=>{const s=splitTeam(x);return `<button class="mrow" data-mtrip="${i}"><span class="dir ${x.dir}" style="width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none">${x.dir==='IN'?'NHẬP':'XUẤT'}</span><span class="mid"><div class="tt mono">${x.no}</div><div class="st">${x.plate} · ${esc(x.cargo)}</div></span><span class="rt"><b>${vnd(s.amount)}</b><div><span class="pill ${TRIPST[x.st][1]}">${TRIPST[x.st][0]}</span></div></span></button>`}).join('')}</div>${fab('noop','Thêm chuyến')}`;}
+  mBack='trip';
+  const t=TRIPS[mTrip],{amount,parts}=splitTeam(t),mx=Math.max(...parts);
+  return `<div class="hero"><div class="row" style="display:flex;gap:8px;align-items:center"><span class="pill p-mint">${t.dir==='IN'?'Nhập · xuống hàng':'Xuất · bốc lên'}</span><span class="pill" style="background:#2a2e2b;color:#cfd6d2">${TRIPST[t.st][0]}</span></div>
+   <div class="clock" style="margin:14px 0 6px;font-size:38px">${vnd(amount)} đ</div><div class="small" style="color:#cfd6d2">${String(t.qty).replace('.',',')} ${t.unit} × ${vnd(t.price)} đ/${t.unit}</div></div>
+  <div class="mlist" style="margin-top:12px">${[['Xe · lái xe',t.plate+' · '+t.driver],['Loại hàng',t.cargo],['Ngày',t.date],['Phiếu cân',t.ticket||'—'],['Phiếu kho',t.wms],['Chi trả',t.pay==='CASH'?'Trả ngay':'Cộng vào lương']].map(([k,v])=>`<div class="mrow" style="min-height:48px"><span class="muted small" style="width:96px;flex:none">${k}</span><span class="mid" style="font-weight:600">${esc(v)}</span></div>`).join('')}</div>
+  <div style="display:flex;align-items:center;margin:18px 4px 8px"><b style="font:600 14px 'Space Grotesk';color:var(--muted);flex:1">Đội bốc xếp (${t.team.length})</b><div class="tabs">${[['EQUAL','Đều'],['RATIO','Tỷ lệ']].map(([k,n])=>`<button class="tab ${t.method===k?'on':''}" data-method="${k}" ${t.st!=='DRAFT'?'disabled':''}>${n}</button>`).join('')}</div></div>
+  <div class="mlist">${t.team.map(([id,r],i)=>`<div class="mrow"><span class="av" style="background:var(--panel);color:var(--ink)">${ini(byId(id).name)}</span><span class="mid"><div class="tt">${esc(byId(id).name)}</div><div class="bar"><i style="width:${parts[i]/mx*100}%"></i></div></span><span class="rt"><b>${vnd(parts[i])}</b>${t.method==='RATIO'?`<div class="small muted">× ${String(r).replace('.',',')}</div>`:''}</span></div>`).join('')}</div>
+  <p class="note" style="margin:10px 4px">Làm tròn 1.000 đ, phần lẻ dồn cho người đầu danh sách.</p>
+  ${t.st==='DRAFT'?`<div class="mbar"><button class="btn">Sửa</button><button class="btn pri" data-act="conftrip">Xác nhận chuyến</button></div>`:''}`;
+};
+
+/* 1502 */
+let imgOpen=true;
+SM['1502']=()=>{
+  const rs=rules();
+  return `<select class="inp" style="width:100%;margin-bottom:12px" aria-label="Chọn phiếu">${QUEUE.map((q,i)=>`<option ${i===0?'selected':''}>${q[0]==='—'?'Ảnh lúc '+q[3]:q[0]+' · '+q[1]} — ${QST[q[2]][0]}</option>`).join('')}</select>
+  <div class="mimg card">${imgOpen?`<div class="imgbox"><span class="tag">Ảnh mẫu · chạm để thu gọn</span><div class="paper" data-act="img">${$('#tplPaper').innerHTML}</div></div>`:`<button class="mrow" data-act="img"><span class="mid"><div class="tt">Ảnh phiếu cân</div><div class="st">Chạm để xem ảnh gốc</div></span>${IC.chev}</button>`}</div>
+  <div class="card pad"><div style="display:flex;align-items:center;margin-bottom:4px"><b style="font:700 16px 'Space Grotesk';flex:1">Dữ liệu bóc tách</b><span class="note"><i class="dot d-half"></i><i class="dot d-bad"></i> cần xem</span></div>
+   ${XF.map(([k,l,,c])=>`<div class="xf ${confCls(k,c)}"><label for="x-${k}">${l}</label><input id="x-${k}" data-x="${k}" value="${esc(xv[k])}" ${/kg|price|amount/.test(k)?'inputmode="decimal"':''}><span class="conf" style="color:${c>=.9?'var(--ok)':c>=.6?'var(--warn)':'var(--bad)'}">${c.toFixed(2)}</span></div>`).join('')}</div>
+  <div class="msec">Kiểm tra quy tắc</div><div class="card pad" id="rules">${rs.map(([n,ok,d])=>`<div class="rule ${ok?'pass':'fail'}"><span class="ic">${ok?'✓':'!'}</span><span><b>${n}</b><div class="small muted">${d}</div></span></div>`).join('')}</div>
+  <button class="btn" id="mkTrip" style="width:100%;justify-content:center;height:46px;margin-top:12px" ${canConfirm()?'':'disabled'}>Xác nhận + tạo chuyến bốc xếp</button>
+  <div class="mbar"><button class="btn danger" style="flex:.5">Từ chối</button><button class="btn pri" id="cfTicket" ${canConfirm()?'':'disabled'}>Xác nhận phiếu</button></div>`;
+};
+SM['1501']=()=>`<label class="hero" style="display:block;text-align:center;padding:34px 18px;cursor:pointer"><div style="width:72px;height:72px;border-radius:22px;background:var(--mint);color:#0b0b0c;display:grid;place-items:center;margin:0 auto 14px">${IC.cam.replace('width="22" height="22"','width="34" height="34"')}</div><div style="font:700 22px 'Space Grotesk'">Chụp phiếu cân</div><div class="small" style="color:#cfd6d2;margin-top:4px">Mở camera sau · mỗi ảnh một phiếu</div><input type="file" accept="image/*" capture="environment" multiple hidden></label>
+ <label class="btn" style="width:100%;justify-content:center;height:46px;margin-top:10px">Chọn ảnh có sẵn<input type="file" accept="image/*" multiple hidden></label>
+ <div class="msec">Đã tải hôm nay</div><div class="mlist">${QUEUE.map(q=>`<a class="mrow" href="#1502" style="color:inherit;text-decoration:none"><span class="mid"><div class="tt mono">${q[0]==='—'?'Đang xử lý…':q[0]}</div><div class="st">${q[3]} · ${q[1]}</div></span><span class="pill ${QST[q[2]][1]}">${QST[q[2]][0]}</span></a>`).join('')}</div>`;
+
+/* 1603 */
+SM['1603']=()=>{
+  const rows=PAY.map(p=>({p,e:byId(p.e),c:calcPay(p)})), tot=rows.reduce((s,r)=>s+r.c.net,0);
+  return `<div class="hero"><div class="small" style="color:#9ba49f">Kỳ 12/2026 · NHÁP</div><div class="clock" style="margin:10px 0 4px">${(tot/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})} tr</div><div class="small" style="color:#cfd6d2">Tổng thực lĩnh · ${rows.length} nhân viên · kỳ công đã khóa 21/12</div></div>
+  <div class="msec">Chạm để xem cách tính</div>
+  <div class="mlist">${rows.map((r,i)=>`<button class="mrow" data-pay="${i}"><span class="av" style="background:var(--panel);color:var(--ink)">${ini(r.e.name)}</span><span class="mid"><div class="tt">${esc(r.e.name)}</div><div class="st">${String(r.p.days).replace('.',',')} công${r.p.load?' · bốc xếp '+vnd(r.p.load):''}</div></span><span class="rt"><b>${vnd(r.c.net)}</b></span></button>
+   ${payOpen===i?`<div style="padding:4px 14px 14px;background:var(--mint-2)"><dl class="kv small"><dt>Lương công</dt><dd class="num">${vnd(r.c.sal)}</dd><dt>Tăng ca</dt><dd class="num">${vnd(r.c.ot)}</dd><dt>Phụ cấp</dt><dd class="num">${vnd(r.p.alw)}</dd><dt>Bốc xếp</dt><dd class="num">${vnd(r.p.load)}</dd><dt>Bảo hiểm</dt><dd class="num">−${vnd(r.c.ins)}</dd><dt>Khấu trừ</dt><dd class="num">−${vnd(r.p.ded)}</dd></dl></div>`:''}`).join('')}</div>
+  <div class="mbar"><button class="btn">Xuất Excel</button><button class="btn pri" data-act="lockpay">Khóa bảng lương</button></div>`;
+};
+
+/* 1002 */
+SM['1002']=()=>{
+  const p=PERMS[roleSel]||{};
+  return `<select class="inp" style="width:100%;margin-bottom:12px" id="mRole" aria-label="Vai trò">${ROLES.map(r=>`<option value="${r.code}" ${r.code===roleSel?'selected':''}>${esc(r.name)} (${r.code})</option>`).join('')}</select>
+  <div class="mlist mperm">${MOD_ORDER.map((m,mi)=>{const fs=FEATURES.filter(f=>f.mod===m),k=fs.filter(f=>p[f.code]).length;return `<details ${mi===1?'open':''}><summary><span class="cc" style="font:700 11.5px ui-monospace;background:var(--mint);color:#0b0b0c;border-radius:6px;padding:2px 6px">${m}</span>${MODULES[m]}<span class="small muted" style="margin-left:auto;font-family:Inter">${k}/${fs.length}</span>${IC.chev}</summary>
+   ${fs.map(f=>{const [acts,scope]=(p[f.code]||':').split(':');return `<div class="prow"><div style="display:flex;align-items:center;gap:8px"><span class="mono small" style="font-weight:700">${f.code}</span><span style="flex:1;font-weight:600;font-size:14px">${esc(f.name)}</span><select class="inp" style="height:34px;font-size:13px;padding:0 6px" ${acts?'':'disabled'} aria-label="Phạm vi">${['SELF','DEPT','ALL'].map(s=>`<option ${s===scope?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="acts6">${ACTS.map(a=>`<label><input type="checkbox" ${acts.includes(a)?'checked':''}><b>${a}</b>${ACTN[a]}</label>`).join('')}</div></div>`}).join('')}</details>`}).join('')}</div>
+  <div class="mbar"><button class="btn pri" data-act="saveperm">Lưu quyền ${roleSel}</button></div>`;
+};
+
+/* ================= ROUTER ================= */
+function screen(code){ return (M()&&SM[code]) ? SM[code]() : (S[code]||(()=>placeholder(code)))() }
+function route(){
+  let code=(location.hash||'#1301').slice(1);
+  if(code!=='more'&&!feat(code)) code='1301';
+  if(code==='more'&&!M()) code='1301';
+  if(code!=='1401') mTrip=-1;
+  mBack=null;
+  renderNav(code);
+  const html=screen(code);
+  $('#page').innerHTML=html; $('#page').classList.toggle('hasbar',html.includes('class="mbar"'));
+  renderTop(code); renderTab(code);
+  $('#side').classList.remove('open');
+  document.title=code==='more'?'HRM-Ops':`${code} ${feat(code).name} – HRM-Ops`;
+  scrollTo(0,0);
+}
+function rerender(){ const y=scrollY, code=(location.hash||'#1301').slice(1); const html=screen(feat(code)||code==='more'?code:'1301'); $('#page').innerHTML=html; $('#page').classList.toggle('hasbar',html.includes('class="mbar"')); renderTop(code); renderTab(code); scrollTo(0,y) }
+const go=c=>{ if(location.hash==='#'+c) route(); else location.hash=c };
+
+/* ================= EVENTS ================= */
+addEventListener('hashchange',route);
+$('#openPal').addEventListener('click',openPal);
+matchMedia('(max-width:760px)').addEventListener('change',route);
+$('#dbg').addEventListener('click',dclose);
+$('#palBg').addEventListener('click',e=>{if(e.target.id==='palBg')closePal()});
+$('#palIn').addEventListener('input',palFilter);
+$('#palIn').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){palSel=Math.min(palSel+1,palItems.length-1);palDraw();e.preventDefault()}
+  else if(e.key==='ArrowUp'){palSel=Math.max(palSel-1,0);palDraw();e.preventDefault()}
+  else if(e.key==='Enter'&&palItems[palSel]){closePal();go(palItems[palSel].code)}
+  else if(e.key==='Escape')closePal();
+});
+addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPal()}
+  else if(e.key==='Escape'){closePal();dclose()}
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-mod],[data-ttab],[data-mv],[data-chip],[data-amode],[data-mtrip],[data-go],[data-act],[data-day],[data-done],[data-row],[data-new],[data-att],[data-adjtab],[data-apv],[data-rej],[data-trip],[data-method],[data-pay],[data-role],[data-meta]');
+  if(!t) return;
+  const d=t.dataset;
+  if(d.go){closePal();go(d.go);return}
+  if(d.day){calSel=d.day;rerender();return}
+  if(d.done){const k=TASKS.find(x=>x.no===d.done);k.st=k.st==='DONE'?'DOING':'DONE';rerender();toast(k.st==='DONE'?'Đã hoàn thành '+k.no:'Mở lại '+k.no);return}
+  if(d.row){const [c,i]=d.row.split(':');crudForm(c,+i);return}
+  if(d.new){crudForm(d.new,-1);return}
+  if(d.att){const [id,k]=d.att.split(':');att[id].s=att[id].s===k?'':k;if(att[id].s==='PRESENT'&&!att[id].in)att[id].in='07:30';rerender();return}
+  if(d.adjtab){adjTab=d.adjtab;rerender();return}
+  if(d.apv){const a=ADJ.find(x=>x.no===d.apv);a.st='APPROVED';a.dec='Lê Thị Hoa · 22/12';BADGE['1103']--;renderNav('1103');rerender();toast('Đã duyệt '+a.no+' — cập nhật vào bảng công');return}
+  if(d.rej){const a=ADJ.find(x=>x.no===d.rej);drawer('Từ chối '+a.no,`<label class="field">Lý do từ chối *<textarea id="rejWhy" placeholder="Bắt buộc"></textarea></label>`,`<button class="btn" data-act="dclose">Hủy</button><button class="btn pri" data-act="dorej" data-no="${a.no}">Từ chối đơn</button>`);return}
+  if(d.trip){tripSel=+d.trip;rerender();return}
+  if(d.method){TRIPS[tripSel].method=d.method;rerender();return}
+  if(d.pay){payOpen=payOpen===+d.pay?-1:+d.pay;rerender();return}
+  if(d.role){roleSel=d.role;rerender();return}
+  if(d.mod){openMods.has(d.mod)?openMods.delete(d.mod):openMods.add(d.mod);renderNav((location.hash||'#1301').slice(1));return}
+  if(d.meta){metaSel=d.meta;metaPrev=false;rerender();return}
+  if(d.ttab){taskTab=d.ttab;rerender();return}
+  if(d.mv){const [no,st]=d.mv.split(':');TASKS.find(x=>x.no===no).st=st;rerender();toast(st==='DONE'?'Đã hoàn thành '+no:'Đã cập nhật '+no);return}
+  if(d.chip){const [c,k]=d.chip.split(':');mchip[c]=k;rerender();return}
+  if(d.amode){attMode=d.amode;rerender();return}
+  if(d.mtrip){mTrip=+d.mtrip;rerender();scrollTo(0,0);return}
+  switch(d.act){
+    case 'dclose':dclose();break;
+    case 'menu':$('#side').classList.toggle('open');break;
+    case 'pal':openPal();break;
+    case 'mback':if(mTrip>=0){mTrip=-1;rerender();scrollTo(0,0)}else if(history.length>1)history.back();else go('more');break;
+    case 'img':imgOpen=!imgOpen;rerender();break;
+    case 'myin':myIn='07:2'+(Math.floor(Math.random()*9));rerender();toast('Đã vào ca lúc '+myIn);break;
+    case 'myout':myOut='17:04';rerender();toast('Đã tan ca');break;
+    case 'noop':toast('Mở form thêm mới');break;
+    case 'newtask':taskForm();break;
+    case 'savetask':dclose();toast('Đã giao việc CV-2612-0036');break;
+    default:if(d.act&&d.act.startsWith('new:')){crudForm(d.act.slice(4),-1)}break;
+    case 'crudsave':dclose();toast('Đã lưu');break;
+    case 'allp':ATT_PEOPLE.forEach(id=>{if(byId(id).st==='ACTIVE'&&!att[id].s){att[id].s='PRESENT';att[id].in='07:30'}});rerender();toast('Đã đánh dấu có mặt cho người chưa điểm danh');break;
+    case 'saveatt':toast('Đã lưu điểm danh ngày 22/12/2026');break;
+    case 'newadj':adjForm();break;
+    case 'sendadj':dclose();toast('Đã gửi đơn chấm công bù tới quản lý trực tiếp');break;
+    case 'dorej':{const why=$('#rejWhy').value.trim();if(!why){toast('Cần nhập lý do từ chối');break}const a=ADJ.find(x=>x.no===d.no);a.st='REJECTED';a.rej=why;a.dec='Lê Thị Hoa · 22/12';BADGE['1103']--;dclose();renderNav('1103');rerender();toast('Đã từ chối '+a.no);break}
+    case 'conftrip':TRIPS[tripSel].st='CONFIRMED';rerender();toast('Đã xác nhận chuyến — khóa phần chia tiền');break;
+    case 'lockpay':toast('Đã khóa bảng lương 12/2026');break;
+    case 'saveperm':toast('Đã lưu quyền vai trò '+roleSel);break;
+    case 'prev':metaPrev=!metaPrev;rerender();break;
+    case 'savemeta':toast('Đã lưu khai báo SEARCH '+metaSel+' — xóa cache');break;
+    case 'cols':toast('Đã đọc '+META[metaSel].fields.length+' cột từ SQL (LIMIT 0)');break;
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='calEmp'){calEmp=+e.target.value;rerender()}
+  if(e.target.id==='attDept'){attDept=e.target.value;rerender()}
+  if(e.target.id==='mRole'){roleSel=e.target.value;rerender()}
+  if(e.target.dataset.cf){const c=e.target.dataset.cf;(crudFilter[c]=crudFilter[c]||{})[e.target.dataset.k]=e.target.value;rerender()}
+});
+document.addEventListener('input',e=>{
+  if(e.target.dataset.msq){const c=e.target.dataset.msq;msq[c]=e.target.value;clearTimeout(window.__mq);window.__mq=setTimeout(()=>{rerender();const n=document.querySelector(`[data-msq="${c}"]`);n&&(n.focus(),n.setSelectionRange(n.value.length,n.value.length))},250);return}
+  if(e.target.dataset.x){const k=e.target.dataset.x;xv[k]=e.target.value;touched[k]=true;const row=e.target.closest('.xf');row.className='xf touched';refreshRules()}
+  if(e.target.dataset.cf&&e.target.tagName==='INPUT'){const c=e.target.dataset.cf;(crudFilter[c]=crudFilter[c]||{})[e.target.dataset.k]=e.target.value;clearTimeout(window.__cf);window.__cf=setTimeout(()=>{const el=document.activeElement,k=el?.dataset?.k;rerender();if(k){const n=document.querySelector(`[data-cf="${c}"][data-k="${k}"]`);n&&(n.focus(),n.setSelectionRange(n.value.length,n.value.length))}},250)}
+});
+document.addEventListener('click',e=>{
+  if(e.target.id==='cfTicket'){QUEUE[0][2]='DONE';QUEUE[0][1]=xv.vehicle_plate;BADGE['1502']=1;renderNav('1502');toast('Đã xác nhận phiếu PC-0215847 vào Kiểm kê xe hàng')}
+  if(e.target.id==='mkTrip'){toast('Đã xác nhận và tạo chuyến BX-2612-0042 từ phiếu cân');setTimeout(()=>go('1401'),700)}
+});
+route();
+}
+</script>
+</body>
+</html>
