@@ -25,6 +25,8 @@ type FieldValue struct {
 type TicketExtract struct {
 	Fields    map[string]FieldValue `json:"fields"`
 	LoCount   *FieldValue           `json:"lo_count,omitempty"` // số lồ nếu phiếu có ghi (không bắt buộc soát)
+	LoKg      *FieldValue           `json:"lo_kg,omitempty"`    // số kg trừ (lồ / bì bao) thường viết tay cạnh KL hàng
+	Note      string                `json:"note,omitempty"`     // chữ viết tay khác trên phiếu, để người duyệt xem
 	PriceUnit string                `json:"price_unit"`
 	Model     string                `json:"model"`
 	Raw       json.RawMessage       `json:"raw"`
@@ -84,24 +86,27 @@ func NewClaudeExtractor(apiKey, model string) *ClaudeExtractor {
 
 func (c *ClaudeExtractor) Name() string { return c.model }
 
-const extractPrompt = `Bạn đọc ảnh PHIẾU CÂN HÀNG / PHIẾU XUẤT NHẬP HÀNG của trạm cân tại Việt Nam (chụp bằng điện thoại, có thể nghiêng, mờ, có chữ viết tay).
-Hãy trích các trường sau và trả đúng JSON theo schema:
-- ticket_no: số phiếu / mã phiếu cân, giữ nguyên ký tự.
-- weigh_time: ngày giờ cân, định dạng YYYY-MM-DDTHH:MM (giờ Việt Nam). Nếu có giờ cân lần 1 và lần 2, lấy giờ cân lần 2 (lần ra). Chỉ có ngày thì dùng T00:00.
-- vehicle_plate: biển số xe, dạng 51C-123.45 hoặc 51C-1234.
+const extractPrompt = `Bạn đọc ảnh PHIẾU CÂN HÀNG / PHIẾU XUẤT NHẬP HÀNG của trạm cân tại Việt Nam (chụp bằng điện thoại: ảnh có thể bị XOAY 90° hoặc lộn ngược, nghiêng, mờ, lóa, có chữ viết tay và chữ ký đè lên).
+Hãy đọc theo đúng chiều chữ rồi trích các trường sau và trả đúng JSON theo schema:
+- ticket_no: số phiếu / mã phiếu cân (vd "Số phiếu: 261222GD113007"), giữ nguyên ký tự.
+- weigh_time: ngày giờ cân, định dạng YYYY-MM-DDTHH:MM (giờ Việt Nam). Phiếu thường có 2 dòng "Giờ cân" (lần cân tổng và lần cân bì): lấy thời điểm MUỘN NHẤT. Năm 2 chữ số "26" là 2026; ngày viết dd/mm/yy. Chỉ có ngày thì dùng T00:00.
+- vehicle_plate: biển số xe, dạng 51C-123.45 hoặc 51C-1234 (phiếu có thể in liền "99H00627" = 99H-006.27).
 - driver_name: tên lái xe.
-- customer: khách hàng / nhà cung cấp (tên hoặc mã như in trên phiếu).
+- customer: dòng "Khách hàng" / "Người mua" / "Nhà cung cấp" (tên như in trên phiếu). KHÔNG lấy tên công ty in ở tiêu đề phiếu (đó là đơn vị cân) trừ khi phiếu không có dòng khách hàng.
 - goods_name: tên hàng hóa.
-- gross_kg: khối lượng tổng (cân lần 1), đơn vị kg, chỉ chữ số, không dấu phân cách.
-- tare_kg: khối lượng bì (cân lần 2), kg, chỉ chữ số.
-- net_kg: khối lượng hàng, kg, chỉ chữ số.
+- gross_kg: khối lượng tổng / trọng lượng tổng / cân lần 1, đơn vị kg, chỉ chữ số.
+- tare_kg: khối lượng bì / trọng lượng bì / cân lần 2, kg, chỉ chữ số.
+- net_kg: khối lượng hàng / trọng lượng hàng / KL tịnh IN SẴN trên phiếu (không lấy số viết tay), kg, chỉ chữ số.
 - unit_price: đơn giá, chỉ chữ số (đồng).
 - amount: thành tiền, chỉ chữ số (đồng).
 - price_unit: "TON" nếu đơn giá tính theo tấn, "KG" nếu theo kg (mặc định "TON").
-- lo_count: số lồ / sọt / két đựng hàng nếu phiếu có ghi (vd "trừ 25 lồ"), chỉ chữ số; không có thì null.
+- lo_count: số lồ / sọt / két / bao bì đựng hàng nếu có ghi (vd "25 lồ"), chỉ chữ số; không có thì null.
+- lo_kg: số kg TRỪ thêm (trừ lồ / trừ bì bao / trừ tạp chất), thường VIẾT TAY cạnh khối lượng hàng. Ví dụ in "380 (kg)", viết tay "18" và "362" (380 − 18 = 362) thì lo_kg = 18. Chỉ chữ số; không có thì null.
+- handwritten_note: các chữ / số viết tay khác trên phiếu mà không thuộc trường nào ở trên (vd "96-AP"), ghi nguyên văn, cách nhau "; ". Không có thì null.
 Quy tắc: KHÔNG đoán. Trường không có trên phiếu hoặc không đọc được thì value = null và confidence = 0.
-confidence là mức chắc chắn 0..1 của từng trường (chữ in rõ ≥ 0.9; chữ viết tay hoặc mờ thấp hơn).
-Lưu ý: trên phiếu Việt Nam, dấu chấm thường là phân cách hàng nghìn (32.480 kg = 32480).`
+confidence là mức chắc chắn 0..1 của từng trường (chữ in rõ ≥ 0.9; chữ viết tay hoặc mờ thấp hơn, tối đa 0.8).
+Số: phiếu có thể dùng dấu chấm HOẶC dấu phẩy để phân cách hàng nghìn (32.480 kg = 32480; 6,650 (kg) = 6650). Trả số không có dấu phân cách.
+Kiểm tra: tổng − bì phải bằng khối lượng hàng; nếu không khớp hãy đọc lại, vẫn không khớp thì giữ số in trên phiếu và hạ confidence.`
 
 func schema() map[string]any {
 	fv := map[string]any{
@@ -113,8 +118,8 @@ func schema() map[string]any {
 			"confidence": map[string]any{"type": "number"},
 		},
 	}
-	props := map[string]any{"price_unit": map[string]any{"type": "string", "enum": []string{"TON", "KG"}}, "lo_count": fv}
-	req := []string{"price_unit", "lo_count"}
+	props := map[string]any{"price_unit": map[string]any{"type": "string", "enum": []string{"TON", "KG"}}, "lo_count": fv, "lo_kg": fv, "handwritten_note": fv}
+	req := []string{"price_unit", "lo_count", "lo_kg", "handwritten_note"}
 	for _, f := range Fields {
 		props[f] = fv
 		req = append(req, f)
@@ -196,11 +201,16 @@ func ParseExtractJSON(b []byte, model string) (*TicketExtract, error) {
 			out.Fields[f] = fv
 		}
 	}
-	if v, ok := raw["lo_count"]; ok {
+	extra := func(k string) *FieldValue {
 		var fv FieldValue
-		if json.Unmarshal(v, &fv) == nil && fv.Value != nil && strings.TrimSpace(*fv.Value) != "" {
-			out.LoCount = &fv
+		if v, ok := raw[k]; ok && json.Unmarshal(v, &fv) == nil && fv.Value != nil && strings.TrimSpace(*fv.Value) != "" {
+			return &fv
 		}
+		return nil
+	}
+	out.LoCount, out.LoKg = extra("lo_count"), extra("lo_kg")
+	if n := extra("handwritten_note"); n != nil {
+		out.Note = strings.TrimSpace(*n.Value)
 	}
 	if v, ok := raw["price_unit"]; ok {
 		var pu string
@@ -265,6 +275,14 @@ func ToTicket(x *TicketExtract) (*Ticket, map[string]float64) {
 	if x.LoCount != nil && x.LoCount.Value != nil {
 		if n, ok := ParseNumberVN(*x.LoCount.Value); ok && n >= 0 {
 			t.LoCount = &n
+			conf["lo_count"] = x.LoCount.Confidence
+		}
+	}
+	// Số kg trừ viết tay: chỉ dùng khi không có số lồ (số lồ × kg/lồ được ưu tiên)
+	if x.LoKg != nil && x.LoKg.Value != nil && t.LoCount == nil {
+		if n, ok := ParseNumberVN(*x.LoKg.Value); ok && n > 0 {
+			t.LoKg = &n
+			conf["lo_kg"] = x.LoKg.Confidence
 		}
 	}
 	// Tự bù khối lượng hàng nếu thiếu nhưng có tổng và bì

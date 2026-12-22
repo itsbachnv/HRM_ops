@@ -56,6 +56,11 @@ export function PartnerLoBox({ v, set, editable, t }: { v: Record<string, any>; 
       {(t.driver_lo_count != null || t.driver_note) && (
         <div className="small" style={{ margin: '4px 0' }}>Lái xe khai{t.uploaded_by ? ` (${t.uploaded_by})` : ''}: {t.driver_lo_count != null && <Tag>{num(t.driver_lo_count, 0)} lồ</Tag>}{t.driver_note}</div>
       )}
+      {['lo_kg', 'lo_count'].filter((f) => t.confidence?.[f] !== undefined && !t.touched?.includes(f)).map((f) => (
+        <div key={f} className="small" style={{ color: 'var(--warn)', margin: '4px 0' }}>
+          AI đọc {f === 'lo_kg' ? 'số kg trừ' : 'số lồ'} từ chữ viết tay trên phiếu ({Math.round(t.confidence[f] * 100)}%) — đối chiếu ảnh trước khi duyệt.
+        </div>
+      ))}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, marginTop: 6 }}>
         <div style={{ gridColumn: '1 / -1' }}>
           <PartnerSelect value={v.partner_id} disabled={!editable} style={{ width: '100%' }} testId="vt-partner"

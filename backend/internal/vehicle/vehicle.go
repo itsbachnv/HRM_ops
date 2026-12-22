@@ -158,12 +158,12 @@ func (s *Service) createTicket(ctx context.Context, uploadID int64, ex *TicketEx
 		ij, _ := json.Marshal(issues)
 		_, err := tx.Exec(ctx, `INSERT INTO vt_ticket (upload_id, ticket_no, weigh_time, vehicle_plate, driver_name, customer, goods_name,
 		gross_kg, tare_kg, net_kg, unit_price, price_unit, amount, confidence, issues, touched,
-		partner_id, lo_count, lo_kg_each, lo_kg, net_after_kg, lo_amount, amount_after)
-		SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,'[]'::jsonb,$16,$17,$18,$19,$20,$21,$22
+		partner_id, lo_count, lo_kg_each, lo_kg, net_after_kg, lo_amount, amount_after, note)
+		SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,'[]'::jsonb,$16,$17,$18,$19,$20,$21,$22,NULLIF($23,'')
 		WHERE NOT EXISTS (SELECT 1 FROM vt_ticket WHERE upload_id = $1)`,
 		uploadID, t.TicketNo, t.WeighTime, t.VehiclePlate, t.DriverName, t.Customer, t.GoodsName,
 		t.GrossKg, t.TareKg, t.NetKg, t.UnitPrice, t.PriceUnit, t.Amount, string(cj), string(ij),
-		t.PartnerID, t.LoCount, t.LoKgEach, t.LoKg, t.NetAfterKg, t.LoAmount, t.AmountAfter)
+		t.PartnerID, t.LoCount, t.LoKgEach, t.LoKg, t.NetAfterKg, t.LoAmount, t.AmountAfter, handNote(ex.Note))
 		return err
 	})
 }
@@ -871,4 +871,12 @@ func (s *Service) report(w http.ResponseWriter, r *http.Request) error {
 	}
 	platform.OK(w, map[string]any{"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"), "group": group, "rows": out, "unlinked": unlinked})
 	return nil
+}
+
+// handNote: chữ viết tay AI đọc được, ghi vào ghi chú phiếu để người duyệt đối chiếu.
+func handNote(s string) string {
+	if s = strings.TrimSpace(s); s == "" {
+		return ""
+	}
+	return "Viết tay trên phiếu: " + s
 }
