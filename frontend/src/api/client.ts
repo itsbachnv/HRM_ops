@@ -81,6 +81,7 @@ export const api = {
   get: <T = any>(p: string) => request<T>('GET', p),
   post: <T = any>(p: string, b?: any) => request<T>('POST', p, b ?? {}),
   put: <T = any>(p: string, b?: any) => request<T>('PUT', p, b ?? {}),
+  patch: <T = any>(p: string, b?: any) => request<T>('PATCH', p, b ?? {}),
   del: <T = any>(p: string) => request<T>('DELETE', p),
 }
 

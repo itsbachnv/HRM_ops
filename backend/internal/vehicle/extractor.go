@@ -24,6 +24,7 @@ type FieldValue struct {
 // TicketExtract là kết quả bóc tách thô.
 type TicketExtract struct {
 	Fields    map[string]FieldValue `json:"fields"`
+	LoCount   *FieldValue           `json:"lo_count,omitempty"` // số lồ nếu phiếu có ghi (không bắt buộc soát)
 	PriceUnit string                `json:"price_unit"`
 	Model     string                `json:"model"`
 	Raw       json.RawMessage       `json:"raw"`
@@ -97,6 +98,7 @@ Hãy trích các trường sau và trả đúng JSON theo schema:
 - unit_price: đơn giá, chỉ chữ số (đồng).
 - amount: thành tiền, chỉ chữ số (đồng).
 - price_unit: "TON" nếu đơn giá tính theo tấn, "KG" nếu theo kg (mặc định "TON").
+- lo_count: số lồ / sọt / két đựng hàng nếu phiếu có ghi (vd "trừ 25 lồ"), chỉ chữ số; không có thì null.
 Quy tắc: KHÔNG đoán. Trường không có trên phiếu hoặc không đọc được thì value = null và confidence = 0.
 confidence là mức chắc chắn 0..1 của từng trường (chữ in rõ ≥ 0.9; chữ viết tay hoặc mờ thấp hơn).
 Lưu ý: trên phiếu Việt Nam, dấu chấm thường là phân cách hàng nghìn (32.480 kg = 32480).`
@@ -111,8 +113,8 @@ func schema() map[string]any {
 			"confidence": map[string]any{"type": "number"},
 		},
 	}
-	props := map[string]any{"price_unit": map[string]any{"type": "string", "enum": []string{"TON", "KG"}}}
-	req := []string{"price_unit"}
+	props := map[string]any{"price_unit": map[string]any{"type": "string", "enum": []string{"TON", "KG"}}, "lo_count": fv}
+	req := []string{"price_unit", "lo_count"}
 	for _, f := range Fields {
 		props[f] = fv
 		req = append(req, f)
@@ -194,6 +196,12 @@ func ParseExtractJSON(b []byte, model string) (*TicketExtract, error) {
 			out.Fields[f] = fv
 		}
 	}
+	if v, ok := raw["lo_count"]; ok {
+		var fv FieldValue
+		if json.Unmarshal(v, &fv) == nil && fv.Value != nil && strings.TrimSpace(*fv.Value) != "" {
+			out.LoCount = &fv
+		}
+	}
 	if v, ok := raw["price_unit"]; ok {
 		var pu string
 		if json.Unmarshal(v, &pu) == nil && (pu == "KG" || pu == "TON") {
@@ -253,6 +261,11 @@ func ToTicket(x *TicketExtract) (*Ticket, map[string]float64) {
 			}
 		}
 		conf[f] = c
+	}
+	if x.LoCount != nil && x.LoCount.Value != nil {
+		if n, ok := ParseNumberVN(*x.LoCount.Value); ok && n >= 0 {
+			t.LoCount = &n
+		}
 	}
 	// Tự bù khối lượng hàng nếu thiếu nhưng có tổng và bì
 	if t.NetKg == nil && t.GrossKg != nil && t.TareKg != nil {

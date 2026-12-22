@@ -32,6 +32,89 @@ type Ticket struct {
 	UnitPrice    *float64   `json:"unit_price"`
 	PriceUnit    string     `json:"price_unit"` // KG | TON
 	Amount       *float64   `json:"amount"`
+	// Công ty & trừ lồ
+	PartnerID *int64   `json:"partner_id"`
+	LoCount   *float64 `json:"lo_count"`   // số lồ
+	LoKgEach  *float64 `json:"lo_kg_each"` // kg / lồ
+	LoKg      *float64 `json:"lo_kg"`      // tổng kg trừ lồ
+	// Tính ra (chỉ đọc)
+	NetAfterKg  *float64 `json:"net_after_kg"`
+	LoAmount    *float64 `json:"lo_amount"`
+	AmountAfter *float64 `json:"amount_after"`
+}
+
+// Partner là mặc định trừ lồ / đơn giá của một công ty.
+type Partner struct {
+	ID        int64    `json:"id"`
+	Code      string   `json:"code"`
+	Name      string   `json:"name"`
+	LoMode    string   `json:"lo_mode"` // PER_UNIT | PERCENT | NONE
+	LoKgEach  *float64 `json:"lo_kg_each"`
+	LoPercent *float64 `json:"lo_percent"`
+	UnitPrice *float64 `json:"unit_price"`
+	PriceUnit string   `json:"price_unit"`
+}
+
+// ApplyPartner điền mặc định của công ty vào chỗ phiếu còn trống (không ghi đè số đã có).
+func ApplyPartner(t *Ticket, p *Partner) {
+	if p == nil {
+		return
+	}
+	id := p.ID
+	t.PartnerID = &id
+	switch p.LoMode {
+	case "PER_UNIT":
+		if t.LoKgEach == nil && p.LoKgEach != nil {
+			v := *p.LoKgEach
+			t.LoKgEach = &v
+		}
+	case "PERCENT":
+		if t.LoKg == nil && t.LoCount == nil && p.LoPercent != nil && t.NetKg != nil {
+			v := math.Round(*t.NetKg**p.LoPercent/100*1000) / 1000
+			t.LoKg = &v
+		}
+	}
+	if t.UnitPrice == nil && p.UnitPrice != nil {
+		v := *p.UnitPrice
+		t.UnitPrice = &v
+		if p.PriceUnit == "KG" || p.PriceUnit == "TON" {
+			t.PriceUnit = p.PriceUnit
+		}
+	}
+}
+
+// Compute tính trừ lồ và thành tiền:
+//
+//	lo_kg        = số lồ × kg/lồ (nếu có đủ), ngược lại giữ số nhập tay
+//	net_after_kg = KL hàng − lo_kg
+//	amount (gốc) = số in trên phiếu; trống thì = KL hàng × đơn giá
+//	lo_amount    = lo_kg × đơn giá
+//	amount_after = amount − lo_amount
+func Compute(t *Ticket) {
+	if t.LoCount != nil && t.LoKgEach != nil {
+		v := math.Round(*t.LoCount**t.LoKgEach*1000) / 1000
+		t.LoKg = &v
+	}
+	t.NetAfterKg, t.LoAmount, t.AmountAfter = nil, nil, nil
+	if t.NetKg == nil {
+		return
+	}
+	lo := 0.0
+	if t.LoKg != nil {
+		lo = *t.LoKg
+	}
+	na := math.Round((*t.NetKg-lo)*1000) / 1000
+	t.NetAfterKg = &na
+	if t.UnitPrice == nil {
+		return
+	}
+	gross := ExpectedAmount(*t.NetKg, *t.UnitPrice, t.PriceUnit)
+	if t.Amount != nil {
+		gross = *t.Amount
+	}
+	la := ExpectedAmount(lo, *t.UnitPrice, t.PriceUnit)
+	after := gross - la
+	t.LoAmount, t.AmountAfter = &la, &after
 }
 
 var Fields = []string{"ticket_no", "weigh_time", "vehicle_plate", "driver_name", "customer", "goods_name",
@@ -157,6 +240,18 @@ func Check(t *Ticket, now time.Time, maxAgeDays int) []Issue {
 		if math.Abs(exp-*t.Amount) > math.Max(1000, exp*0.005) {
 			out = append(out, Issue{Field: "amount", Rule: "AMOUNT", Message: "Thành tiền ≠ khối lượng × đơn giá"})
 		}
+	}
+	if t.PartnerID == nil {
+		out = append(out, Issue{Field: "partner_id", Rule: "PARTNER", Message: "Chưa chọn công ty — cần có để lên bảng kê hạch toán"})
+	}
+	if (t.LoCount != nil && *t.LoCount < 0) || (t.LoKgEach != nil && *t.LoKgEach < 0) || (t.LoKg != nil && *t.LoKg < 0) {
+		out = append(out, Issue{Field: "lo_kg", Rule: "LO_NEGATIVE", Message: "Số lồ / kg trừ lồ không được âm", Hard: true})
+	}
+	if t.LoKg != nil && t.NetKg != nil && *t.LoKg >= *t.NetKg && *t.NetKg > 0 {
+		out = append(out, Issue{Field: "lo_kg", Rule: "LO_TOO_BIG", Message: "Trừ lồ ≥ khối lượng hàng", Hard: true})
+	}
+	if t.LoCount != nil && *t.LoCount > 0 && t.LoKgEach == nil && t.LoKg == nil {
+		out = append(out, Issue{Field: "lo_kg", Rule: "LO_KG_EACH", Message: "Có số lồ nhưng chưa có kg/lồ"})
 	}
 	return out
 }

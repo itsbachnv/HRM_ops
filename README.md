@@ -49,6 +49,21 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 Trên server dùng `LLM_API_KEY` (hoặc `ANTHROPIC_API_KEY`) trong `.env`. Claude Opus 5.6 yêu cầu tổ chức
 Anthropic bật lưu dữ liệu 30 ngày. Có bật fallback phía máy chủ khi model từ chối yêu cầu.
 
+## Phiếu cân: trừ lồ, duyệt cuối ngày, hạch toán
+
+Quy trình: **lái xe chụp phiếu (1501)** → **quản lý duyệt cuối ngày (1505)** → **kế toán xuất bảng kê & chốt kỳ (1506)**.
+
+- **1507 Công ty / đối tác cân**: mỗi công ty có cách trừ lồ mặc định (số lồ × kg/lồ, % khối lượng, hoặc không trừ),
+  đơn giá mặc định và “Tên khác trên phiếu” (cách nhau `;`) để tự nhận công ty từ tên in trên phiếu.
+- **Vai trò `DRIVER` (Lái xe)**: chỉ chụp/gửi ảnh và thấy ảnh của mình; khai số lồ khi gửi hoặc bổ sung sau (trước khi duyệt).
+- **Chống gửi trùng**: ảnh y hệt ảnh đã gửi (cùng sha256) bị từ chối ngay; chụp lại cùng phiếu (cùng mã phiếu) thì phiếu sau bị lỗi cứng “trùng phiếu”.
+- **Công thức**: trừ lồ (kg) = số lồ × kg/lồ · KL sau trừ lồ = KL hàng − trừ lồ · tiền lồ = trừ lồ × đơn giá ·
+  thành tiền sau trừ lồ = thành tiền gốc (in trên phiếu, hoặc KL × đơn giá) − tiền lồ.
+- **1505**: sửa nhanh công ty / số lồ / kg/lồ / đơn giá ngay trên bảng; duyệt các phiếu đã chọn hoặc “Duyệt tất cả” (phiếu lỗi / chưa có công ty được bỏ qua kèm lý do).
+- **1506**: tổng hợp theo công ty, Excel (Tổng hợp + Chi tiết có dòng cộng + mỗi công ty một sheet). **Chỉ chốt được khi mọi phiếu trong khoảng ngày đã duyệt**
+  (không còn phiếu chờ duyệt, ảnh đang bóc tách, phiếu chưa gán công ty). Phiếu đã chốt không vào kỳ khác; hủy chốt cần lý do.
+- Ngày của phiếu = ngày giờ cân trên phiếu, chưa có thì lấy lúc gửi ảnh.
+
 ## Kiểm thử
 
 ```bash

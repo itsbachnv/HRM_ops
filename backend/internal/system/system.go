@@ -93,6 +93,9 @@ func (s *Service) badges(w http.ResponseWriter, r *http.Request) error {
 		var n int
 		_ = s.DB.QueryRow(ctx, `SELECT count(*) FROM vt_ticket WHERE status = 'REVIEW' AND deleted_at IS NULL`).Scan(&n)
 		out["1502"] = n
+		if p.Can("1505", rbac.Approve) {
+			out["1505"] = n
+		}
 	}
 	if p.EmployeeID != nil {
 		var n int

@@ -161,3 +161,5 @@ td.ant-table-cell{word-break:normal}
 .sg-opt{display:block;max-height:4em;overflow:hidden}
 .sg-grp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .sg-foot{display:flex;justify-content:space-between;gap:12px;padding:6px 12px 4px;border-top:1px solid var(--line);font-size:12.5px}
+.row-bad td{background:#fff4f4!important}
+.upload-block,.upload-block .ant-upload{display:block;width:100%}

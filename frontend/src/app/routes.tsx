@@ -7,6 +7,7 @@ import { ScheduleBoardPage } from '../features/schedule/ScheduleBoard'
 import { AssignTasksPage, MyTasksPage } from '../features/tasks/Tasks'
 import { LoadingPayPage, LoadingSummaryPage, TripsPage } from '../features/loading/Loading'
 import { ReviewPage, UploadPage, VehicleReportPage } from '../features/vehicle/Vehicle'
+import { DailyApprovePage, StatementPage } from '../features/vehicle/Settle'
 import { PayrollPage, PayslipPage } from '../features/payroll/Payroll'
 import { RolesPage } from '../features/system/Roles'
 import { SearchAdminPage } from '../features/system/SearchAdmin'
@@ -31,6 +32,8 @@ export const CUSTOM_SCREENS: Record<string, () => ReactNode> = {
   '1501': () => <UploadPage />,
   '1502': () => <ReviewPage />,
   '1504': () => <VehicleReportPage />,
+  '1505': () => <DailyApprovePage />,
+  '1506': () => <StatementPage />,
   '1603': () => <PayrollPage />,
   '1604': () => <PayslipPage />,
   '1701': () => <WmsLinkPage />,

@@ -8,6 +8,8 @@ import { api, download, fileUrl, qs } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { useMobile } from '../../app/useMobile'
 import { StatusTag } from '../../components/common'
+import { CameraCapture, canLiveCamera } from '../../components/CameraCapture'
+import { PartnerLoBox } from './Settle'
 import { PageHeader } from '../../components/PageHeader'
 import { fdatetime, fmtNumInput, iso, money, num, parseNumVN, VT_STATUS } from '../../utils/format'
 import { TripForm, type TripPrefill } from '../loading/TripForm'
@@ -15,18 +17,28 @@ import { sg, SuggestInput } from '../../components/Suggest'
 
 /** 1501 Tải phiếu cân: chụp/tải ảnh, theo dõi bóc tách. */
 export function UploadPage() {
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const mobile = useMobile()
   const nav = useNavigate()
   const qc = useQueryClient()
   const { can } = useAuth()
   const [busy, setBusy] = useState(false)
   const camRef = useRef<HTMLInputElement>(null)
+  const [camOpen, setCamOpen] = useState(false)
+  const [loCount, setLoCount] = useState<number | null>(null)
+  const [edit, setEdit] = useState<any | null>(null)
+  // Mở camera trực tiếp; trình duyệt không cho (HTTP qua IP LAN…) thì dùng ô chụp của hệ điều hành
+  const openCamera = () => (canLiveCamera() ? setCamOpen(true) : camRef.current?.click())
   const q = useQuery({
     queryKey: ['vt-uploads'],
     queryFn: () => api.get<any[]>('/vehicle/uploads'),
     refetchInterval: (qq) => ((qq.state.data ?? []).some((u: any) => u.status === 'QUEUED' || u.status === 'EXTRACTING') ? 3000 : 20000),
   })
+  const showDups = (dups: any[]) =>
+    modal.error({
+      title: dups.length > 1 ? `${dups.length} ảnh bị trùng, không gửi` : 'Ảnh bị trùng, không gửi',
+      content: <ul style={{ margin: 0, paddingLeft: 18 }}>{dups.map((d, i) => <li key={i}><b>{d.name}</b>: {d.message}</li>)}</ul>,
+    })
   const send = async (files: File[]) => {
     if (!files.length) return
     setBusy(true)
@@ -34,56 +46,115 @@ export function UploadPage() {
       const fd = new FormData()
       files.forEach((f) => fd.append('files', f))
       fd.append('source', mobile ? 'MOBILE' : 'WEB')
-      const r = await api.post<any[]>('/vehicle/uploads', fd)
-      message.success(`Đã tải ${r.length} ảnh — đang bóc tách`)
+      if (loCount !== null) fd.append('lo_count', String(loCount))
+      const r = await api.post<{ created: any[]; duplicates: any[] }>('/vehicle/uploads', fd)
+      message.success(`Đã tải ${r.created.length} ảnh — đang bóc tách`)
+      if (r.duplicates?.length) showDups(r.duplicates)
+      setLoCount(null)
       q.refetch()
       qc.invalidateQueries({ queryKey: ['badges'] })
     } catch (e: any) {
-      message.error(e.message)
+      if (e.code === 'DUPLICATE_IMAGE') modal.error({ title: 'Ảnh bị trùng, không gửi', content: e.message })
+      else message.error(e.message)
     } finally {
       setBusy(false)
     }
   }
   const retry = useMutation({ mutationFn: (id: number) => api.post(`/vehicle/uploads/${id}/retry`), onSuccess: () => q.refetch(), onError: (e: any) => message.error(e.message) })
+  const saveDriver = useMutation({
+    mutationFn: (x: any) => api.put(`/vehicle/uploads/${x.id}/driver`, { lo_count: x.lo_count ?? null, note: x.driver_note ?? '' }),
+    onSuccess: () => { message.success('Đã lưu'); setEdit(null); q.refetch() },
+    onError: (e: any) => message.error(e.message),
+  })
+  const canReview = can('1502', 'V')
+  const editable = (u: any) => u.ticket_status !== 'CONFIRMED' && u.ticket_status !== 'REJECTED' && (u.mine || can('1502', 'E'))
+  const open = (u: any) => (canReview && u.ticket_id ? nav(`/f/1502?id=${u.ticket_id}`) : editable(u) ? setEdit({ ...u }) : undefined)
   const rows = q.data ?? []
+  const loField = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <b className="small" style={{ whiteSpace: 'nowrap' }}>Số lồ trên xe</b>
+      <InputNumber min={0} value={loCount} onChange={(v) => setLoCount(v as number | null)} placeholder="nếu có" inputMode="numeric" style={{ width: mobile ? undefined : 110, flex: mobile ? 1 : undefined }} data-testid="vt-lo-count" />
+      {!mobile && <span className="small muted">áp cho ảnh gửi tiếp theo</span>}
+    </div>
+  )
+  const badges = (u: any) => (
+    <>
+      {u.duplicate && <Tag color="red">trùng phiếu</Tag>}
+      {u.lo_count != null && <Tag>{num(u.lo_count, 0)} lồ</Tag>}
+      {u.partner_name && <Tag color="blue">{u.partner_name}</Tag>}
+    </>
+  )
   return (
     <div>
-      <PageHeader code="1501" title="Tải phiếu cân" desc="Chụp hoặc tải ảnh phiếu cân xe hàng. Hệ thống tự bóc tách, sau đó soát ở 1502." />
+      <PageHeader code="1501" title="Tải phiếu cân" desc="Chụp hoặc tải ảnh phiếu cân xe hàng. Hệ thống tự bóc tách; cuối ngày quản lý duyệt ở 1505." />
       {can('1501', 'A') && (mobile ? (
         <>
-          <input ref={camRef} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => { send(Array.from(e.target.files ?? [])); e.target.value = '' }} data-testid="vt-camera" />
-          <Button type="primary" className="m-big" icon={<CameraOutlined />} loading={busy} onClick={() => camRef.current?.click()} style={{ marginBottom: 10 }}>Chụp phiếu cân</Button>
-          <Upload multiple accept="image/*" showUploadList={false} beforeUpload={(_, list) => { send(list as any); return false }}>
+          {loField}
+          <Button type="primary" className="m-big" icon={<CameraOutlined />} loading={busy} onClick={openCamera} style={{ marginBottom: 10 }}>Chụp phiếu cân</Button>
+          <Upload className="upload-block" multiple accept="image/*" showUploadList={false} beforeUpload={(_, list) => { send(list as any); return false }}>
             <Button block style={{ height: 48, marginBottom: 14 }}>Chọn ảnh từ thư viện</Button>
           </Upload>
         </>
       ) : (
-        <Upload.Dragger multiple accept="image/*" showUploadList={false} disabled={busy} beforeUpload={(f, list) => { if (f === list[list.length - 1]) send(list as any); return false }} style={{ marginBottom: 16 }}>
-          <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-          <p className="ant-upload-text">Kéo thả ảnh phiếu cân vào đây, hoặc bấm để chọn (nhiều ảnh)</p>
-          <p className="ant-upload-hint">JPG/PNG/HEIC chụp từ điện thoại đều được. Ảnh được xoay & thu nhỏ tự động.</p>
-        </Upload.Dragger>
+        <>
+          <Space wrap style={{ marginBottom: 2 }}>
+            <Button type="primary" size="large" icon={<CameraOutlined />} loading={busy} onClick={openCamera} style={{ marginBottom: 10 }}>Chụp phiếu cân bằng camera</Button>
+            {loField}
+          </Space>
+          <Upload.Dragger multiple accept="image/*" showUploadList={false} disabled={busy} beforeUpload={(f, list) => { if (f === list[list.length - 1]) send(list as any); return false }} style={{ marginBottom: 16 }}>
+            <p className="ant-upload-drag-icon"><InboxOutlined /></p>
+            <p className="ant-upload-text">Kéo thả ảnh phiếu cân vào đây, hoặc bấm để chọn (nhiều ảnh)</p>
+            <p className="ant-upload-hint">JPG/PNG/HEIC chụp từ điện thoại đều được. Ảnh gửi trùng sẽ bị từ chối.</p>
+          </Upload.Dragger>
+        </>
       ))}
+      {can('1501', 'A') && (
+        <>
+          {/* Dự phòng khi không mở được camera trực tiếp. Không đặt multiple: có multiple thì Android mở thư viện thay cho camera */}
+          <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { send(Array.from(e.target.files ?? [])); e.target.value = '' }} data-testid="vt-camera" />
+          <CameraCapture open={camOpen} title="Chụp phiếu cân" onClose={() => setCamOpen(false)} onDone={(fs) => { setCamOpen(false); send(fs) }} />
+        </>
+      )}
       <div className={mobile ? 'm-card' : 'card'}>
         {mobile ? rows.map((u) => (
-          <button key={u.id} className="m-row" onClick={() => u.ticket_id && nav(`/f/1502?id=${u.ticket_id}`)}>
+          <button key={u.id} className="m-row" onClick={() => open(u)}>
             <img src={fileUrl(u.file_id)} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 8 }} />
-            <div className="mid"><div className="tt">{u.ticket_no || u.name}</div><div className="st">{fdatetime(u.created_at)} · {u.uploaded_by}</div></div>
-            <div className="rt"><StatusTag map={VT_STATUS} v={u.ticket_status === 'CONFIRMED' ? 'CONFIRMED' : u.status} /></div>
+            <div className="mid"><div className="tt">{u.ticket_no || u.name}</div><div className="st">{fdatetime(u.created_at)} · {u.uploaded_by} {badges(u)}</div></div>
+            <div className="rt"><StatusTag map={VT_STATUS} v={u.ticket_status === 'CONFIRMED' || u.ticket_status === 'REJECTED' ? u.ticket_status : u.status} /></div>
           </button>
         )) : (
           <Table rowKey="id" size="middle" dataSource={rows} loading={q.isLoading} columns={[
             { title: '', dataIndex: 'file_id', width: 70, render: (v) => <img src={fileUrl(v)} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} /> },
-            { title: 'Tệp', dataIndex: 'name' },
+            { title: 'Tệp', dataIndex: 'name', render: (v, u) => <span>{v} {badges(u)}</span> },
             { title: 'Tải lúc', dataIndex: 'created_at', render: fdatetime },
             { title: 'Người tải', dataIndex: 'uploaded_by' },
             { title: 'Bóc tách', render: (_, u) => <span><StatusTag map={VT_STATUS} v={u.status} />{u.model && <span className="small muted">{u.model}</span>}{u.error && <Tooltip title={u.error}><Tag color="red">lỗi</Tag></Tooltip>}</span> },
-            { title: 'Phiếu', render: (_, u) => u.ticket_id && <Button size="small" onClick={() => nav(`/f/1502?id=${u.ticket_id}`)}>{u.ticket_no || 'Mở phiếu'} · <StatusTag map={VT_STATUS} v={u.ticket_status} /></Button> },
-            { title: '', render: (_, u) => u.status === 'FAILED' && <Button size="small" icon={<ReloadOutlined />} onClick={() => retry.mutate(u.id)}>Thử lại</Button> },
+            { title: 'Phiếu', render: (_, u) => u.ticket_id && (canReview
+              ? <Button size="small" onClick={() => nav(`/f/1502?id=${u.ticket_id}`)}>{u.ticket_no || 'Mở phiếu'} · <StatusTag map={VT_STATUS} v={u.ticket_status} /></Button>
+              : <StatusTag map={VT_STATUS} v={u.ticket_status} />) },
+            { title: '', render: (_, u) => (
+              <Space size={4}>
+                {editable(u) && <Button size="small" onClick={() => setEdit({ ...u })}>Số lồ / ghi chú</Button>}
+                {u.status === 'FAILED' && <Button size="small" icon={<ReloadOutlined />} onClick={() => retry.mutate(u.id)}>Thử lại</Button>}
+              </Space>
+            ) },
           ]} />
         )}
         {rows.length === 0 && mobile && <Empty style={{ padding: 20 }} description="Chưa có ảnh" />}
       </div>
+      <Modal open={!!edit} title="Bổ sung thông tin phiếu" onCancel={() => setEdit(null)} onOk={() => saveDriver.mutate(edit)} okText="Lưu" confirmLoading={saveDriver.isPending}>
+        {edit && (
+          <>
+            <img src={fileUrl(edit.file_id)} alt="" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', background: '#f4f4f4', borderRadius: 8, marginBottom: 12 }} />
+            <div className="fld"><b className="small">Số lồ</b>
+              <InputNumber min={0} value={edit.lo_count} onChange={(v) => setEdit({ ...edit, lo_count: v })} style={{ width: '100%' }} inputMode="numeric" data-testid="vt-driver-lo" />
+            </div>
+            <div className="fld"><b className="small">Ghi chú cho người duyệt</b>
+              <Input.TextArea rows={2} value={edit.driver_note ?? ''} onChange={(e) => setEdit({ ...edit, driver_note: e.target.value })} placeholder="vd: lồ to, 2 lồ hỏng…" />
+            </div>
+          </>
+        )}
+      </Modal>
     </div>
   )
 }
@@ -167,6 +238,7 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
     driver_name: v.driver_name ?? null, customer: v.customer ?? null, goods_name: v.goods_name ?? null,
     gross_kg: v.gross_kg ?? null, tare_kg: v.tare_kg ?? null, net_kg: v.net_kg ?? null, unit_price: v.unit_price ?? null,
     price_unit: v.price_unit ?? 'TON', amount: v.amount ?? null, wms_doc_no: v.wms_doc_no ?? null, note: v.note ?? null, touched: [...touched],
+    partner_id: v.partner_id ?? null, lo_count: v.lo_count ?? null, lo_kg_each: v.lo_kg_each ?? null, lo_kg: v.lo_kg ?? null,
   })
   const refresh = () => { qc.invalidateQueries({ queryKey: ['vt-tickets'] }); qc.invalidateQueries({ queryKey: ['badges'] }) }
   const next = () => { const i = queue.indexOf(id); const n = queue.filter((x) => x !== id)[i >= 0 ? i : 0]; onGo(n ?? null) }
@@ -250,6 +322,8 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
               </div>
             )
           })}
+          <PartnerLoBox v={v} set={set} editable={editable} t={t} />
+          {t.settlement_code && <Alert type="info" showIcon style={{ marginBottom: 10 }} message={`Đã hạch toán trong kỳ ${t.settlement_code}`} />}
           <div className="fld"><b className="small">Số chứng từ WMS</b><Input value={v.wms_doc_no ?? ''} onChange={(e) => setV({ ...v, wms_doc_no: e.target.value })} disabled={!editable} /></div>
           <div className="fld"><b className="small">Ghi chú</b><SuggestInput textarea rows={2} source={sg.key('vt.note')} value={v.note ?? ''} onChange={(x) => setV({ ...v, note: x })} disabled={!editable} /></div>
           {editable && (
@@ -291,7 +365,7 @@ export function VehicleReportPage() {
     <div>
       <PageHeader code="1504" title="Báo cáo xe hàng" desc="Từ phiếu cân đã xác nhận." actions={<>
         <DatePicker.RangePicker value={range} onChange={(r) => r && setRange(r as any)} format="DD/MM/YYYY" allowClear={false} />
-        <Segmented value={group} onChange={(v) => setGroup(v as string)} options={[{ value: 'day', label: 'Theo ngày' }, { value: 'customer', label: 'Khách hàng' }, { value: 'goods', label: 'Mặt hàng' }]} />
+        <Segmented value={group} onChange={(v) => setGroup(v as string)} options={[{ value: 'day', label: 'Theo ngày' }, { value: 'partner', label: 'Công ty' }, { value: 'customer', label: 'Khách hàng' }, { value: 'goods', label: 'Mặt hàng' }]} />
         {can('1504', 'X') && <Button icon={<DownloadOutlined />} onClick={() => download('/vehicle/report' + qs({ ...p, format: 'xlsx' })).catch((e) => message.error(e.message))}>Xuất Excel</Button>}
       </>} />
       <div className="grid-stats" style={{ marginBottom: 14 }}>
@@ -301,11 +375,13 @@ export function VehicleReportPage() {
       </div>
       <div className="card" style={{ marginBottom: 16 }}>
         <Table rowKey="key" size="middle" loading={q.isFetching} dataSource={rows} pagination={false} columns={[
-          { title: group === 'day' ? 'Ngày' : group === 'customer' ? 'Khách hàng' : 'Mặt hàng', dataIndex: 'key', render: (v) => (group === 'day' ? dayjs(v).format('DD/MM/YYYY') : v || '(trống)') },
+          { title: group === 'day' ? 'Ngày' : group === 'customer' ? 'Khách hàng' : group === 'partner' ? 'Công ty' : 'Mặt hàng', dataIndex: 'key', render: (v) => (group === 'day' ? dayjs(v).format('DD/MM/YYYY') : v || '(trống)') },
           { title: 'Số phiếu', dataIndex: 'tickets', align: 'right' },
           { title: 'Số xe', dataIndex: 'vehicles', align: 'right' },
           { title: 'Tấn', dataIndex: 'tons', align: 'right', render: (v) => num(v, 3) },
-          { title: 'Thành tiền', dataIndex: 'amount', align: 'right', render: (v) => <b>{money(v)}</b> },
+          { title: 'Trừ lồ (tấn)', dataIndex: 'lo_tons', align: 'right', render: (v) => num(v, 3) },
+          { title: 'Thành tiền gốc', dataIndex: 'amount', align: 'right', render: (v) => money(v) },
+          { title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v) => <b>{money(v)}</b> },
           { title: 'Chưa có chuyến BX', dataIndex: 'unlinked', align: 'right', render: (v) => (v > 0 ? <Tag color="gold">{v}</Tag> : 0) },
         ]} />
       </div>

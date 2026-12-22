@@ -91,7 +91,7 @@ func hasRule(is []Issue, field, rule string) *Issue {
 func goodTicket(now time.Time) *Ticket {
 	wt := now.Add(-2 * time.Hour)
 	return &Ticket{TicketNo: ptr("PC-1"), WeighTime: &wt, VehiclePlate: ptr("29C-123.45"), GrossKg: ptr(32000.0), TareKg: ptr(12000.0),
-		NetKg: ptr(20000.0), UnitPrice: ptr(150000.0), PriceUnit: "TON", Amount: ptr(3000000.0)}
+		NetKg: ptr(20000.0), UnitPrice: ptr(150000.0), PriceUnit: "TON", Amount: ptr(3000000.0), PartnerID: ptr(int64(1))}
 }
 
 func TestCheckClean(t *testing.T) {
