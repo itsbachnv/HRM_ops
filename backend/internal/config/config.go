@@ -18,21 +18,23 @@ type Admin struct {
 }
 
 type Config struct {
-	AppPort        string
-	DBURL          string
-	DBROURL        string
-	JWTSecret      string
-	FileDir        string
-	TZ             string
-	Extractor      string
-	LLMAPIKey      string
-	LLMModel       string
-	ExtractWorkers int
-	WMSURL         string
-	Admin          Admin
-	SeedDemo       bool
-	CookieSecure   bool
-	DevCORSOrigin  string
+	AppPort         string
+	DBURL           string
+	DBROURL         string
+	JWTSecret       string
+	FileDir         string
+	TZ              string
+	Extractor       string
+	LLMAPIKey       string
+	LLMModel        string
+	ExtractWorkers  int
+	WMSURL          string
+	ZaloAppID       string
+	ZaloOASecretKey string
+	Admin           Admin
+	SeedDemo        bool
+	CookieSecure    bool
+	DevCORSOrigin   string
 }
 
 // LoadDotEnv đọc file .env (nếu có) vào biến môi trường, không ghi đè biến đã có.
@@ -79,17 +81,19 @@ func Load() Config {
 		w = 2
 	}
 	return Config{
-		AppPort:        get("APP_PORT", "5100"),
-		DBURL:          get("DB_URL", "postgres://hrm:hrm@localhost:5300/hrm?sslmode=disable"),
-		DBROURL:        get("DB_RO_URL", "postgres://hrm_ro:hrm_ro@localhost:5300/hrm?sslmode=disable"),
-		JWTSecret:      get("JWT_SECRET", "change-me"),
-		FileDir:        get("FILE_DIR", "./data/files"),
-		TZ:             get("TZ", "Asia/Ho_Chi_Minh"),
-		Extractor:      get("EXTRACTOR", "llm"),
-		LLMAPIKey:      get("LLM_API_KEY", ""),
-		LLMModel:       get("LLM_MODEL", "claude-opus-5-6"),
-		ExtractWorkers: w,
-		WMSURL:         get("WMS_URL", ""),
+		AppPort:         get("APP_PORT", "5100"),
+		DBURL:           get("DB_URL", "postgres://hrm:hrm@localhost:5300/hrm?sslmode=disable"),
+		DBROURL:         get("DB_RO_URL", "postgres://hrm_ro:hrm_ro@localhost:5300/hrm?sslmode=disable"),
+		JWTSecret:       get("JWT_SECRET", "change-me"),
+		FileDir:         get("FILE_DIR", "./data/files"),
+		TZ:              get("TZ", "Asia/Ho_Chi_Minh"),
+		Extractor:       get("EXTRACTOR", "llm"),
+		LLMAPIKey:       get("LLM_API_KEY", ""),
+		LLMModel:        get("LLM_MODEL", "claude-opus-5-6"),
+		ExtractWorkers:  w,
+		WMSURL:          get("WMS_URL", ""),
+		ZaloAppID:       get("ZALO_APP_ID", ""),
+		ZaloOASecretKey: get("ZALO_OA_SECRET_KEY", ""),
 		Admin: Admin{
 			Username:     get("ADMIN_USERNAME", "admin"),
 			Password:     get("ADMIN_PASSWORD", "admin123"),

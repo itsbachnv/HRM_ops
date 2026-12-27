@@ -5,12 +5,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
-	"mime/multipart"
-	"encoding/json"
 	"log/slog"
 	"math"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"time"
@@ -26,11 +26,13 @@ import (
 )
 
 type Service struct {
-	DB        *pgxpool.Pool
-	Files     *files.Service
-	Extractor Extractor
-	Workers   int
-	wake      chan struct{}
+	DB              *pgxpool.Pool
+	Files           *files.Service
+	Extractor       Extractor
+	Workers         int
+	ZaloAppID       string
+	ZaloOASecretKey string
+	wake            chan struct{}
 }
 
 func (s *Service) Routes(r chi.Router) {
@@ -161,9 +163,9 @@ func (s *Service) createTicket(ctx context.Context, uploadID int64, ex *TicketEx
 		partner_id, lo_count, lo_kg_each, lo_kg, net_after_kg, lo_amount, amount_after, note)
 		SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,'[]'::jsonb,$16,$17,$18,$19,$20,$21,$22,NULLIF($23,'')
 		WHERE NOT EXISTS (SELECT 1 FROM vt_ticket WHERE upload_id = $1)`,
-		uploadID, t.TicketNo, t.WeighTime, t.VehiclePlate, t.DriverName, t.Customer, t.GoodsName,
-		t.GrossKg, t.TareKg, t.NetKg, t.UnitPrice, t.PriceUnit, t.Amount, string(cj), string(ij),
-		t.PartnerID, t.LoCount, t.LoKgEach, t.LoKg, t.NetAfterKg, t.LoAmount, t.AmountAfter, handNote(ex.Note))
+			uploadID, t.TicketNo, t.WeighTime, t.VehiclePlate, t.DriverName, t.Customer, t.GoodsName,
+			t.GrossKg, t.TareKg, t.NetKg, t.UnitPrice, t.PriceUnit, t.Amount, string(cj), string(ij),
+			t.PartnerID, t.LoCount, t.LoKgEach, t.LoKg, t.NetAfterKg, t.LoAmount, t.AmountAfter, handNote(ex.Note))
 		return err
 	})
 }
@@ -373,7 +375,7 @@ func (s *Service) uploads(w http.ResponseWriter, r *http.Request) error {
 	rows, err := s.DB.Query(r.Context(), `SELECT u.id, u.file_id, f.name, u.source, u.status, u.attempts, COALESCE(u.model,''), COALESCE(u.error,''),
 		u.created_at, u.processed_at, COALESCE(us.username,''), t.id, t.status, t.ticket_no,
 		COALESCE(t.lo_count, u.driver_lo_count)::float8, u.driver_note, p.name,
-		COALESCE(t.issues @> '[{"rule":"DUPLICATE"}]'::jsonb, false), u.uploaded_by = $`+fmt.Sprint(len(args)+1)+`
+		COALESCE(t.issues @> '[{"rule":"DUPLICATE"}]'::jsonb, false), COALESCE(u.uploaded_by = $`+fmt.Sprint(len(args)+1)+`, false)
 		FROM vt_upload u JOIN sys_file f ON f.id = u.file_id LEFT JOIN sys_user us ON us.id = u.uploaded_by
 		LEFT JOIN vt_ticket t ON t.upload_id = u.id AND t.deleted_at IS NULL
 		LEFT JOIN vt_partner p ON p.id = t.partner_id

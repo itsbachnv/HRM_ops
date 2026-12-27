@@ -56,25 +56,41 @@ func (s *Service) Save(ctx context.Context, fh *multipart.FileHeader, userID int
 	if err != nil {
 		return nil, nil, err
 	}
+	mime := fh.Header.Get("Content-Type")
+	if mime == "" || mime == "application/octet-stream" {
+		mime = http.DetectContentType(data)
+	}
+	st, err := s.SaveBytes(ctx, fh.Filename, mime, data, &userID)
+	return st, data, err
+}
+
+// SaveBytes lưu dữ liệu nhận từ webhook hoặc dịch vụ bên ngoài.
+func (s *Service) SaveBytes(ctx context.Context, filename, mime string, data []byte, userID *int64) (*Stored, error) {
+	ext := strings.ToLower(filepath.Ext(filename))
+	if !allowed[ext] {
+		return nil, platform.BadRequest("Loại file %s không được phép", ext)
+	}
+	if len(data) == 0 || len(data) > 25<<20 {
+		return nil, platform.BadRequest("Kích thước ảnh không hợp lệ")
+	}
 	sum := sha256.Sum256(data)
 	hash := hex.EncodeToString(sum[:])
 	now := time.Now().In(platform.VN)
 	rel := filepath.Join(now.Format("2006"), now.Format("01"), hash[:16]+ext)
 	full := filepath.Join(s.Dir, rel)
 	if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if err := os.WriteFile(full, data, 0o640); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	mime := fh.Header.Get("Content-Type")
 	if mime == "" || mime == "application/octet-stream" {
 		mime = http.DetectContentType(data)
 	}
-	st := &Stored{Name: fh.Filename, Mime: mime, Size: int64(len(data))}
-	err = s.DB.QueryRow(ctx, `INSERT INTO sys_file (path, name, mime, size_bytes, sha256, uploaded_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-		rel, fh.Filename, mime, st.Size, hash, userID).Scan(&st.ID)
-	return st, data, err
+	st := &Stored{Name: filename, Mime: mime, Size: int64(len(data))}
+	err := s.DB.QueryRow(ctx, `INSERT INTO sys_file (path, name, mime, size_bytes, sha256, uploaded_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+		rel, filename, mime, st.Size, hash, userID).Scan(&st.ID)
+	return st, err
 }
 
 func (s *Service) upload(w http.ResponseWriter, r *http.Request) error {

@@ -95,7 +95,10 @@ func main() {
 	if cfg.Extractor == "llm" {
 		ext = vehicle.NewClaudeExtractor(cfg.LLMAPIKey, cfg.LLMModel)
 	}
-	vehSvc := &vehicle.Service{DB: db, Files: fileSvc, Extractor: ext, Workers: cfg.ExtractWorkers}
+	vehSvc := &vehicle.Service{
+		DB: db, Files: fileSvc, Extractor: ext, Workers: cfg.ExtractWorkers,
+		ZaloAppID: cfg.ZaloAppID, ZaloOASecretKey: cfg.ZaloOASecretKey,
+	}
 	vehSvc.Start(ctx)
 	slog.Info("extractor", "name", ext.Name())
 
@@ -121,6 +124,8 @@ func main() {
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	r.Route("/api", func(api chi.Router) {
 		api.Use(middleware.Timeout(120 * time.Second))
+		api.Get("/zalo/webhook", vehSvc.ZaloWebhook)
+		api.Post("/zalo/webhook", vehSvc.ZaloWebhook)
 		authSvc.Routes(api)
 		api.Group(func(pr chi.Router) {
 			pr.Use(authSvc.Middleware)

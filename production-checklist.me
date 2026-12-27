@@ -1,0 +1,65 @@
+# Checklist đưa HRM-Ops lên production
+
+## Kiến trúc đề xuất
+
+- Quy mô dưới 20 người dùng: một VPS Linux là đủ để bắt đầu.
+- Cấu hình khởi điểm: 2 vCPU, 4 GB RAM, 60–100 GB SSD; tăng dung lượng theo lượng ảnh phiếu.
+- Dùng Docker Compose, chưa cần Kubernetes, Redis hoặc tách microservice.
+- Công nghệ dự án: Go 1.26 backend, React/TypeScript PWA frontend, PostgreSQL 16, Caddy reverse proxy và HTTPS.
+- Dockerfile hiện build frontend/backend, nhúng frontend vào binary Go và chạy image runtime non-root.
+
+## Việc phải xử lý trước khi triển khai
+
+- [ ] Cấu hình domain trỏ về VPS.
+- [ ] Mở cổng công khai 80/443 cho HTTP/HTTPS; giới hạn SSH, tốt nhất chỉ cho phép IP quản trị.
+- [ ] Caddy trong Compose hiện map cổng `5400/5443`; đổi sang 80/443 hoặc cấu hình đúng nếu đã có reverse proxy bên ngoài.
+- [ ] PostgreSQL trong Compose hiện publish cổng `5300` và có thông tin mặc định `hrm/hrm`; không để DB truy cập công khai, bỏ publish port nếu không cần hoặc chỉ bind vào localhost.
+- [ ] Đặt mật khẩu riêng, mạnh cho DB chính và role chỉ đọc; không dùng mặc định `hrm/hrm` hoặc `hrm_ro`.
+- [ ] Lưu ý migration hiện tạo role `hrm_ro` với mật khẩu mặc định `hrm_ro`. Đồng bộ mật khẩu role thật với `DB_RO_PASSWORD`, nếu không app có thể không kết nối được DB chỉ đọc.
+
+## Secrets và tài khoản
+
+- [ ] Đặt `DOMAIN` thành domain production.
+- [ ] Tạo `JWT_SECRET` đủ dài, ngẫu nhiên và riêng cho production.
+- [ ] Đặt mật khẩu DB chính và DB chỉ đọc khác nhau, ngẫu nhiên.
+- [ ] Đổi tài khoản/mật khẩu admin mặc định; giữ `ADMIN_MUST_CHANGE_PW=true`.
+- [ ] Đặt `ADMIN_SYNC=false` sau khi khởi tạo tài khoản admin.
+- [ ] Đặt `COOKIE_SECURE=true` khi đã dùng HTTPS.
+- [ ] Chỉ lưu secrets trong `.env` trên server hoặc secret manager; không commit `.env` vào Git.
+- [ ] Không bật `DEV_CORS_ORIGIN` trong production nếu không cần.
+
+## Dữ liệu và sao lưu
+
+- [ ] Bảo đảm PostgreSQL và ảnh nằm trên persistent volumes.
+- [ ] Lên lịch chạy `deploy/backup.sh` hằng ngày.
+- [ ] Sao lưu cả database lẫn thư mục ảnh.
+- [ ] Chép bản backup ra nơi khác VPS (object storage hoặc máy lưu trữ riêng); bản backup chỉ nằm trên cùng VPS không đủ an toàn.
+- [ ] Thử khôi phục database và ảnh từ backup trước khi chạy thật, sau đó kiểm tra định kỳ.
+- [ ] Theo dõi dung lượng SSD vì ảnh phiếu sẽ tích lũy theo thời gian.
+
+## Kiểm thử và vận hành
+
+- [ ] Chạy build và test trước khi deploy.
+- [ ] Kiểm tra đăng nhập, phân quyền và các luồng theo vai trò.
+- [ ] Kiểm tra chấm công, tải/soát phiếu cân, duyệt, báo cáo và xuất Excel.
+- [ ] Kiểm tra HTTPS, cookie bảo mật và truy cập ứng dụng từ mạng ngoài.
+- [ ] Có cách theo dõi app/DB còn hoạt động, dung lượng đĩa và log lỗi.
+- [ ] Sao lưu trước khi cập nhật phiên bản; kiểm tra migration và có phương án quay lui.
+
+## OCR và Zalo OA (nếu sử dụng)
+
+- [ ] `EXTRACTOR=none`: không gọi AI; phiếu cần nhập tay.
+- [ ] `EXTRACTOR=llm`: cấu hình `LLM_API_KEY`; việc gọi Claude API có thể phát sinh phí riêng.
+- [ ] Cân nhắc dữ liệu nhạy cảm trong ảnh trước khi gửi tới dịch vụ AI bên ngoài.
+- [ ] Với Zalo OA, cần domain HTTPS công khai và cấu hình webhook sự kiện ảnh.
+- [ ] Lưu `ZALO_APP_ID` và `ZALO_OA_SECRET_KEY` trên server; không gửi các giá trị này qua chat hoặc commit lên Git.
+- [ ] Gửi thử ảnh từ Zalo OA và xác nhận ảnh vào 1501, bóc tách xong xuất hiện trong quy trình soát phiếu.
+
+## Triển khai dự kiến
+
+1. Chuẩn bị VPS, Docker Engine + Docker Compose, domain và firewall.
+2. Cấu hình `.env` production với secrets riêng.
+3. Sửa các điểm port PostgreSQL, port Caddy và mật khẩu role `hrm_ro` nêu trên.
+4. Build và chạy production bằng các mục tiêu `make docker` và `make up`.
+5. Kiểm tra ứng dụng qua HTTPS, kiểm tra sao lưu/khôi phục và chạy thử nghiệp vụ.
+6. Chỉ bật webhook Zalo và OCR sau khi các luồng cơ bản hoạt động ổn định.

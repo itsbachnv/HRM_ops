@@ -49,6 +49,17 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 Trên server dùng `LLM_API_KEY` (hoặc `ANTHROPIC_API_KEY`) trong `.env`. Claude Opus 5.6 yêu cầu tổ chức
 Anthropic bật lưu dữ liệu 30 ngày. Có bật fallback phía máy chủ khi model từ chối yêu cầu.
 
+## Nhận ảnh phiếu cân tự động từ Zalo OA
+
+Luồng chính thức:
+
+1. Tạo Zalo Official Account và bật webhook cho ảnh người dùng gửi.
+2. Đặt webhook URL thành `https://ten-mien/api/zalo/webhook`.
+3. Cấu hình `ZALO_APP_ID` và `ZALO_OA_SECRET_KEY` lấy từ thiết lập webhook của ứng dụng OA
+   (OA Secret Key, không phải App Secret) để xác thực chữ ký.
+4. Server xác thực sự kiện `user_send_image`, tải URL ảnh đính kèm, khử trùng SHA-256, lưu
+   `source=ZALO` và đưa vào worker bóc tách như ảnh chụp trực tiếp.
+
 ## Phiếu cân: trừ lồ, duyệt cuối ngày, hạch toán
 
 Quy trình: **lái xe chụp phiếu (1501)** → **quản lý duyệt cuối ngày (1505)** → **kế toán xuất bảng kê & chốt kỳ (1506)**.
