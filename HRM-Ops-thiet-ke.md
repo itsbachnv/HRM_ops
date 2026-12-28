@@ -588,7 +588,7 @@ sequenceDiagram
 - Lưu `raw_json` của AI để đối chiếu và cải thiện prompt sau này.
 - Kênh nhận ảnh:
   - Giai đoạn 1: web kéo thả nhiều ảnh; mobile web chụp trực tiếp (`<input type="file" accept="image/*" capture="environment">`).
-  - Giai đoạn 2: **Zalo OA** — lái xe gửi ảnh vào OA, webhook tự tạo `vt_upload` (`source = ZALO`).
+  - **Zalo OA** — lái xe gửi ảnh vào Official Account, webhook xác thực chữ ký OA, khử trùng SHA-256 và tạo `vt_upload` (`source = ZALO`) để worker hiện tại bóc tách; cấu hình `ZALO_APP_ID` và `ZALO_OA_SECRET_KEY`.
 
 **Lưu ý:** ảnh phiếu được gửi ra dịch vụ AI bên ngoài → cần khách đồng ý. Phương án dự phòng: chạy OCR nội bộ (PaddleOCR) + luật bóc tách theo mẫu phiếu, độ chính xác thấp hơn với ảnh xấu.
 

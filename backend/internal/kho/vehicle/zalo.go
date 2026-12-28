@@ -11,7 +11,9 @@ import (
 	"io"
 	"log/slog"
 	"mime"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -78,6 +80,16 @@ func (s *Service) ZaloWebhook(w http.ResponseWriter, r *http.Request) {
 		platform.JSON(w, http.StatusOK, map[string]any{"accepted": 0})
 		return
 	}
+	var enabled bool
+	if err := s.DB.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM v_module_on WHERE code='15')`).Scan(&enabled); err != nil {
+		slog.Error("kiểm tra phân hệ xe hàng cho webhook Zalo lỗi", "err", err)
+		platform.JSON(w, http.StatusInternalServerError, map[string]string{"error": "Không kiểm tra được trạng thái phân hệ"})
+		return
+	}
+	if !enabled {
+		platform.JSON(w, http.StatusOK, map[string]any{"accepted": 0, "reason": "module_disabled"})
+		return
+	}
 
 	urls := zaloImageURLs(event)
 	if len(urls) == 0 {
@@ -91,7 +103,7 @@ func (s *Service) ZaloWebhook(w http.ResponseWriter, r *http.Request) {
 	for i, mediaURL := range urls {
 		data, contentType, err := downloadZaloMedia(r.Context(), mediaURL)
 		if err != nil {
-			slog.Warn("không tải được ảnh từ webhook Zalo", "err", err)
+			slog.Warn("không tải được ảnh từ webhook Zalo")
 			platform.JSON(w, http.StatusBadGateway, map[string]string{"error": "Không tải được ảnh Zalo; hãy thử gửi lại"})
 			return
 		}
@@ -181,7 +193,7 @@ func zaloImageURLs(event zaloWebhookEvent) []string {
 
 func downloadZaloMedia(ctx context.Context, rawURL string) ([]byte, string, error) {
 	u, err := url.ParseRequestURI(rawURL)
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+	if err != nil || validateZaloMediaURL(u) != nil {
 		return nil, "", fmt.Errorf("URL ảnh Zalo không hợp lệ")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
@@ -189,11 +201,40 @@ func downloadZaloMedia(ctx context.Context, rawURL string) ([]byte, string, erro
 		return nil, "", fmt.Errorf("không tạo được yêu cầu tải ảnh Zalo")
 	}
 	req.Header.Set("Accept", "image/*")
+	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+	transport := &http.Transport{
+		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(address)
+			if err != nil {
+				return nil, err
+			}
+			if port != "443" {
+				return nil, fmt.Errorf("cổng tải ảnh Zalo không được phép")
+			}
+			ips, err := resolvePublicIPs(ctx, host)
+			if err != nil {
+				return nil, err
+			}
+			var lastErr error
+			for _, ip := range ips {
+				conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+				if err == nil {
+					return conn, nil
+				}
+				lastErr = err
+			}
+			return nil, fmt.Errorf("không kết nối được máy chủ ảnh Zalo: %w", lastErr)
+		},
+	}
 	client := &http.Client{
-		Timeout: 20 * time.Second,
+		Transport: transport,
+		Timeout:   20 * time.Second,
 		CheckRedirect: func(req *http.Request, _ []*http.Request) error {
-			if req.URL.Scheme != "https" {
+			if err := validateZaloMediaURL(req.URL); err != nil {
 				return fmt.Errorf("URL chuyển hướng ảnh Zalo không an toàn")
+			}
+			if _, err := resolvePublicIPs(req.Context(), req.URL.Hostname()); err != nil {
+				return fmt.Errorf("máy chủ chuyển hướng ảnh Zalo không an toàn")
 			}
 			return nil
 		},
@@ -221,6 +262,52 @@ func downloadZaloMedia(ctx context.Context, rawURL string) ([]byte, string, erro
 		return nil, "", fmt.Errorf("media Zalo trả về không phải ảnh")
 	}
 	return data, contentType, nil
+}
+
+func validateZaloMediaURL(u *url.URL) error {
+	if u == nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Port() != "" && u.Port() != "443" {
+		return fmt.Errorf("URL ảnh Zalo không hợp lệ")
+	}
+	if ip, err := netip.ParseAddr(u.Hostname()); err == nil && !publicIP(ip) {
+		return fmt.Errorf("địa chỉ IP ảnh Zalo không công khai")
+	}
+	return nil
+}
+
+func resolvePublicIPs(ctx context.Context, host string) ([]netip.Addr, error) {
+	if ip, err := netip.ParseAddr(host); err == nil {
+		if publicIP(ip) {
+			return []netip.Addr{ip.Unmap()}, nil
+		}
+		return nil, fmt.Errorf("địa chỉ IP ảnh Zalo không công khai")
+	}
+	ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return nil, fmt.Errorf("không phân giải được máy chủ ảnh Zalo: %w", err)
+	}
+	if len(ips) == 0 {
+		return nil, fmt.Errorf("máy chủ ảnh Zalo không có địa chỉ IP")
+	}
+	out := make([]netip.Addr, 0, len(ips))
+	for _, ip := range ips {
+		if !publicIP(ip) {
+			return nil, fmt.Errorf("máy chủ ảnh Zalo phân giải tới IP không công khai")
+		}
+		out = append(out, ip.Unmap())
+	}
+	return out, nil
+}
+
+func publicIP(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	if ip.Is4() {
+		v := ip.As4()
+		if v[0] == 100 && v[1] >= 64 && v[1] <= 127 {
+			return false
+		}
+	}
+	return ip.IsValid() && ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() &&
+		!ip.IsLinkLocalUnicast() && !ip.IsUnspecified() && !ip.IsMulticast()
 }
 
 func extensionForImage(contentType string) string {

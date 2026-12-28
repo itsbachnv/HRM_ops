@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 )
 
@@ -52,5 +53,33 @@ func TestZaloWebhookReturnsChallenge(t *testing.T) {
 
 	if res.Code != http.StatusOK || res.Body.String() != "verify-me" {
 		t.Fatalf("ZaloWebhook() = status %d, body %q", res.Code, res.Body.String())
+	}
+}
+
+func TestValidateZaloMediaURLRejectsUnsafeDestinations(t *testing.T) {
+	tests := []string{
+		"http://images.example.test/photo.jpg",
+		"https://127.0.0.1/photo.jpg",
+		"https://10.0.0.1/photo.jpg",
+		"https://[::1]/photo.jpg",
+		"https://images.example.test:8443/photo.jpg",
+		"https://user:pass@images.example.test/photo.jpg",
+	}
+	for _, raw := range tests {
+		t.Run(raw, func(t *testing.T) {
+			u, err := url.Parse(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := validateZaloMediaURL(u); err == nil {
+				t.Fatalf("validateZaloMediaURL accepted %q", raw)
+			}
+		})
+	}
+}
+
+func TestResolvePublicIPsRejectsPrivateIP(t *testing.T) {
+	if _, err := resolvePublicIPs(t.Context(), "169.254.169.254"); err == nil {
+		t.Fatal("resolvePublicIPs accepted a link-local address")
 	}
 }
