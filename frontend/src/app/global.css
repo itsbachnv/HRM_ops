@@ -266,3 +266,15 @@ td.ant-table-cell{word-break:normal}
 .tv-foot{display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .tv-foot .ant-btn{flex:1;height:48px}
 .m-sheet input,.m-sheet textarea{font-size:16px!important}
+
+/* ===== Xuất bán (2001, 2002) ===== */
+.sl-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.sl-box{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:#fafbfa}
+.sl-box .tv-l:last-child{margin-bottom:0}
+.sl-calc{display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.sl-total{background:var(--mint-2);border-radius:14px;padding:12px 14px;display:grid;gap:5px;font-variant-numeric:tabular-nums}
+.sl-total>div{display:flex;justify-content:space-between;gap:12px}
+.sl-total b,.tv-day b.num{white-space:nowrap}
+.sl-total .big{font:700 18px "Space Grotesk",sans-serif}
+.tv-l>.ant-picker,.tv-l>.ant-select-auto-complete{margin-top:4px;font-weight:400}
+.sl-2 .ant-input-number-group-addon,.tv-in .ant-input-number-group-addon{padding:0 8px}

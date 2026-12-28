@@ -958,6 +958,7 @@ CREATE TABLE py_payroll_line (
 | `00018_vt_partner_lo_settlement.sql` | `vt_partner`, `vt_settlement`, cột trừ lồ ở `vt_ticket`; tính năng 1505–1507, vai trò DRIVER |
 | `00019_module_toggle.sql` | `sys_module_group`; `sys_module.group_code, is_enabled, requires`; `sys_feature.shared_with`; view `v_module_on`, `v_feature_on`; tính năng 1008 |
 | `00026_seasonal_workers.sql` | `tv_worker`, `tv_day`, `tv_payment`, view `v_tv_day`; tính năng 1108, 1605 |
+| `00027_sales_receivables.sql` | `sl_account`, `sl_order`, `sl_order_line`, `sl_receipt`, view `v_sl_entry`; phân hệ 20, tính năng 2001, 2002 |
 
 Mỗi file có phần `-- +goose Down` để quay lui khi cần.
 
@@ -1053,6 +1054,10 @@ Tất cả dưới `/api`, JSON, header `Authorization: Bearer <token>`. Lỗi t
 | GET/POST/PUT | `/seasonal/workers[/{id}]` | Người thời vụ và đơn giá |
 | GET | `/seasonal/pay[/{id}]?from&to[&format=xlsx]` | Tiền công theo khoảng ngày (1605) |
 | GET/POST | `/seasonal/payments` · POST `/seasonal/payments/{id}/cancel` | Trả lương, hủy phiếu trả |
+| GET/POST/PUT | `/sales/orders[/{id}]` · POST `/sales/orders/{id}/cancel` | Phiếu xuất bán (2001) |
+| GET | `/sales/debts[/{id}]` · PUT `/sales/debts/{id}` | Công nợ, sổ chi tiết, nợ đầu kỳ và hạn thanh toán (2002) |
+| POST | `/sales/receipts` · `/sales/receipts/{id}/cancel` | Thu tiền, hủy phiếu thu (2002) |
+| GET/POST | `/sales/customers` · GET `/sales/suggest` | Khách hàng dùng chung CRM; gợi ý loại hạt, giá gần nhất, nơi giao, xe |
 
 ---
 
@@ -1347,6 +1352,15 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 - Trả theo khoảng ngày bất kỳ, có trừ tạm ứng. Mỗi ngày chỉ nằm trong một phiếu trả; ngày đã trả bị khóa ở mọi màn chấm công. Hủy phiếu (cần lý do) thì ngày công trở lại chưa trả.
 - Không tính ở bảng lương 1603. Tiền bốc xếp của họ trả tiền mặt ở 1404.
 - Chấm bù ngày cũ cần quyền Duyệt 1108 và kỳ công chưa khóa; người khác theo `ATT_EDIT_SAME_DAY`.
+
+## 21. Xuất bán hàng và công nợ (phân hệ 20)
+
+- **2001 Phiếu xuất bán**: khách mua, nơi giao, xe, nhiều dòng hàng. Mỗi dòng: số bao × kg/bao + kg lẻ = tổng kg; × đơn giá/kg = thành tiền; cộng VAT nếu có. Tổng hợp theo khách và theo loại hạt, xuất Excel.
+- **2002 Công nợ**: còn nợ = nợ đầu kỳ + tiền các phiếu xuất − tiền đã thu, luôn tính lại từ chứng từ. Tiền thu trừ vào phiếu cũ nhất trước; có hạn thanh toán thì tính được phần quá hạn. Có sổ chi tiết và Excel đối chiếu.
+- Phiếu xuất, phiếu thu không xóa mà hủy kèm lý do. Hủy phiếu xuất không tự hủy tiền đã thu. Gửi lặp do mạng chậm không tạo phiếu trùng (`client_key`).
+- Khách hàng dùng chung danh bạ CRM (`crm_customer`), nên tắt CRM vẫn bán hàng được.
+- Quyền mặc định: ADMIN, ACCOUNTANT đủ quyền; SALES lập phiếu và xem công nợ; DISPATCH lập phiếu, không xem công nợ.
+- Chưa trừ tồn kho và chưa phát hành hóa đơn điện tử.
 
 ## 22. Bảng trên điện thoại
 

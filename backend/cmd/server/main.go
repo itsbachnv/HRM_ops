@@ -27,6 +27,7 @@ import (
 	"hrm-ops/internal/hrm/seasonal"
 	"hrm-ops/internal/hrm/task"
 	"hrm-ops/internal/kho/loading"
+	"hrm-ops/internal/kho/sales"
 	"hrm-ops/internal/kho/vehicle"
 	"hrm-ops/internal/kho/wms"
 	"hrm-ops/internal/meta"
@@ -121,6 +122,7 @@ func main() {
 		// Khối Kho
 		(&loading.Service{DB: db}).Module(),
 		vehSvc.Module(),
+		(&sales.Service{DB: db}).Module(),
 		(&wms.Service{DB: db, WMSURL: cfg.WMSURL}).Module(),
 		// Khối CRM / ERP
 		(&crm.Service{DB: db}).Module(),

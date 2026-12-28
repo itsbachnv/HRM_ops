@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import type { Screens } from '../../app/routes'
 
-// Khối Kho: 14 Bốc xếp · 15 Kiểm kê xe hàng · 17 Kho (WMS).
+// Khối Kho: 14 Bốc xếp · 15 Kiểm kê xe hàng · 17 Kho (WMS) · 20 Xuất bán hàng.
 const loading = () => import('./loading/Loading')
 const vehicle = () => import('./vehicle/Vehicle')
 const settle = () => import('./vehicle/Settle')
@@ -18,4 +18,6 @@ export const KHO_SCREENS: Screens = {
   '1506': lazy(() => settle().then((m) => ({ default: m.StatementPage }))),
   '1701': lazy(() => wms().then((m) => ({ default: m.WmsLinkPage }))),
   '1702': lazy(() => wms().then((m) => ({ default: m.WmsSyncPage }))),
+  '2001': lazy(() => import('./sales/Orders').then((m) => ({ default: m.SalesOrdersPage }))),
+  '2002': lazy(() => import('./sales/Debts').then((m) => ({ default: m.DebtsPage }))),
 }
