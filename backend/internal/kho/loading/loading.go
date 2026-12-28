@@ -630,6 +630,9 @@ func (s *Service) summary(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// effPay: người thời vụ (1605) không vào bảng lương 1603 nên tiền bốc xếp “vào lương” của họ được chi tiền mặt ở đây.
+const effPay = `CASE WHEN EXISTS (SELECT 1 FROM tv_worker x WHERE x.employee_id = w.employee_id) THEN 'CASH' ELSE t.pay_method END`
+
 func (s *Service) unpaid(w http.ResponseWriter, r *http.Request) error {
 	p := rbac.From(r.Context())
 	ctx := r.Context()
@@ -645,10 +648,10 @@ func (s *Service) unpaid(w http.ResponseWriter, r *http.Request) error {
 	}
 	if pm := r.URL.Query().Get("pay_method"); pm != "" {
 		args = append(args, pm)
-		where = append(where, "t.pay_method = $"+strconv.Itoa(len(args)))
+		where = append(where, effPay+" = $"+strconv.Itoa(len(args)))
 	}
 	rows, err := s.DB.Query(ctx, `SELECT w.id, w.employee_id, e.emp_code, e.full_name, t.trip_no, t.trip_date::text, t.direction, COALESCE(c.name,''),
-		w.amount::float8, t.pay_method
+		w.amount::float8, `+effPay+`
 		FROM ld_trip_worker w JOIN ld_trip t ON t.id = w.trip_id JOIN hr_employee e ON e.id = w.employee_id
 		LEFT JOIN ld_cargo_type c ON c.id = t.cargo_type_id
 		WHERE `+strings.Join(where, " AND ")+` ORDER BY e.emp_code, t.trip_date, t.id`, args...)

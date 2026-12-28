@@ -128,6 +128,7 @@ func (s *Service) calculate(w http.ResponseWriter, r *http.Request) error {
 			COALESCE((SELECT sum(x.amount) FROM py_deduction x WHERE x.employee_id = e.id AND x.deleted_at IS NULL AND x.period = $3 AND x.type = 'OTHER'), 0)::float8
 			FROM hr_employee e
 			WHERE e.deleted_at IS NULL AND (e.join_date IS NULL OR e.join_date <= $2) AND (e.status = 'ACTIVE' OR e.leave_date >= $1)
+			  AND NOT EXISTS (SELECT 1 FROM tv_worker t WHERE t.employee_id = e.id) -- thời vụ trả ở 1605
 			ORDER BY e.emp_code`, start, end, per)
 		if err != nil {
 			return err
@@ -309,6 +310,14 @@ func (s *Service) lock(w http.ResponseWriter, r *http.Request) error {
 		}
 		if st == "LOCKED" {
 			return platform.Conflict("Bảng lương đã khóa")
+		}
+		// Có người vừa chuyển sang thời vụ sau lần tính cuối → phải tính lại, nếu không sẽ trả ở cả hai nơi
+		var moved int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM py_payroll_line l JOIN tv_worker t ON t.employee_id = l.employee_id WHERE l.payroll_id = $1`, id).Scan(&moved); err != nil {
+			return err
+		}
+		if moved > 0 {
+			return platform.Conflict("Có %d người đã chuyển sang lương thời vụ (1605) — bấm Tính lại trước khi khóa", moved)
 		}
 		rows, err := tx.Query(ctx, `SELECT id, COALESCE(detail->'loading_line_ids','[]')::text FROM py_payroll_line WHERE payroll_id = $1`, id)
 		if err != nil {

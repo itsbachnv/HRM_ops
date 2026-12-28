@@ -170,6 +170,7 @@ flowchart LR
 | 1105 | Ca làm việc | Meta CRUD | |
 | 1106 | Khóa kỳ công | Màn riêng | Khóa xong không sửa / bù được nữa |
 | 1107 | Điểm chấm công (GPS) | Meta CRUD | Tọa độ + bán kính cho vào ca bằng điện thoại *(thêm v0.3, mục 17.2)* |
+| 1108 | Chấm công thời vụ | Màn riêng | Người không có tài khoản: công, số kg, OT, ghi chú từng ngày *(mục 20)* |
 | **12** | **Nhân sự** | | |
 | 1201 | Hồ sơ nhân sự | Meta CRUD | + import Excel |
 | 1202 | Hợp đồng lao động | Meta CRUD | |
@@ -198,6 +199,7 @@ flowchart LR
 | 1602 | Phụ cấp & khấu trừ | Meta CRUD | Tạm ứng, phụ cấp cố định |
 | 1603 | Bảng lương nháp | Màn riêng | Tính, xem, khóa, xuất Excel |
 | 1604 | Phiếu lương | Màn riêng | Từng người, in / xem trên điện thoại |
+| 1605 | Lương thời vụ | Màn riêng | Tính theo khoảng ngày bất kỳ, trả từng người, hủy phiếu *(mục 20)* |
 | **17** | **Kho** (hệ thống kho hiện có) | | |
 | 1701 | Mở hệ thống kho | Liên kết | |
 | 1702 | Đồng bộ phiếu nhập/xuất | Màn riêng | Giai đoạn 2 |
@@ -955,6 +957,7 @@ CREATE TABLE py_payroll_line (
 | `00017_suggest_payslip_reply.sql` | Khóa gợi ý `payslip.reply` + mẫu trả lời phản hồi phiếu lương |
 | `00018_vt_partner_lo_settlement.sql` | `vt_partner`, `vt_settlement`, cột trừ lồ ở `vt_ticket`; tính năng 1505–1507, vai trò DRIVER |
 | `00019_module_toggle.sql` | `sys_module_group`; `sys_module.group_code, is_enabled, requires`; `sys_feature.shared_with`; view `v_module_on`, `v_feature_on`; tính năng 1008 |
+| `00026_seasonal_workers.sql` | `tv_worker`, `tv_day`, `tv_payment`, view `v_tv_day`; tính năng 1108, 1605 |
 
 Mỗi file có phần `-- +goose Down` để quay lui khi cần.
 
@@ -1046,6 +1049,10 @@ Tất cả dưới `/api`, JSON, header `Authorization: Bearer <token>`. Lỗi t
 | GET | `/suggest/{key}?q=` | Gợi ý cho ô chữ theo khóa (mẫu + đã dùng gần đây) |
 | GET | `/suggest/meta/{code}/{field}?q=` | Gợi ý cho ô chữ của màn Meta CRUD |
 | POST | `/suggest/templates` | Lưu nhanh một nội dung làm mẫu `{key, content}` (1007 A) |
+| GET/PUT | `/seasonal/days` | Công, kg, OT, ghi chú của người thời vụ theo ngày (1108) |
+| GET/POST/PUT | `/seasonal/workers[/{id}]` | Người thời vụ và đơn giá |
+| GET | `/seasonal/pay[/{id}]?from&to[&format=xlsx]` | Tiền công theo khoảng ngày (1605) |
+| GET/POST | `/seasonal/payments` · POST `/seasonal/payments/{id}/cancel` | Trả lương, hủy phiếu trả |
 
 ---
 
@@ -1332,6 +1339,14 @@ Vẫn là một ứng dụng, một DB; hai khối tách ở code và bật / t�
 Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi ALL trên 1801, 1802, 1901; migration 00022–00025 cấp quyền riêng trên 1902–1905 cho các vai trò hiện có. Các module HRM và dữ liệu lương không bị thay đổi quyền. Quy tắc tách người tạo và người duyệt đề nghị vẫn được giữ.
 
 ---
+
+## 20. Người làm thời vụ (1108, 1605)
+
+- Người thời vụ là hồ sơ nhân viên không có tài khoản, đánh dấu ở `tv_worker`; thêm nhanh chỉ cần tên.
+- Tiền ngày = công × giá ngày + giờ OT × giá giờ + kg × giá kg. Đơn giá được chép vào từng ngày lúc chấm; đổi giá có thể chọn áp cho các ngày chưa trả.
+- Trả theo khoảng ngày bất kỳ, có trừ tạm ứng. Mỗi ngày chỉ nằm trong một phiếu trả; ngày đã trả bị khóa ở mọi màn chấm công. Hủy phiếu (cần lý do) thì ngày công trở lại chưa trả.
+- Không tính ở bảng lương 1603. Tiền bốc xếp của họ trả tiền mặt ở 1404.
+- Chấm bù ngày cũ cần quyền Duyệt 1108 và kỳ công chưa khóa; người khác theo `ATT_EDIT_SAME_DAY`.
 
 ## 22. Bảng trên điện thoại
 

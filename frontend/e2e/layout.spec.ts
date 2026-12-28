@@ -4,9 +4,9 @@ import { ADMIN_PW, ADMIN_USER, login } from './helpers'
 
 // Rà bố cục mọi màn ở nhiều độ rộng: tràn ngang, ô nhập bị bóp, nhãn/nút bị bẻ nhiều dòng, chữ bị cắt.
 // Chạy: npx playwright test --project=layout   (cần dữ liệu từ 01-setup)
-const CODES = ['1001', '1002', '1003', '1004', '1005', '1006', '1008', '1101', '1102', '1103', '1104', '1105', '1106', '1107',
+const CODES = ['1001', '1002', '1003', '1004', '1005', '1006', '1008', '1101', '1102', '1103', '1104', '1105', '1106', '1107', '1108',
   '1201', '1202', '1203', '1204', '1206', '1301', '1302', '1303', '1304', '1401', '1402', '1403', '1404', '1405',
-  '1501', '1502', '1503', '1504', '1505', '1506', '1507', '1601', '1602', '1603', '1604', '1702', '1801', '1802', '1901', '1902', '1903', '1904', '1905']
+  '1501', '1502', '1503', '1504', '1505', '1506', '1507', '1601', '1602', '1603', '1604', '1605', '1702', '1801', '1802', '1901', '1902', '1903', '1904', '1905']
 const VIEWPORTS = [
   { name: 'w1440', width: 1440, height: 900 },
   { name: 'w1024', width: 1024, height: 768 },
@@ -57,7 +57,7 @@ async function audit(page: Page, where: string): Promise<Issue[]> {
       if (!vis(el)) continue
       const r = el.getBoundingClientRect()
       if (el.scrollWidth > el.clientWidth + 2) out.push({ kind: 'nút-bị-cắt', detail: `"${name(el)}"` })
-      else if (r.height > 46 && !el.classList.contains('ant-btn-lg') && !el.classList.contains('m-big') && !((el as HTMLElement).style.height) && !el.closest('.bigbtn,.clock-btn,.m-bar')) out.push({ kind: 'nút-bẻ-dòng', detail: `"${name(el)}" cao ${Math.round(r.height)}` })
+      else if (r.height > 46 && !el.classList.contains('ant-btn-lg') && !el.classList.contains('m-big') && !((el as HTMLElement).style.height) && !el.closest('.bigbtn,.clock-btn,.tv-foot,.tv-date,.m-bar')) out.push({ kind: 'nút-bẻ-dòng', detail: `"${name(el)}" cao ${Math.round(r.height)}` })
     }
     return out
   })

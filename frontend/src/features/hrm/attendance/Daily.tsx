@@ -1,3 +1,5 @@
+import { TeamOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router-dom'
 import { Alert, App, Button, DatePicker, Empty, Input, InputNumber, Segmented, Space, Table, Tag, TimePicker } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -222,11 +224,13 @@ export function DailyBoard() {
 export function AttendancePage() {
   const { me, scope, can } = useAuth()
   const mobile = useMobile()
+  const nav = useNavigate()
   const team = scope('1101') !== 'SELF' && can('1101', 'E')
   const [tab, setTab] = useState<'me' | 'team'>(me?.employee_id ? 'me' : 'team')
   if (mobile) {
     return (
       <div>
+        {can('1108') && <Button block size="large" icon={<TeamOutlined />} style={{ marginBottom: 12 }} onClick={() => nav('/f/1108')}>Chấm công thời vụ</Button>}
         {team && me?.employee_id && (
           <Segmented block value={tab} onChange={(v) => setTab(v as any)} style={{ marginBottom: 12 }} size="large"
             options={[{ value: 'me', label: 'Của tôi' }, { value: 'team', label: 'Điểm danh tổ' }]} />

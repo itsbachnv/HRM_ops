@@ -240,3 +240,29 @@ td.ant-table-cell{word-break:normal}
 .permg button{height:38px;border-radius:9px;border:1px solid var(--line);background:#fff;font:600 13px Inter,sans-serif;color:var(--muted);cursor:pointer}
 .permg button.on{background:var(--ok-bg);border-color:#8fd3ad;color:var(--ok)}
 .permg button:disabled{opacity:.7;cursor:default}
+
+/* ===== Thời vụ (1108, 1605) ===== */
+.tv-date{display:flex;gap:8px;margin-bottom:10px;max-width:460px}
+.tv-date .ant-picker{flex:1;height:44px}.tv-date .ant-picker input{text-align:center;font-weight:600}
+.tv-date .ant-btn{width:44px;height:44px;flex:none}
+.tv-sum{display:grid;grid-template-columns:repeat(3,1fr);background:var(--ink);color:#fff;border-radius:16px;padding:12px 6px;margin-bottom:10px;text-align:center}
+.tv-sum b{display:block;font:700 21px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.tv-sum span{font-size:12.5px;color:#c7cec9}
+.tv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;align-items:start}
+.tv-card{padding:12px 14px;margin:0}
+.tv-card.dirty{outline:2px dashed #c27a00;outline-offset:-1px}
+.tv-name{flex:1;min-width:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;padding:0;cursor:pointer;min-height:42px}
+.tv-name b{font-size:16px;overflow-wrap:anywhere}
+.tv-card .att-btns button:disabled{cursor:default;opacity:.75}
+.tv-in{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;margin-top:10px}
+.tv-in label{font-size:12.5px;color:var(--muted)}
+.tv-note{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;padding:9px 0 0;min-height:36px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.tv-l{display:block;margin-bottom:12px;font-weight:600;font-size:13.5px}
+.tv-l>.ant-input,.tv-l>.ant-input-number-group-wrapper,.tv-l>.ant-select{margin-top:4px;font-weight:400}
+.tv-l .small{font-weight:400;display:block;margin-top:3px}
+.tv-sw{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-weight:600}
+.tv-sw .small{font-weight:400}
+.tv-day{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.tv-foot{display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.tv-foot .ant-btn{flex:1;height:48px}
+.m-sheet input,.m-sheet textarea{font-size:16px!important}

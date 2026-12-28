@@ -72,6 +72,11 @@ func (s *Service) leaveValue(ctx context.Context) float64 {
 	return platform.ParamFloat(ctx, s.DB, "LEAVE_WORK_VALUE", 1)
 }
 
+// Editable: ngày d có sửa công được không (dùng chung với chấm công thời vụ). direct = áp quy định chỉ sửa trong ngày.
+func (s *Service) Editable(ctx context.Context, d time.Time, direct bool) error {
+	return s.ensureEditable(ctx, d, direct)
+}
+
 func (s *Service) ensureEditable(ctx context.Context, d time.Time, direct bool) error {
 	if locked, _ := platform.PeriodLocked(ctx, s.DB, d); locked {
 		return platform.BadRequest("Kỳ công %s đã khóa", d.Format("01/2006"))

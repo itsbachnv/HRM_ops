@@ -75,6 +75,10 @@ Quy trình: **lái xe chụp phiếu (1501)** → **quản lý duyệt cuối ng
   (không còn phiếu chờ duyệt, ảnh đang bóc tách, phiếu chưa gán công ty). Phiếu đã chốt không vào kỳ khác; hủy chốt cần lý do.
 - Ngày của phiếu = ngày giờ cân trên phiếu, chưa có thì lấy lúc gửi ảnh.
 
+## Người làm thời vụ
+
+- **1108 / 1605**: chấm công, số kg và trả lương cho người làm thời vụ không có tài khoản.
+
 ## Bật / tắt phân hệ (1008)
 
 Màn **1008** (vai trò ADMIN) bật / tắt cả khối hoặc từng phân hệ, có hiệu lực ngay, không cần khởi động lại:

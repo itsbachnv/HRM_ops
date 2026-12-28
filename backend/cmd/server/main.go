@@ -24,6 +24,7 @@ import (
 	"hrm-ops/internal/hrm/payroll"
 	"hrm-ops/internal/hrm/people"
 	"hrm-ops/internal/hrm/schedule"
+	"hrm-ops/internal/hrm/seasonal"
 	"hrm-ops/internal/hrm/task"
 	"hrm-ops/internal/kho/loading"
 	"hrm-ops/internal/kho/vehicle"
@@ -108,9 +109,11 @@ func main() {
 
 	// Phân hệ bật / tắt được ở màn 1008. Lõi (auth, meta, files, system, suggest) luôn chạy.
 	sched := &schedule.Service{DB: db}
+	att := &attendance.Service{DB: db}
 	mods := []module.Module{
 		// Khối HRM
-		(&attendance.Service{DB: db}).Module(),
+		att.Module(),
+		(&seasonal.Service{DB: db, Editable: att.Editable}).Module(),
 		(&people.Service{DB: db}).Module(),
 		sched.Module(), sched.ShiftModule(),
 		(&task.Service{DB: db}).Module(),
