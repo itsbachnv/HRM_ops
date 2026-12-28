@@ -18,6 +18,13 @@ func (s *Service) badges(w http.ResponseWriter, r *http.Request) error {
 			m.Badges(r.Context(), p, out)
 		}
 	}
+	var unread int
+	_ = s.DB.QueryRow(r.Context(), `SELECT count(*) FROM sys_notification
+		WHERE recipient_user_id=$1 AND is_read=false
+		  AND (expires_at IS NULL OR expires_at > now())`, p.UserID).Scan(&unread)
+	if p.Can("1009", rbac.View) && unread > 0 {
+		out["1009"] = unread
+	}
 	platform.OK(w, out)
 	return nil
 }

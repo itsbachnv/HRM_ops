@@ -108,3 +108,9 @@ Kiểm tra bố cục mọi màn (tràn khung, ô hẹp, nhãn bẻ dòng): `cd 
 - Chấm công GPS: khai báo điểm ở **1107**, tham số `ATT_GEO_MODE` (OFF / WARN / BLOCK) ở 1005.
 - Quỹ phép năm, cảnh báo hợp đồng / giấy tờ / sinh nhật, xác nhận phiếu lương, checklist việc: xem mục 17 trong `HRM-Ops-thiet-ke.md`.
 
+## Trung tâm thông báo v0.4
+
+- Màn **1009 – Trung tâm thông báo**: thông báo cá nhân, mức độ ưu tiên, liên kết thẳng tới nghiệp vụ và đánh dấu đã đọc.
+- Khi giao/cập nhật việc, người nhận được thông báo ứng với tài khoản đã liên kết nhân viên.
+- Số thông báo chưa đọc xuất hiện trên menu và làm mới cùng chu kỳ badge hằng phút.
+

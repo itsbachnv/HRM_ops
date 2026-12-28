@@ -212,7 +212,17 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
 			VALUES ($1,$2,NULLIF($3,''),$4,$5,$6,$7) RETURNING id`, no, in.Title, in.Description, in.Priority, sd, dd, p.UserID).Scan(&id); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO wk_task_assignee (task_id, employee_id) SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING`, id, in.AssigneeIDs)
+		if _, err = tx.Exec(ctx, `INSERT INTO wk_task_assignee (task_id, employee_id) SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING`, id, in.AssigneeIDs); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO sys_notification (recipient_user_id,type,severity,title,body,link,source_feature,source_type,source_id)
+			SELECT u.id,'TASK_ASSIGNED','INFO',$2::text,'Bạn được giao việc: ' || $2::text,'/f/1303?task=' || $1::bigint,'1302','TASK',$1::bigint
+			FROM sys_user u JOIN wk_task_assignee a ON a.employee_id=u.employee_id
+			WHERE a.task_id=$1 AND u.id<>$3
+			  AND NOT EXISTS (SELECT 1 FROM sys_notification n
+			      WHERE n.recipient_user_id=u.id AND n.source_feature='1302' AND n.source_type='TASK'
+			        AND n.source_id=$1 AND n.is_read=false)`,
+			id, in.Title, p.UserID)
 		return err
 	})
 	if err != nil {
@@ -318,6 +328,16 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO wk_task_assignee (task_id, employee_id) SELECT $1, unnest($2::bigint[]) ON CONFLICT DO NOTHING`, id, in.AssigneeIDs); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO sys_notification (recipient_user_id,type,severity,title,body,link,source_feature,source_type,source_id)
+			SELECT u.id,'TASK_ASSIGNED','INFO',$2::text,'Bạn được giao/cập nhật việc: ' || $2::text,'/f/1303?task=' || $1::bigint,'1302','TASK',$1::bigint
+			FROM sys_user u JOIN wk_task_assignee a ON a.employee_id=u.employee_id
+			WHERE a.task_id=$1 AND u.id<>$3
+			  AND NOT EXISTS (SELECT 1 FROM sys_notification n
+			      WHERE n.recipient_user_id=u.id AND n.source_feature='1302' AND n.source_type='TASK'
+			        AND n.source_id=$1 AND n.is_read=false)`,
+			id, in.Title, p.UserID); err != nil {
 			return err
 		}
 		return recompute(ctx, tx, id)

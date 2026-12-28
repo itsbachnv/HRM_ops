@@ -24,6 +24,9 @@ func (s *Service) Routes(r chi.Router) {
 	r.Get("/features", platform.H(s.features))
 	r.Get("/badges", platform.H(s.badges))
 	r.Get("/dashboard", platform.H(s.dashboard))
+	r.Get("/notifications", platform.H(s.notifications))
+	r.Post("/notifications/{id}/read", platform.H(s.readNotification))
+	r.Post("/notifications/read-all", platform.H(s.readAllNotifications))
 	r.Get("/admin/modules", platform.H(s.modules))
 	r.Put("/admin/modules", platform.H(s.saveModules))
 	r.Get("/admin/roles", platform.H(s.roles))
@@ -235,6 +238,66 @@ func (s *Service) saveRolePerms(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	rbac.Invalidate()
+	platform.OK(w, map[string]any{"ok": true})
+	return nil
+}
+
+// notifications: thông báo cá nhân, không dùng quyền dữ liệu từ feature nguồn.
+func (s *Service) notifications(w http.ResponseWriter, r *http.Request) error {
+	p := rbac.From(r.Context())
+	rows, err := s.DB.Query(r.Context(), `SELECT id, type, severity, title, COALESCE(body,''), COALESCE(link,''),
+		COALESCE(source_feature,''), COALESCE(source_type,''), source_id, is_read,
+		to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh','YYYY-MM-DD HH24:MI')
+		FROM sys_notification
+		WHERE recipient_user_id=$1 AND is_read=false
+		  AND (expires_at IS NULL OR expires_at > now())
+		ORDER BY created_at DESC LIMIT 100`, p.UserID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	for rows.Next() {
+		var id int64
+		var sourceID *int64
+		var typ, severity, title, body, link, feature, sourceType, created string
+		var read bool
+		if err := rows.Scan(&id, &typ, &severity, &title, &body, &link, &feature, &sourceType, &sourceID, &read, &created); err != nil {
+			return err
+		}
+		out = append(out, map[string]any{"id": id, "type": typ, "severity": severity, "title": title, "body": body,
+			"link": link, "source_feature": feature, "source_type": sourceType, "source_id": sourceID,
+			"is_read": read, "created_at": created})
+	}
+	platform.OK(w, out)
+	return nil
+}
+
+func (s *Service) readNotification(w http.ResponseWriter, r *http.Request) error {
+	p := rbac.From(r.Context())
+	id, err := platform.PathInt(r, "id")
+	if err != nil {
+		return err
+	}
+	tag, err := s.DB.Exec(r.Context(), `UPDATE sys_notification SET is_read=true, read_at=now()
+		WHERE id=$1 AND recipient_user_id=$2 AND is_read=false`, id, p.UserID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return platform.NotFound("Thông báo không tồn tại")
+	}
+	platform.OK(w, map[string]any{"ok": true})
+	return nil
+}
+
+func (s *Service) readAllNotifications(w http.ResponseWriter, r *http.Request) error {
+	p := rbac.From(r.Context())
+	_, err := s.DB.Exec(r.Context(), `UPDATE sys_notification SET is_read=true, read_at=now()
+		WHERE recipient_user_id=$1 AND is_read=false`, p.UserID)
+	if err != nil {
+		return err
+	}
 	platform.OK(w, map[string]any{"ok": true})
 	return nil
 }
