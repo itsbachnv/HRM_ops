@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
+import { useMobile } from '../../app/useMobile'
 import { PageHeader } from '../../components/PageHeader'
 
 type PermRow = { feature_code: string; module_code: string; module_name: string; name: string; screen_type: string; off: boolean; V: boolean; A: boolean; E: boolean; D: boolean; P: boolean; X: boolean; scope: string }
@@ -13,6 +14,8 @@ const OPS: [keyof PermRow, string][] = [['V', 'Xem'], ['A', 'Thêm'], ['E', 'S�
 export function RolesPage() {
   const { message } = App.useApp()
   const { can, refreshMe } = useAuth()
+  const mobile = useMobile()
+  const [mod, setMod] = useState('')
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api.get<any[]>('/admin/roles') })
   const [rid, setRid] = useState<number | null>(null)
   const [rows, setRows] = useState<PermRow[]>([])
@@ -50,15 +53,19 @@ export function RolesPage() {
   const role = roles.data?.find((r) => r.id === rid)
   const editable = can('1002', 'E') && role?.code !== 'ADMIN'
   const data = useMemo(() => rows, [rows])
+  const mods = [...new Map(rows.map((r) => [r.module_code, r.module_name]))]
+  const curMod = mods.some(([c]) => c === mod) ? mod : mods[0]?.[0]
+  const pick = (id: number) => { if (!dirty || confirm('Bỏ thay đổi chưa lưu?')) setRid(id) }
   return (
     <div>
       <PageHeader code="1002" title="Phân quyền" desc="Quyền của người dùng = hợp các vai trò. Phạm vi: SELF = của mình, DEPT = phòng mình quản lý (gồm phòng con), ALL = tất cả." actions={<>
         {can('1002', 'A') && <Button icon={<PlusOutlined />} onClick={() => setAdd(true)}>Vai trò mới</Button>}
-        {editable && <Button type="primary" icon={<SaveOutlined />} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()} data-testid="perm-save">Lưu</Button>}
+        {editable && !mobile && <Button type="primary" icon={<SaveOutlined />} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()} data-testid="perm-save">Lưu</Button>}
       </>} />
       <Space wrap style={{ marginBottom: 12 }}>
-        {(roles.data ?? []).map((r) => (
-          <Button key={r.id} type={r.id === rid ? 'primary' : 'default'} onClick={() => { if (!dirty || confirm('Bỏ thay đổi chưa lưu?')) setRid(r.id) }}>
+        {mobile ? <Select size="large" style={{ width: 'calc(100vw - 24px)' }} value={rid ?? undefined} onChange={pick} aria-label="Vai trò" options={(roles.data ?? []).map((r) => ({ value: r.id, label: `${r.code} · ${r.name} (${r.user_count})` }))} />
+          : (roles.data ?? []).map((r) => (
+          <Button key={r.id} type={r.id === rid ? 'primary' : 'default'} onClick={() => pick(r.id)}>
             {r.code} · {r.name} <Tag style={{ marginLeft: 6 }}>{r.user_count}</Tag>
           </Button>
         ))}
@@ -66,7 +73,27 @@ export function RolesPage() {
       </Space>
       {role?.code === 'ADMIN' && <div className="small muted" style={{ marginBottom: 8 }}>Vai trò ADMIN luôn có toàn quyền — không chỉnh ở đây.</div>}
       <div className="card">
-        {!rid ? <Empty /> : (
+        {!rid ? <Empty /> : mobile ? (
+          <>
+            <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--line)' }}>
+              <div className="small muted" style={{ marginBottom: 4 }}>Phân hệ</div>
+              <Select size="large" style={{ width: '100%' }} value={curMod} onChange={setMod} aria-label="Phân hệ" options={mods.map(([c, n]) => ({ value: c, label: `${c} · ${n}` }))} />
+            </div>
+            {data.filter((r) => r.module_code === curMod).map((r) => (
+              <div key={r.feature_code} className="dt-card">
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}><b className="mono">{r.feature_code}</b> <b>{r.name}</b>{r.off && <Tag style={{ marginLeft: 6 }}>đang tắt</Tag>}</div>
+                  <Select disabled={!editable || !r.V} value={r.scope} onChange={(v) => upd(r.feature_code, { scope: v })} style={{ width: 118 }} aria-label="Phạm vi"
+                    options={[['SELF', 'Của mình'], ['DEPT', 'Phòng'], ['ALL', 'Tất cả']].map(([value, label]) => ({ value, label }))} />
+                </div>
+                <div className="permg">
+                  {OPS.map(([k, t]) => <button key={k} type="button" aria-pressed={!!r[k]} disabled={!editable} className={r[k] ? 'on' : ''} data-testid={`perm-${r.feature_code}-${k}`}
+                    onClick={() => upd(r.feature_code, { [k]: !r[k] } as any)}>{r[k] ? '✓ ' : ''}{t}</button>)}
+                </div>
+              </div>
+            ))}
+          </>
+        ) : (
           <Table rowKey="feature_code" size="small" loading={perms.isFetching} dataSource={data} pagination={false} scroll={{ x: 'max-content' }}
             columns={[
               { title: 'Mã', dataIndex: 'feature_code', width: 70, render: (v) => <b className="mono">{v}</b> },
@@ -79,6 +106,12 @@ export function RolesPage() {
             ]} />
         )}
       </div>
+      {mobile && editable && dirty && (
+        <><div style={{ height: 76 }} /><div className="m-bar">
+          <Button onClick={() => { setRows(perms.data ?? []); setDirty(false) }}>Bỏ thay đổi</Button>
+          <Button type="primary" icon={<SaveOutlined />} loading={save.isPending} onClick={() => save.mutate()} data-testid="perm-save">Lưu</Button>
+        </div></>
+      )}
       <Modal open={add} title="Vai trò mới" onCancel={() => setAdd(false)} onOk={() => create.mutate()} okButtonProps={{ disabled: !nr.code || !nr.name }}>
         <Space direction="vertical" style={{ width: '100%' }}>
           <Input placeholder="Mã (VD: KHO)" value={nr.code} onChange={(e) => setNr({ ...nr, code: e.target.value.toUpperCase() })} />

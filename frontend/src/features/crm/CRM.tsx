@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Form, Input, InputNumber, message, Modal, Segmented, Select, Space, Table, Tag } from 'antd'
+import { Button, Form, Input, InputNumber, message, Modal, Segmented, Select, Space, Tag } from 'antd'
+import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
+import { useMobile } from '../../app/useMobile'
 import { PageHeader } from '../../components/PageHeader'
 
 type Customer = { id: number; name: string; phone: string; email: string; address: string; industry: string; owner_name: string }
@@ -41,12 +43,12 @@ export function CustomersPage() {
         can('1801', 'A') && <Button type="primary" onClick={() => setOpen(true)}>Thêm khách hàng</Button>
       } />
       <div className="card pad">
-        <Table rowKey="id" loading={q.isLoading} dataSource={q.data ?? []} pagination={{ pageSize: 10 }} scroll={{ x: 800 }} columns={[
-          { title: 'Khách hàng', dataIndex: 'name', sorter: (a, b) => a.name.localeCompare(b.name) },
-          { title: 'Ngành', dataIndex: 'industry' },
+        <DataTable rowKey="id" loading={q.isLoading} dataSource={q.data ?? []} pagination={{ pageSize: 10 }} scroll={{ x: 800 }} columns={[
+          { m: 'title', title: 'Khách hàng', dataIndex: 'name', sorter: (a, b) => a.name.localeCompare(b.name) },
+          { m: 'sub', title: 'Ngành', dataIndex: 'industry' },
           { title: 'Điện thoại', dataIndex: 'phone' },
-          { title: 'Email', dataIndex: 'email' },
-          { title: 'Địa chỉ', dataIndex: 'address' },
+          { m: 'wide', title: 'Email', dataIndex: 'email' },
+          { m: 'wide', title: 'Địa chỉ', dataIndex: 'address' },
           { title: 'Phụ trách', dataIndex: 'owner_name' },
         ]} />
       </div>
@@ -73,6 +75,8 @@ export function SalesPipelinePage() {
   const [activityForm] = Form.useForm()
   const [opOpen, setOpOpen] = useState(false)
   const [activityOpen, setActivityOpen] = useState(false)
+  const mobile = useMobile()
+  const [mStage, setMStage] = useState('NEW')
   const [viewMode, setViewMode] = useState<'BOARD' | 'TABLE'>('BOARD')
   const [lostReason, setLostReason] = useState('')
   const [lostTarget, setLostTarget] = useState<number | null>(null)
@@ -141,9 +145,14 @@ export function SalesPipelinePage() {
           </div>
           <Segmented value={viewMode} onChange={(v) => setViewMode(v as 'BOARD' | 'TABLE')} options={[{ value: 'BOARD', label: 'Kanban' }, { value: 'TABLE', label: 'Bảng' }]} />
         </div>
+        {viewMode === 'BOARD' && mobile && (
+          <div className="chips">
+            {Object.entries(STAGES).map(([k, s]) => <button key={k} className={'chip' + (mStage === k ? ' on' : '')} onClick={() => setMStage(k)}>{s.title} {(opps.data ?? []).filter((o) => o.stage === k).length}</button>)}
+          </div>
+        )}
         {viewMode === 'BOARD' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(220px, 1fr))', gap: 10, overflowX: 'auto', paddingBottom: 8 }}>
-            {Object.entries(STAGES).map(([stageKey, stage]) => {
+          <div style={{ display: 'grid', gridTemplateColumns: mobile ? 'minmax(0, 1fr)' : 'repeat(5, minmax(220px, 1fr))', gap: 10, overflowX: mobile ? undefined : 'auto', paddingBottom: 8 }}>
+            {Object.entries(STAGES).filter(([k]) => !mobile || k === mStage).map(([stageKey, stage]) => {
               const items = (opps.data ?? []).filter((o) => o.stage === stageKey)
               return <section key={stageKey} onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
                 e.preventDefault()
@@ -156,7 +165,7 @@ export function SalesPipelinePage() {
                 </div>
                 <div style={{ display: 'grid', gap: 8 }}>
                   {items.map((o) => (
-                    <article key={o.id} draggable={can('1802', 'E')} onDragStart={(e) => e.dataTransfer.setData('text/plain', String(o.id))}
+                    <article key={o.id} draggable={!mobile && can('1802', 'E')} onDragStart={(e) => e.dataTransfer.setData('text/plain', String(o.id))}
                       style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8, padding: 10, cursor: can('1802', 'E') ? 'grab' : 'default' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                         <b>{o.title}</b><Tag color={o.priority_score >= 75 ? 'red' : o.priority_score >= 50 ? 'orange' : 'green'} title={o.priority_reasons.join(' · ')}>{o.priority_score}</Tag>
@@ -165,38 +174,40 @@ export function SalesPipelinePage() {
                       <div style={{ marginTop: 8 }}>{Number(o.expected_value).toLocaleString('vi-VN')} đ · {o.probability}%</div>
                       <div className="small muted" style={{ marginTop: 4 }}>{o.expected_close_date ? `Dự kiến ${o.expected_close_date}` : 'Chưa có ngày chốt'}</div>
                       {!!o.priority_reasons.length && <div className="small" style={{ color: 'var(--warn)', marginTop: 5 }}>{o.priority_reasons.join(' · ')}</div>}
+                      {mobile && can('1802', 'E') && <Select value={o.stage} style={{ width: '100%', marginTop: 8 }} onChange={(s) => moveOpportunity(o, s)} aria-label="Chuyển giai đoạn"
+                        options={Object.entries(STAGES).map(([value, x]) => ({ value, label: x.title }))} />}
                     </article>
                   ))}
-                  {items.length === 0 && <div className="small muted" style={{ padding: '12px 4px' }}>Thả cơ hội vào đây</div>}
+                  {items.length === 0 && <div className="small muted" style={{ padding: '12px 4px' }}>{mobile ? 'Chưa có cơ hội ở giai đoạn này' : 'Thả cơ hội vào đây'}</div>}
                 </div>
               </section>
             })}
           </div>
-        ) : <Table rowKey="id" loading={opps.isLoading} dataSource={opps.data ?? []} pagination={{ pageSize: 8 }} scroll={{ x: 1050 }} columns={[
-          { title: 'Cơ hội', dataIndex: 'title', fixed: 'left', width: 200 },
-          { title: 'Khách hàng', dataIndex: 'customer_name' },
-          { title: 'Giai đoạn', dataIndex: 'stage', render: (v: string, row: Opportunity) => can('1802', 'E') ? (
+        ) : <DataTable rowKey="id" loading={opps.isLoading} dataSource={opps.data ?? []} pagination={{ pageSize: 8 }} scroll={{ x: 1050 }} columns={[
+          { m: 'title', title: 'Cơ hội', dataIndex: 'title', fixed: 'left', width: 200 },
+          { m: 'sub', title: 'Khách hàng', dataIndex: 'customer_name' },
+          { m: 'wide', title: 'Giai đoạn', dataIndex: 'stage', render: (v: string, row: Opportunity) => can('1802', 'E') ? (
             <Select value={v} style={{ minWidth: 145 }} onChange={(stage) => {
               moveOpportunity(row, stage)
             }} options={Object.entries(STAGES).map(([value, x]) => ({ value, label: x.title }))} />
           ) : <Tag color={STAGES[v]?.color}>{STAGES[v]?.title ?? v}</Tag> },
-          { title: 'Ưu tiên', dataIndex: 'priority_score', render: (score: number, row: Opportunity) => <Tag color={score >= 75 ? 'red' : score >= 50 ? 'orange' : 'green'} title={row.priority_reasons.join(' · ')}>{score}</Tag> },
+          { m: 'tag', title: 'Ưu tiên', dataIndex: 'priority_score', render: (score: number, row: Opportunity) => <Tag color={score >= 75 ? 'red' : score >= 50 ? 'orange' : 'green'} title={row.priority_reasons.join(' · ')}>{score}</Tag> },
           { title: 'Xác suất', dataIndex: 'probability', render: (v: number) => `${v}%` },
-          { title: 'Giá trị', dataIndex: 'expected_value', align: 'right', render: (v: number) => `${Number(v).toLocaleString('vi-VN')} đ` },
+          { m: 'right', title: 'Giá trị', dataIndex: 'expected_value', align: 'right', render: (v: number) => `${Number(v).toLocaleString('vi-VN')} đ` },
           { title: 'Ngày dự kiến', dataIndex: 'expected_close_date' },
           { title: 'Phụ trách', dataIndex: 'owner_name' },
         ]} />}
       </div>
       <div className="card pad">
         <h3 style={{ marginTop: 0 }}>Lịch chăm sóc tiếp theo</h3>
-        <Table rowKey="id" loading={activities.isLoading} dataSource={activities.data ?? []} pagination={{ pageSize: 6 }} scroll={{ x: 800 }} columns={[
-          { title: 'Hạn', dataIndex: 'due_at' },
-          { title: 'Loại', dataIndex: 'activity_type', render: (v: string) => ({ CALL: 'Gọi điện', MEETING: 'Cuộc họp', EMAIL: 'Email', TASK: 'Việc cần làm' }[v] ?? v) },
-          { title: 'Nội dung', dataIndex: 'subject' },
+        <DataTable rowKey="id" loading={activities.isLoading} dataSource={activities.data ?? []} pagination={{ pageSize: 6 }} scroll={{ x: 800 }} columns={[
+          { m: 'sub', title: 'Hạn', dataIndex: 'due_at' },
+          { m: 'sub', title: 'Loại', dataIndex: 'activity_type', render: (v: string) => ({ CALL: 'Gọi điện', MEETING: 'Cuộc họp', EMAIL: 'Email', TASK: 'Việc cần làm' }[v] ?? v) },
+          { m: 'title', title: 'Nội dung', dataIndex: 'subject' },
           { title: 'Khách hàng', dataIndex: 'customer_name' },
           { title: 'Cơ hội', dataIndex: 'opportunity_title' },
           { title: 'Phụ trách', dataIndex: 'assignee_name' },
-          { title: 'Trạng thái', dataIndex: 'done', render: (done: boolean, row: Activity) => done ? <Tag color="green">Hoàn tất</Tag> : can('1802', 'E') && <Button size="small" onClick={() => completeActivity.mutate(row.id)}>Hoàn tất</Button> },
+          { m: 'action', title: 'Trạng thái', dataIndex: 'done', render: (done: boolean, row: Activity) => done ? <Tag color="green">Hoàn tất</Tag> : can('1802', 'E') && <Button size="small" onClick={() => completeActivity.mutate(row.id)}>Hoàn tất</Button> },
         ]} />
       </div>
       <Modal title="Tạo cơ hội bán hàng" open={opOpen} onCancel={() => setOpOpen(false)} onOk={() => form.submit()} confirmLoading={createOpp.isPending} destroyOnClose>

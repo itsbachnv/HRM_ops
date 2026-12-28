@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Form, Input, InputNumber, message, Modal, Space, Table, Tag } from 'antd'
+import { Button, Form, Input, InputNumber, message, Modal, Space, Tag } from 'antd'
+import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
@@ -69,16 +70,16 @@ export function PurchaseOrdersPage() {
   return <div>
     <PageHeader code="1902" title="Đơn đặt hàng & nhận hàng" desc="Phát hành đơn từ báo giá đã chọn, theo dõi nhận từng đợt và lưu tham chiếu chứng từ WMS." />
     <div className="card pad">
-      <Table rowKey="id" loading={orders.isLoading} dataSource={orders.data ?? []} pagination={{ pageSize: 10 }} scroll={{ x: 1100 }}
+      <DataTable rowKey="id" loading={orders.isLoading} dataSource={orders.data ?? []} pagination={{ pageSize: 10 }} scroll={{ x: 1100 }}
         expandable={{ expandedRowRender: (order) => <div>
           <p><b>Đề nghị:</b> {order.request_no} · <b>Phòng ban:</b> {order.department} · <b>Người đề nghị:</b> {order.requester}</p>
           <p><b>Nhà cung cấp:</b> {order.supplier_name} · <b>MST:</b> {order.supplier_tax_code || '—'} · <b>Liên hệ:</b> {order.supplier_contact_name || '—'} · <b>Điện thoại:</b> {order.supplier_phone || '—'} · <b>Email:</b> {order.supplier_email || '—'}</p>
           {order.supplier_address && <p><b>Địa chỉ:</b> {order.supplier_address}</p>}
           {order.note && <p><b>Ghi chú:</b> {order.note}</p>}
-          <Table rowKey="id" size="small" pagination={false} dataSource={order.items} columns={[
+          <DataTable rowKey="id" size="small" pagination={false} dataSource={order.items} columns={[
             { title: 'Hàng hóa / dịch vụ', dataIndex: 'description' },
             { title: 'Đặt mua', dataIndex: 'quantity', align: 'right', render: (v: number, item: OrderItem) => `${Number(v).toLocaleString('vi-VN')} ${item.unit}` },
-            { title: 'Đơn giá', dataIndex: 'unit_price', align: 'right', render: (v: number) => money(v) },
+            { m: 'right', title: 'Đơn giá', dataIndex: 'unit_price', align: 'right', render: (v: number) => money(v) },
             { title: 'Đã nhận', dataIndex: 'received_quantity', align: 'right', render: (v: number, item: OrderItem) => `${Number(v).toLocaleString('vi-VN')} / ${Number(item.quantity).toLocaleString('vi-VN')} ${item.unit}` },
           ]} />
           {order.receipts.length > 0 && <div style={{ marginTop: 16 }}>
@@ -92,13 +93,13 @@ export function PurchaseOrdersPage() {
           </div>}
         </div> }}
         columns={[
-          { title: 'Số đơn', dataIndex: 'order_no' },
-          { title: 'Nhà cung cấp', dataIndex: 'supplier_name' },
+          { m: 'title', title: 'Số đơn', dataIndex: 'order_no' },
+          { m: 'sub', title: 'Nhà cung cấp', dataIndex: 'supplier_name' },
           { title: 'Báo giá', dataIndex: 'quote_no', render: (v: string) => v || '—' },
           { title: 'Số đề nghị', dataIndex: 'request_no' },
           { title: 'Dự kiến giao', dataIndex: 'expected_delivery_date', render: (v: string) => v || '—' },
-          { title: 'Tổng đơn', dataIndex: 'items', align: 'right', render: (items: OrderItem[]) => money(items.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0)) },
-          { title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <Tag color={STATUS[v]?.color}>{STATUS[v]?.label ?? v}</Tag> },
+          { m: 'right', title: 'Tổng đơn', dataIndex: 'items', align: 'right', render: (items: OrderItem[]) => money(items.reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0)) },
+          { m: 'tag', title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <Tag color={STATUS[v]?.color}>{STATUS[v]?.label ?? v}</Tag> },
           { title: 'Thao tác', fixed: 'right', render: (_, order) => <Space wrap>
             {order.status === 'DRAFT' && order.is_creator && can('1902', 'E') && <Button size="small" loading={issue.isPending} onClick={() => issue.mutate(order.id)}>Phát hành</Button>}
             {(order.status === 'ISSUED' || order.status === 'PARTIAL') && can('1902', 'A') && <Button size="small" type="primary" onClick={() => openReceipt(order)}>Nhận hàng</Button>}

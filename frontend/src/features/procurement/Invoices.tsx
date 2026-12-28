@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Form, Input, InputNumber, message, Modal, Select, Space, Table, Tag } from 'antd'
+import { Alert, Button, Form, Input, InputNumber, message, Modal, Select, Space, Tag } from 'antd'
+import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
@@ -93,7 +94,7 @@ export function SupplierInvoicesPage() {
     <div className="card pad">
       <Space wrap style={{ marginBottom: 16 }}>
         <Select
-          style={{ minWidth: 360 }}
+          style={{ width: 360, maxWidth: 'calc(100vw - 58px)' }}
           placeholder="Chọn đơn đặt hàng"
           loading={orders.isLoading}
           value={selectedOrderID}
@@ -110,7 +111,7 @@ export function SupplierInvoicesPage() {
       {invoices.error && <Alert type="error" message={(invoices.error as Error).message} style={{ marginBottom: 12 }} />}
       {selectedOrder && <p><b>{selectedOrder.order_no}</b> · Nhà cung cấp: {selectedOrder.supplier_name}</p>}
       {!selectedOrderID && <p className="small">Chọn đơn đặt hàng đã phát hành để xem và đối chiếu hóa đơn.</p>}
-      {selectedOrderID && <Table
+      {selectedOrderID && <DataTable
         rowKey="id"
         loading={invoices.isLoading}
         dataSource={invoiceData}
@@ -118,7 +119,7 @@ export function SupplierInvoicesPage() {
         expandable={{ expandedRowRender: (invoice) => <div>
           {invoice.match_note && <Alert type="warning" showIcon message="Hóa đơn có ngoại lệ" description={invoice.match_note} style={{ marginBottom: 12 }} />}
           {invoice.note && <p><b>Ghi chú:</b> {invoice.note}</p>}
-          <Table rowKey="purchase_order_item_id" size="small" pagination={false} dataSource={invoice.items} columns={[
+          <DataTable rowKey="purchase_order_item_id" size="small" pagination={false} dataSource={invoice.items} columns={[
             { title: 'Hàng hóa / dịch vụ', dataIndex: 'description' },
             { title: 'Số lượng hóa đơn', dataIndex: 'quantity', align: 'right', render: (value: number, item: InvoiceItem) => `${Number(value).toLocaleString('vi-VN')} ${item.unit}` },
             { title: 'Đơn giá hóa đơn', dataIndex: 'unit_price', align: 'right', render: (value: number) => money(value) },
@@ -127,12 +128,12 @@ export function SupplierInvoicesPage() {
           ]} />
         </div> }}
         columns={[
-          { title: 'Số hóa đơn nội bộ', dataIndex: 'invoice_no' },
-          { title: 'Số hóa đơn NCC', dataIndex: 'supplier_invoice_no' },
+          { m: 'sub', title: 'Số hóa đơn nội bộ', dataIndex: 'invoice_no' },
+          { m: 'title', title: 'Số hóa đơn NCC', dataIndex: 'supplier_invoice_no' },
           { title: 'Ngày hóa đơn', dataIndex: 'invoice_date' },
           { title: 'Hạn thanh toán', dataIndex: 'due_date', render: (value: string) => value || '—' },
-          { title: 'Tổng tiền', dataIndex: 'total_amount', align: 'right', render: (value: number) => money(value) },
-          { title: 'Đối chiếu', dataIndex: 'match_status', render: (value: SupplierInvoice['match_status']) =>
+          { m: 'right', title: 'Tổng tiền', dataIndex: 'total_amount', align: 'right', render: (value: number) => money(value) },
+          { m: 'tag', title: 'Đối chiếu', dataIndex: 'match_status', render: (value: SupplierInvoice['match_status']) =>
             <Tag color={value === 'MATCHED' ? 'success' : 'warning'}>{value === 'MATCHED' ? 'Khớp' : 'Ngoại lệ'}</Tag> },
         ]}
       />}

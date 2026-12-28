@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Form, Input, message, Modal, Space, Switch, Table, Tag } from 'antd'
+import { Alert, Button, Form, Input, message, Modal, Space, Switch, Tag } from 'antd'
+import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
@@ -67,20 +68,20 @@ export function SuppliersPage() {
         <Switch checked={includeInactive} onChange={setIncludeInactive} />
       </Space>
       {suppliers.error && <Alert type="error" message={(suppliers.error as Error).message} style={{ marginBottom: 12 }} />}
-      <Table
+      <DataTable
         rowKey="id"
         loading={suppliers.isLoading}
         dataSource={suppliers.data ?? []}
         pagination={{ pageSize: 10 }}
         scroll={{ x: 1000 }}
         columns={[
-          { title: 'Nhà cung cấp', dataIndex: 'name' },
-          { title: 'Mã số thuế', dataIndex: 'tax_code', render: (value: string) => value || '—' },
+          { m: 'title', title: 'Nhà cung cấp', dataIndex: 'name' },
+          { m: 'sub', mRender: (value: string) => value && `MST ${value}`, title: 'Mã số thuế', dataIndex: 'tax_code', render: (value: string) => value || '—' },
           { title: 'Người liên hệ', dataIndex: 'contact_name', render: (value: string) => value || '—' },
           { title: 'Điện thoại', dataIndex: 'phone', render: (value: string) => value || '—' },
-          { title: 'Email', dataIndex: 'email', render: (value: string) => value || '—' },
-          { title: 'Điều khoản thanh toán', dataIndex: 'payment_terms', render: (value: string) => value || '—' },
-          { title: 'Trạng thái', dataIndex: 'is_active', render: (active: boolean) =>
+          { m: 'wide', title: 'Email', dataIndex: 'email', render: (value: string) => value || '—' },
+          { m: 'wide', title: 'Điều khoản thanh toán', dataIndex: 'payment_terms', render: (value: string) => value || '—' },
+          { m: 'tag', title: 'Trạng thái', dataIndex: 'is_active', render: (active: boolean) =>
             <Tag color={active ? 'success' : 'default'}>{active ? 'Đang hoạt động' : 'Đã ngừng'}</Tag> },
           { title: 'Thao tác', fixed: 'right', render: (_, supplier) => <Space>
             {can('1904', 'E') && <Button size="small" onClick={() => edit(supplier)}>Sửa</Button>}

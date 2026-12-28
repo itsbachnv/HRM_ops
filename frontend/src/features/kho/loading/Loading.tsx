@@ -1,4 +1,5 @@
 import { App, Button, Checkbox, DatePicker, Empty, Input, Modal, Select, Space, Table, Tag } from 'antd'
+import { DataTable } from '../../../components/DataTable'
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -98,12 +99,12 @@ export function LoadingSummaryPage() {
         <div className="stat"><div className="l">Chưa trả</div><div className="v" style={{ color: 'var(--warn)' }}>{money(sum('unpaid'))}</div></div>
       </div>
       <div className="card">
-        <Table rowKey="employee_id" size="middle" loading={q.isFetching} dataSource={rows} pagination={false} columns={[
-          { title: 'Mã', dataIndex: 'emp_code', width: 90 },
-          { title: 'Họ tên', dataIndex: 'full_name' },
+        <DataTable rowKey="employee_id" size="middle" loading={q.isFetching} dataSource={rows} pagination={false} columns={[
+          { m: 'sub', title: 'Mã', dataIndex: 'emp_code', width: 90 },
+          { m: 'title', title: 'Họ tên', dataIndex: 'full_name' },
           { title: 'Số chuyến', dataIndex: 'trips', align: 'right' },
           { title: 'Khối lượng', dataIndex: 'quantity', align: 'right', render: (v) => num(v) },
-          { title: 'Tổng tiền', dataIndex: 'total', align: 'right', render: (v) => <b>{money(v)}</b> },
+          { m: 'right', title: 'Tổng tiền', dataIndex: 'total', align: 'right', render: (v) => <b>{money(v)}</b> },
           { title: 'Đã trả', dataIndex: 'paid', align: 'right', render: money },
           { title: 'Chưa trả', dataIndex: 'unpaid', align: 'right', render: (v) => <span style={{ color: v > 0 ? 'var(--warn)' : undefined }}>{money(v)}</span> },
         ]} />
@@ -160,29 +161,29 @@ export function LoadingPayPage() {
                   onClick={() => setConfirm({ emp: g.employee_id, name: g.full_name, ids: chosen, total })}>Chi {chosen.length ? money(total) + ' đ' : ''}</Button>
               )}
             </div>
-            <Table size="small" rowKey="id" pagination={false} dataSource={g.lines}
+            <DataTable size="small" rowKey="id" pagination={false} dataSource={g.lines}
               rowSelection={{ selectedRowKeys: chosen, onChange: (keys) => setSel([...sel.filter((i) => !ids.includes(i)), ...(keys as number[])]), getCheckboxProps: (l: any) => ({ disabled: !payable(l) }) }}
               columns={[
-                { title: 'Chuyến', dataIndex: 'trip_no', render: (v) => <span className="mono">{v}</span> },
-                { title: 'Ngày', dataIndex: 'trip_date', render: fdate },
-                { title: 'Chiều', dataIndex: 'direction', render: (v) => DIRECTION[v] },
-                { title: 'Hàng', dataIndex: 'cargo_name' },
-                { title: 'Hình thức', dataIndex: 'pay_method', render: (v) => (v === 'CASH' ? 'Tiền mặt' : <Tag>Vào lương</Tag>) },
-                { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: money },
+                { m: 'sub', title: 'Chuyến', dataIndex: 'trip_no', render: (v) => <span className="mono">{v}</span> },
+                { m: 'sub', title: 'Ngày', dataIndex: 'trip_date', render: fdate },
+                { m: 'sub', title: 'Chiều', dataIndex: 'direction', render: (v) => DIRECTION[v] },
+                { m: 'title', title: 'Hàng', dataIndex: 'cargo_name' },
+                { m: 'tag', title: 'Hình thức', dataIndex: 'pay_method', render: (v) => (v === 'CASH' ? 'Tiền mặt' : <Tag>Vào lương</Tag>) },
+                { m: 'right', title: 'Số tiền', dataIndex: 'amount', align: 'right', render: money },
               ]} />
           </div>
         )
       })}
       <h3>Phiếu chi gần đây</h3>
       <div className="card">
-        <Table rowKey="id" size="small" dataSource={pq.data ?? []} pagination={{ pageSize: 10 }} columns={[
-          { title: 'Số phiếu', dataIndex: 'pay_no', render: (v) => <span className="mono">{v}</span> },
-          { title: 'Người nhận', render: (_, r: any) => `${r.emp_code} · ${r.full_name}` },
+        <DataTable rowKey="id" size="small" dataSource={pq.data ?? []} pagination={{ pageSize: 10 }} columns={[
+          { m: 'sub', title: 'Số phiếu', dataIndex: 'pay_no', render: (v) => <span className="mono">{v}</span> },
+          { m: 'title', title: 'Người nhận', render: (_, r: any) => `${r.emp_code} · ${r.full_name}` },
           { title: 'Số dòng', dataIndex: 'lines', align: 'right' },
-          { title: 'Tổng', dataIndex: 'total', align: 'right', render: (v) => <b>{money(v)}</b> },
-          { title: 'Thời gian', dataIndex: 'paid_at', render: fdatetime },
+          { m: 'right', title: 'Tổng', dataIndex: 'total', align: 'right', render: (v) => <b>{money(v)}</b> },
+          { m: 'sub', title: 'Thời gian', dataIndex: 'paid_at', render: fdatetime },
           { title: 'Người chi', dataIndex: 'paid_by' },
-          { title: 'Ghi chú', dataIndex: 'note' },
+          { m: 'wide', title: 'Ghi chú', dataIndex: 'note' },
         ]} />
       </div>
       <Modal open={!!confirm} title="Xác nhận chi tiền" onCancel={() => setConfirm(null)} onOk={() => pay.mutate()} okText="Lập phiếu chi" okButtonProps={{ loading: pay.isPending, 'data-testid': 'pay-ok' } as any}>

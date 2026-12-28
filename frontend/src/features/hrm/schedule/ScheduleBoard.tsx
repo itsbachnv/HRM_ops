@@ -1,10 +1,11 @@
-import { App, Button, Empty, Popover, Select, Space, Table, Tag, Tooltip } from 'antd'
+import { App, Button, Empty, Popover, Space, Table, Tag, Tooltip } from 'antd'
 import { LeftOutlined, RightOutlined, SaveOutlined, CopyOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
 import { api, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
+import { useMobile } from '../../../app/useMobile'
 import { DeptSelect, useShifts } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { iso } from '../../../utils/format'
@@ -15,6 +16,7 @@ type Row = { employee_id: number; emp_code: string; full_name: string; dept_name
 export function ScheduleBoardPage() {
   const { message } = App.useApp()
   const { can } = useAuth()
+  const mobile = useMobile()
   const [from, setFrom] = useState(dayjs().startOf('week').add(dayjs().day() === 0 ? -6 : 1, 'day'))
   const [dept, setDept] = useState<number | undefined>()
   const [brush, setBrush] = useState<number | null | undefined>(undefined)
@@ -72,6 +74,15 @@ export function ScheduleBoardPage() {
       <Button size="small" onClick={() => setCell(r.employee_id, d, null)}>Nghỉ</Button>
     </Space>
   )
+  const cell = (r: Row, d: dayjs.Dayjs) => {
+    const k = iso(d)
+    const v = cellVal(r, k)
+    const changed = key(r.employee_id, k) in changes
+    const content = <div style={{ cursor: canEdit ? 'pointer' : undefined, padding: 4, borderRadius: 6, outline: changed ? '2px dashed #c27a00' : undefined }} data-testid={`cell-${r.employee_id}-${k}`}
+      onClick={() => { if (canEdit && brush !== undefined) setCell(r.employee_id, k, brush) }}>{cellView(v)}</div>
+    if (!canEdit || brush !== undefined) return <Tooltip title={changed ? 'Chưa lưu' : undefined}>{content}</Tooltip>
+    return <Popover trigger="click" content={picker(r, k)}>{content}</Popover>
+  }
   return (
     <div>
       <PageHeader code="1304" title="Xếp ca" desc="Chọn “cọ” ca rồi bấm vào các ô để tô nhanh, hoặc bấm từng ô để chọn. Thay đổi chỉ ghi khi bấm Lưu."
@@ -92,12 +103,28 @@ export function ScheduleBoardPage() {
           <Button size="small" onClick={() => setBrush(null)} style={{ outline: brush === null ? '2px solid #0b0b0c' : undefined }}>Nghỉ</Button>
           <span style={{ flex: 1 }} />
           <Button icon={<CopyOutlined />} onClick={copyPrev}>Chép tuần trước</Button>
-          {nChanges > 0 && <Button onClick={() => setChanges({})}>Bỏ thay đổi</Button>}
-          <Button type="primary" icon={<SaveOutlined />} disabled={!nChanges} onClick={save} data-testid="schedule-save">Lưu {nChanges ? `(${nChanges})` : ''}</Button>
+          {!mobile && nChanges > 0 && <Button onClick={() => setChanges({})}>Bỏ thay đổi</Button>}
+          {!mobile && <Button type="primary" icon={<SaveOutlined />} disabled={!nChanges} onClick={save} data-testid="schedule-save">Lưu {nChanges ? `(${nChanges})` : ''}</Button>}
         </div>
       )}
       <div className="card">
-        {(q.data?.rows ?? []).length === 0 && !q.isLoading ? <Empty style={{ padding: 30 }} description="Không có nhân viên trong phạm vi" /> : (
+        {(q.data?.rows ?? []).length === 0 && !q.isLoading ? <Empty style={{ padding: 30 }} description="Không có nhân viên trong phạm vi" /> : mobile ? (
+          <div className="dt">
+            {(q.data?.rows ?? []).map((r) => (
+              <div key={r.employee_id} className="dt-card">
+                <b>{r.full_name}</b> <span className="small muted">{r.emp_code} · {r.dept_name}</span>
+                <div className="wkm">
+                  {days.map((d) => (
+                    <div key={iso(d)}>
+                      <div className="dh" style={{ color: d.day() === 0 ? 'var(--bad)' : undefined }}>{['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.day()]}<br />{d.date()}</div>
+                      <div className="cellbox">{cell(r, d)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
           <Table rowKey="employee_id" size="small" pagination={false} loading={q.isFetching} dataSource={q.data?.rows ?? []} scroll={{ x: 'max-content' }}
             columns={[
               { title: 'Nhân viên', fixed: 'left', width: 220, render: (_, r) => <div><b>{r.full_name}</b><div className="small muted">{r.emp_code} · {r.dept_name}</div></div> },
@@ -105,20 +132,17 @@ export function ScheduleBoardPage() {
                 title: <div style={{ textAlign: 'center', color: d.day() === 0 ? 'var(--bad)' : undefined }}>{['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.day()]}<div className="small">{d.format('DD/MM')}</div></div>,
                 width: 86,
                 align: 'center' as const,
-                render: (_: any, r: Row) => {
-                  const k = iso(d)
-                  const v = cellVal(r, k)
-                  const changed = key(r.employee_id, k) in changes
-                  const content = <div style={{ cursor: canEdit ? 'pointer' : undefined, padding: 4, borderRadius: 6, outline: changed ? '2px dashed #c27a00' : undefined }} data-testid={`cell-${r.employee_id}-${k}`}
-                    onClick={() => { if (canEdit && brush !== undefined) setCell(r.employee_id, k, brush) }}>{cellView(v)}</div>
-                  if (!canEdit || brush !== undefined) return <Tooltip title={changed ? 'Chưa lưu' : undefined}>{content}</Tooltip>
-                  return <Popover trigger="click" content={picker(r, k)}>{content}</Popover>
-                },
+                render: (_: any, r: Row) => cell(r, d),
               })),
             ]} />
         )}
       </div>
-      <Select style={{ display: 'none' }} />
+      {mobile && nChanges > 0 && (
+        <><div style={{ height: 76 }} /><div className="m-bar">
+          <Button onClick={() => setChanges({})}>Bỏ thay đổi</Button>
+          <Button type="primary" icon={<SaveOutlined />} onClick={save} data-testid="schedule-save">Lưu {nChanges} ô</Button>
+        </div></>
+      )}
     </div>
   )
 }

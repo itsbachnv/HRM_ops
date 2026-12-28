@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Form, Input, InputNumber, message, Modal, Select, Space, Table, Tag } from 'antd'
+import { Alert, Button, DatePicker, Form, Input, InputNumber, message, Modal, Select, Space, Tag } from 'antd'
+import { DataTable } from '../../components/DataTable'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { api } from '../../api/client'
@@ -99,7 +100,7 @@ export function SupplierQuotesPage() {
     <div className="card pad">
       <Space wrap style={{ marginBottom: 16 }}>
         <Select
-          style={{ minWidth: 300 }}
+          style={{ width: 300, maxWidth: 'calc(100vw - 58px)' }}
           placeholder="Chọn đề nghị đã duyệt"
           loading={requests.isLoading}
           value={requestID}
@@ -117,7 +118,7 @@ export function SupplierQuotesPage() {
       {selectedRequest && !selectedRequest.has_purchase_order && !suppliers.isLoading && suppliers.data?.length === 0 &&
         <p className="small">Cần thêm nhà cung cấp đang hoạt động trong tính năng 1904 trước khi nhập báo giá.</p>}
       {!requestID && <p className="small">Chọn một đề nghị đã duyệt để xem và so sánh báo giá.</p>}
-      {requestID && <Table
+      {requestID && <DataTable
         rowKey="id"
         loading={quotes.isLoading}
         dataSource={quotesData}
@@ -127,7 +128,7 @@ export function SupplierQuotesPage() {
           <p><b>Liên hệ:</b> {quote.supplier_contact_name || '—'} · <b>Điện thoại:</b> {quote.supplier_phone || '—'} · <b>Email:</b> {quote.supplier_email || '—'}</p>
           {quote.supplier_address && <p><b>Địa chỉ:</b> {quote.supplier_address}</p>}
           {quote.note && <p><b>Ghi chú:</b> {quote.note}</p>}
-          <Table rowKey="request_item_id" size="small" pagination={false} dataSource={quote.items} columns={[
+          <DataTable rowKey="request_item_id" size="small" pagination={false} dataSource={quote.items} columns={[
             { title: 'Hàng hóa / dịch vụ', dataIndex: 'description' },
             { title: 'Số lượng', dataIndex: 'quantity', align: 'right', render: (value: number, item: QuoteItem) => `${Number(value).toLocaleString('vi-VN')} ${item.unit}` },
             { title: 'Giá ước tính', dataIndex: 'estimated_unit_price', align: 'right', render: (value: number) => money(value) },
@@ -136,14 +137,14 @@ export function SupplierQuotesPage() {
           ]} />
         </div> }}
         columns={[
-          { title: 'Số báo giá', dataIndex: 'quote_no' },
-          { title: 'Nhà cung cấp', dataIndex: 'supplier_name' },
+          { m: 'sub', title: 'Số báo giá', dataIndex: 'quote_no' },
+          { m: 'title', title: 'Nhà cung cấp', dataIndex: 'supplier_name' },
           { title: 'Mã số thuế', dataIndex: 'supplier_tax_code', render: (value: string) => value || '—' },
-          { title: 'Tổng báo giá', dataIndex: 'total', align: 'right', render: (value: number) => money(value) },
+          { m: 'right', title: 'Tổng báo giá', dataIndex: 'total', align: 'right', render: (value: number) => money(value) },
           { title: 'Hiệu lực đến', dataIndex: 'valid_until', render: (value: string) => value || '—' },
           { title: 'Dự kiến giao', dataIndex: 'expected_delivery_date', render: (value: string) => value || '—' },
-          { title: 'Thanh toán', dataIndex: 'payment_terms', render: (value: string) => value || '—' },
-          { title: 'Trạng thái', dataIndex: 'status', render: (value: SupplierQuote['status']) =>
+          { m: 'wide', title: 'Thanh toán', dataIndex: 'payment_terms', render: (value: string) => value || '—' },
+          { m: 'tag', title: 'Trạng thái', dataIndex: 'status', render: (value: SupplierQuote['status']) =>
             <Tag color={value === 'SELECTED' ? 'success' : 'default'}>{value === 'SELECTED' ? 'Đã chọn' : 'Đã ghi nhận'}</Tag> },
           { title: 'Thao tác', fixed: 'right', render: (_, quote) => <Space wrap>
             {quote.status !== 'SELECTED' && !selectedRequest?.has_purchase_order && can('1903', 'P') &&

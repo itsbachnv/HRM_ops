@@ -1,4 +1,5 @@
 import { Alert, App, Button, DatePicker, Empty, Input, InputNumber, Modal, Segmented, Select, Space, Spin, Table, Tag, Tooltip, Upload } from 'antd'
+import { DataTable } from '../../../components/DataTable'
 import { CameraOutlined, CheckOutlined, DownloadOutlined, InboxOutlined, ReloadOutlined, RotateRightOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -375,14 +376,14 @@ export function VehicleReportPage() {
         <div className="stat"><div className="l">Thành tiền</div><div className="v">{money(tot.amount)}</div></div>
       </div>
       <div className="card" style={{ marginBottom: 16 }}>
-        <Table rowKey="key" size="middle" loading={q.isFetching} dataSource={rows} pagination={false} columns={[
+        <DataTable rowKey="key" size="middle" loading={q.isFetching} dataSource={rows} pagination={false} columns={[
           { title: group === 'day' ? 'Ngày' : group === 'customer' ? 'Khách hàng' : group === 'partner' ? 'Công ty' : 'Mặt hàng', dataIndex: 'key', render: (v) => (group === 'day' ? dayjs(v).format('DD/MM/YYYY') : v || '(trống)') },
           { title: 'Số phiếu', dataIndex: 'tickets', align: 'right' },
           { title: 'Số xe', dataIndex: 'vehicles', align: 'right' },
           { title: 'Tấn', dataIndex: 'tons', align: 'right', render: (v) => num(v, 3) },
           { title: 'Trừ lồ (tấn)', dataIndex: 'lo_tons', align: 'right', render: (v) => num(v, 3) },
           { title: 'Thành tiền gốc', dataIndex: 'amount', align: 'right', render: (v) => money(v) },
-          { title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v) => <b>{money(v)}</b> },
+          { m: 'right', title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v) => <b>{money(v)}</b> },
           { title: 'Chưa có chuyến BX', dataIndex: 'unlinked', align: 'right', render: (v) => (v > 0 ? <Tag color="gold">{v}</Tag> : 0) },
         ]} />
       </div>
@@ -390,9 +391,9 @@ export function VehicleReportPage() {
         <>
           <h3>Phiếu đã xác nhận nhưng chưa tạo chuyến bốc xếp</h3>
           <div className="card">
-            <Table rowKey="id" size="small" dataSource={q.data.unlinked} onRow={(r: any) => ({ onClick: () => nav(`/f/1502?id=${r.id}`), style: { cursor: 'pointer' } })} columns={[
-              { title: 'Mã phiếu', dataIndex: 'ticket_no' }, { title: 'Biển số', dataIndex: 'vehicle_plate' }, { title: 'Giờ cân', dataIndex: 'weigh_time', render: fdatetime },
-              { title: 'Hàng', dataIndex: 'goods_name' }, { title: 'KL (kg)', dataIndex: 'net_kg', align: 'right', render: (v) => num(v, 0) }, { title: 'Thành tiền', dataIndex: 'amount', align: 'right', render: money },
+            <DataTable rowKey="id" size="small" dataSource={q.data.unlinked} onRow={(r: any) => ({ onClick: () => nav(`/f/1502?id=${r.id}`), style: { cursor: 'pointer' } })} columns={[
+              { m: 'title', title: 'Mã phiếu', dataIndex: 'ticket_no' }, { m: 'sub', title: 'Biển số', dataIndex: 'vehicle_plate' }, { m: 'sub', title: 'Giờ cân', dataIndex: 'weigh_time', render: fdatetime },
+              { title: 'Hàng', dataIndex: 'goods_name' }, { title: 'KL (kg)', dataIndex: 'net_kg', align: 'right', render: (v) => num(v, 0) }, { m: 'right', title: 'Thành tiền', dataIndex: 'amount', align: 'right', render: money },
             ]} />
           </div>
         </>

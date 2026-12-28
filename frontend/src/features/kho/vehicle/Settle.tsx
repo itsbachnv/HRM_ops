@@ -1,4 +1,5 @@
 import { Alert, App, Button, DatePicker, Empty, Image, Input, InputNumber, Modal, Segmented, Select, Space, Table, Tag, Tooltip } from 'antd'
+import { DataTable } from '../../../components/DataTable'
 import { CheckOutlined, DownloadOutlined, LockOutlined, UnlockOutlined, WarningOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -150,24 +151,30 @@ export function DailyApprovePage() {
   const b = q.data?.blockers
 
   const columns: any[] = [
-    { title: '', dataIndex: 'file_id', width: 56, fixed: 'left', render: (v: number) => v ? <Image src={fileUrl(v)} width={44} height={44} style={{ objectFit: 'cover', borderRadius: 6 }} /> : null },
-    { title: 'Mã phiếu', dataIndex: 'ticket_no', width: 120, fixed: 'left', render: (v: string, r: any) => <a onClick={() => nav(`/f/1502?id=${r.id}`)}>{v || `#${r.id}`}</a> },
-    { title: 'Giờ cân', dataIndex: 'weigh_time', width: 130, render: (v: string, r: any) => fdatetime(v || r.created_at) },
-    { title: 'Biển số', dataIndex: 'vehicle_plate', width: 105 },
-    { title: 'Công ty', dataIndex: 'partner_id', width: 200, render: (v: number, r: any) => r.status === 'REVIEW' && canEdit
+    { title: '', m: 'media', dataIndex: 'file_id', width: 56, fixed: 'left', render: (v: number) => v ? <Image src={fileUrl(v)} width={44} height={44} style={{ objectFit: 'cover', borderRadius: 6 }} /> : null },
+    { m: 'title', title: 'Mã phiếu', dataIndex: 'ticket_no', width: 120, fixed: 'left', render: (v: string, r: any) => <a onClick={() => nav(`/f/1502?id=${r.id}`)}>{v || `#${r.id}`}</a> },
+    { m: 'sub', title: 'Giờ cân', dataIndex: 'weigh_time', width: 130, render: (v: string, r: any) => fdatetime(v || r.created_at) },
+    { m: 'sub', title: 'Biển số', dataIndex: 'vehicle_plate', width: 105 },
+    { m: 'wide', title: 'Công ty', dataIndex: 'partner_id', width: 200, render: (v: number, r: any) => r.status === 'REVIEW' && canEdit
       ? <PartnerSelect size="small" value={v} style={{ width: 190 }} onChange={(id) => save(r.id, { partner_id: id })} />
       : (r.partner_name ?? <Tag color="red">chưa gán</Tag>) },
-    { title: 'Hàng', dataIndex: 'goods_name', width: 120, ellipsis: true },
+    { m: 'sub', title: 'Hàng', dataIndex: 'goods_name', width: 120, ellipsis: true },
     { title: 'KL cân tổng (kg)', dataIndex: 'net_kg', width: 120, align: 'right', render: (v: number, r: any) => <NumCell value={v} disabled={r.status !== 'REVIEW' || !canEdit} width={105} money onSave={(x) => save(r.id, { net_kg: x })} /> },
     { title: 'Số lồ', dataIndex: 'lo_count', width: 85, align: 'right', render: (v: number, r: any) => <NumCell value={v} disabled={r.status !== 'REVIEW' || !canEdit} width={70} onSave={(x) => save(r.id, { lo_count: x })} /> },
     { title: 'Kg/lồ', dataIndex: 'lo_kg_each', width: 85, align: 'right', render: (v: number, r: any) => <NumCell value={v} disabled={r.status !== 'REVIEW' || !canEdit} width={70} onSave={(x) => save(r.id, { lo_kg_each: x })} /> },
-    { title: 'Trừ lồ (kg)', dataIndex: 'lo_kg', width: 95, align: 'right', render: (v: number) => num(v, 2) },
+    { m: undefined, title: 'Trừ lồ (kg)', dataIndex: 'lo_kg', width: 95, align: 'right', render: (v: number) => num(v, 2) },
     { title: 'KL sau trừ (kg)', dataIndex: 'net_after_kg', width: 115, align: 'right', render: (v: number) => <b>{num(v, 2)}</b> },
     { title: 'Đơn giá', dataIndex: 'unit_price', width: 125, align: 'right', render: (v: number, r: any) => <span><NumCell value={v} disabled={r.status !== 'REVIEW' || !canEdit} width={95} money onSave={(x) => save(r.id, { unit_price: x })} /><span className="small muted"> /{r.price_unit === 'KG' ? 'kg' : 'tấn'}</span></span> },
-    { title: 'Tiền gốc', dataIndex: 'amount', width: 115, align: 'right', render: money },
-    { title: 'Tiền lồ', dataIndex: 'lo_amount', width: 100, align: 'right', render: money },
-    { title: 'Sau trừ lồ', dataIndex: 'amount_after', width: 125, align: 'right', render: (v: number) => <b>{money(v)}</b> },
-    { title: 'Kiểm tra', width: 210, render: (_: any, r: any) => (
+    { m: 'more', title: 'Tiền gốc', dataIndex: 'amount', width: 115, align: 'right', render: money },
+    { m: 'more', title: 'Tiền lồ', dataIndex: 'lo_amount', width: 100, align: 'right', render: money },
+    { m: 'right', title: 'Sau trừ lồ', dataIndex: 'amount_after', width: 125, align: 'right', render: (v: number) => <b>{money(v)}</b> },
+    { title: 'Kiểm tra', m: 'wide', width: 210, mRender: (_: any, r: any) => (r.status === 'REVIEW' && r.issues.length) || r.low_conf.length || r.driver_note ? (
+      <div className="small">
+        {r.status === 'REVIEW' && r.issues.map((i: any, k: number) => <div key={k} style={{ color: i.hard ? 'var(--bad)' : 'var(--warn)' }}>• {i.message}</div>)}
+        {r.low_conf.length > 0 && <div style={{ color: 'var(--warn)' }}>• AI đọc kém: {r.low_conf.join(', ')} — mở phiếu để đối chiếu ảnh</div>}
+        {r.driver_note && <div>Ghi chú: {r.driver_note}</div>}
+      </div>
+    ) : null, render: (_: any, r: any) => (
       <Space size={2} wrap>
         {r.status === 'REVIEW' && (() => {
           const hard = r.issues.filter((i: any) => i.hard), soft = r.issues.filter((i: any) => !i.hard)
@@ -182,8 +189,8 @@ export function DailyApprovePage() {
         {r.driver_note && <Tooltip title={r.driver_note}><Tag>ghi chú</Tag></Tooltip>}
       </Space>
     ) },
-    { title: 'Người gửi', dataIndex: 'uploaded_by', width: 100 },
-    { title: 'Trạng thái', dataIndex: 'status', width: 110, render: (v: string, r: any) => <span><StatusTag map={VT_STATUS} v={v} />{r.settlement_code && <Tag icon={<LockOutlined />}>{r.settlement_code}</Tag>}</span> },
+    { m: 'more', title: 'Người gửi', dataIndex: 'uploaded_by', width: 100 },
+    { m: 'tag', title: 'Trạng thái', dataIndex: 'status', width: 110, render: (v: string, r: any) => <span><StatusTag map={VT_STATUS} v={v} />{r.settlement_code && <Tag icon={<LockOutlined />}>{r.settlement_code}</Tag>}</span> },
   ]
 
   return (
@@ -206,8 +213,8 @@ export function DailyApprovePage() {
       </div>
       {canApprove && (
         <Space wrap style={{ marginBottom: 10 }}>
-          <Button type="primary" icon={<CheckOutlined />} disabled={!sel.length} loading={approve.isPending && !approve.variables?.all}
-            onClick={() => approve.mutate({ ids: sel })} data-testid="vt-approve-selected">Duyệt {sel.length || ''} phiếu đã chọn</Button>
+          {!mobile && <Button type="primary" icon={<CheckOutlined />} disabled={!sel.length} loading={approve.isPending && !approve.variables?.all}
+            onClick={() => approve.mutate({ ids: sel })} data-testid="vt-approve-selected">Duyệt {sel.length || ''} phiếu đã chọn</Button>}
           <Button icon={<CheckOutlined />} disabled={!review.length} loading={approve.isPending && approve.variables?.all} data-testid="vt-approve-all"
             onClick={() => modal.confirm({
               title: `Duyệt tất cả phiếu chờ duyệt từ ${range[0].format('DD/MM')} đến ${range[1].format('DD/MM')}?`,
@@ -218,8 +225,13 @@ export function DailyApprovePage() {
         </Space>
       )}
       <div className="card">
-        <Table rowKey="id" size="small" loading={q.isFetching && !q.data} dataSource={rows} columns={columns} scroll={{ x: 2100 }} pagination={{ pageSize: 100, hideOnSinglePage: true }}
+        <DataTable rowKey="id" size="small" loading={q.isFetching && !q.data} dataSource={rows} columns={columns} scroll={{ x: 2100 }} pagination={{ pageSize: 100, hideOnSinglePage: true }}
           rowSelection={canApprove ? { selectedRowKeys: sel, onChange: (k) => setSel(k as number[]), getCheckboxProps: (r: any) => ({ disabled: r.status !== 'REVIEW' }) } : undefined}
+          mSummary={[
+            [`Cộng ${rows.length} phiếu · KL cân`, `${num(rows.reduce((a, r) => a + (r.net_kg ?? 0), 0), 2)} kg`],
+            ['KL sau trừ lồ', `${num(rows.reduce((a, r) => a + (r.net_after_kg ?? 0), 0), 2)} kg`],
+            ['Thành tiền sau trừ lồ', money(rows.reduce((a, r) => a + (r.amount_after ?? 0), 0))],
+          ]}
           rowClassName={(r: any) => (r.issues.some((i: any) => i.hard) ? 'row-bad' : '')}
           summary={() => rows.length > 0 && (
             <Table.Summary.Row>
@@ -238,7 +250,12 @@ export function DailyApprovePage() {
           )} />
         {!rows.length && !q.isLoading && <Empty style={{ padding: 20 }} description={status === 'REVIEW' ? 'Không còn phiếu chờ duyệt 🎉' : 'Không có phiếu'} />}
       </div>
-      {mobile && <div className="small muted" style={{ marginTop: 8 }}>Mẹo: vuốt ngang bảng để xem đủ cột.</div>}
+      {mobile && canApprove && sel.length > 0 && (
+        <><div style={{ height: 76 }} /><div className="m-bar">
+          <Button onClick={() => setSel([])}>Bỏ chọn</Button>
+          <Button type="primary" icon={<CheckOutlined />} loading={approve.isPending && !approve.variables?.all} onClick={() => approve.mutate({ ids: sel })} data-testid="vt-approve-selected">Duyệt {sel.length} phiếu</Button>
+        </div></>
+      )}
     </div>
   )
 }
@@ -286,14 +303,14 @@ export function StatementPage() {
   const partnerName = useMemo(() => groups.length === 1 ? groups[0].partner_name : 'tất cả công ty', [groups])
   const exportXlsx = (extra: any = {}) => download('/vehicle/statement' + qs({ ...p, ...extra, format: 'xlsx' })).catch((e) => message.error(e.message))
   const sumCols: any[] = [
-    { title: 'Công ty', dataIndex: 'partner_name', render: (v: string, r: any) => r.partner_id ? <a onClick={() => setPartner(r.partner_id)}>{v}</a> : <Tag color="red">{v}</Tag> },
+    { m: 'title', title: 'Công ty', dataIndex: 'partner_name', render: (v: string, r: any) => r.partner_id ? <a onClick={() => setPartner(r.partner_id)}>{v}</a> : <Tag color="red">{v}</Tag> },
     { title: 'Số phiếu', dataIndex: 'tickets', align: 'right' },
     { title: 'KL cân tổng (kg)', dataIndex: 'net_kg', align: 'right', render: (v: number) => num(v, 2) },
     { title: 'Trừ lồ (kg)', dataIndex: 'lo_kg', align: 'right', render: (v: number) => num(v, 2) },
     { title: 'KL sau trừ lồ (kg)', dataIndex: 'net_after_kg', align: 'right', render: (v: number) => <b>{num(v, 2)}</b> },
     { title: 'Thành tiền gốc', dataIndex: 'amount', align: 'right', render: money },
     { title: 'Tiền lồ', dataIndex: 'lo_amount', align: 'right', render: money },
-    { title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v: number) => <b>{money(v)}</b> },
+    { m: 'right', title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v: number) => <b>{money(v)}</b> },
   ]
   return (
     <div>
@@ -326,7 +343,8 @@ export function StatementPage() {
       )}
       <h3>Tổng hợp theo công ty</h3>
       <div className="card" style={{ marginBottom: 16 }}>
-        <Table rowKey="partner_name" size="middle" loading={q.isFetching} dataSource={groups} pagination={false} columns={sumCols} scroll={{ x: 900 }}
+        <DataTable rowKey="partner_name" size="middle" loading={q.isFetching} dataSource={groups} pagination={false} columns={sumCols} scroll={{ x: 900 }}
+          mSummary={total && groups.length > 1 ? [['Tổng số phiếu', total.tickets], ['KL sau trừ lồ', `${num(total.net_after_kg, 2)} kg`], ['Sau trừ lồ', money(total.amount_after)]] : undefined}
           summary={() => total && groups.length > 1 && (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0}><b>TỔNG CỘNG</b></Table.Summary.Cell>
@@ -342,34 +360,34 @@ export function StatementPage() {
       </div>
       <h3>Chi tiết phiếu ({rows.length})</h3>
       <div className="card" style={{ marginBottom: 16 }}>
-        <Table rowKey="id" size="small" loading={q.isFetching} dataSource={rows} scroll={{ x: 1500 }} pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        <DataTable rowKey="id" size="small" loading={q.isFetching} dataSource={rows} scroll={{ x: 1500 }} pagination={{ pageSize: 50, hideOnSinglePage: true }}
           onRow={(r: any) => ({ onClick: () => nav(`/f/1502?id=${r.id}`), style: { cursor: 'pointer' } })} columns={[
-            { title: 'Ngày cân', dataIndex: 'weigh_time', width: 130, render: (v: string, r: any) => fdatetime(v || r.created_at) },
-            { title: 'Mã phiếu', dataIndex: 'ticket_no', width: 110 },
-            { title: 'Công ty', dataIndex: 'partner_name', width: 180 },
-            { title: 'Biển số', dataIndex: 'vehicle_plate', width: 100 },
-            { title: 'Hàng', dataIndex: 'goods_name', width: 120, ellipsis: true },
+            { m: 'sub', title: 'Ngày cân', dataIndex: 'weigh_time', width: 130, render: (v: string, r: any) => fdatetime(v || r.created_at) },
+            { m: 'title', title: 'Mã phiếu', dataIndex: 'ticket_no', width: 110 },
+            { m: 'wide', title: 'Công ty', dataIndex: 'partner_name', width: 180 },
+            { m: 'sub', title: 'Biển số', dataIndex: 'vehicle_plate', width: 100 },
+            { m: 'sub', title: 'Hàng', dataIndex: 'goods_name', width: 120, ellipsis: true },
             { title: 'KL cân tổng', dataIndex: 'net_kg', align: 'right', render: (v: number) => num(v, 2) },
-            { title: 'Số lồ', dataIndex: 'lo_count', align: 'right', render: (v: number) => num(v, 0) },
+            { m: 'more', title: 'Số lồ', dataIndex: 'lo_count', align: 'right', render: (v: number) => num(v, 0) },
             { title: 'Trừ lồ', dataIndex: 'lo_kg', align: 'right', render: (v: number) => num(v, 2) },
             { title: 'KL sau trừ', dataIndex: 'net_after_kg', align: 'right', render: (v: number) => num(v, 2) },
-            { title: 'Đơn giá', dataIndex: 'unit_price', align: 'right', render: money },
-            { title: 'Tiền gốc', dataIndex: 'amount', align: 'right', render: money },
-            { title: 'Tiền lồ', dataIndex: 'lo_amount', align: 'right', render: money },
-            { title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v: number) => <b>{money(v)}</b> },
-            { title: 'Kỳ HT', dataIndex: 'settlement_code', width: 110, render: (v: string) => v && <Tag icon={<LockOutlined />}>{v}</Tag> },
+            { m: undefined, title: 'Đơn giá', dataIndex: 'unit_price', align: 'right', render: money },
+            { m: 'more', title: 'Tiền gốc', dataIndex: 'amount', align: 'right', render: money },
+            { m: 'more', title: 'Tiền lồ', dataIndex: 'lo_amount', align: 'right', render: money },
+            { m: 'right', title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v: number) => <b>{money(v)}</b> },
+            { m: 'tag', title: 'Kỳ HT', dataIndex: 'settlement_code', width: 110, render: (v: string) => v && <Tag icon={<LockOutlined />}>{v}</Tag> },
           ]} />
       </div>
       <h3>Các kỳ đã chốt</h3>
       <div className="card">
-        <Table rowKey="id" size="small" loading={sq.isFetching} dataSource={sq.data ?? []} scroll={{ x: 1100 }} pagination={{ pageSize: 20, hideOnSinglePage: true }} columns={[
-          { title: 'Mã kỳ', dataIndex: 'code', render: (v: string, r: any) => <span>{v} {r.status === 'CANCELLED' && <Tooltip title={`${r.cancelled_by}: ${r.cancel_note}`}><Tag color="red">đã hủy</Tag></Tooltip>}</span> },
-          { title: 'Khoảng ngày', render: (_: any, r: any) => `${dayjs(r.date_from).format('DD/MM/YYYY')} – ${dayjs(r.date_to).format('DD/MM/YYYY')}` },
-          { title: 'Công ty', dataIndex: 'partner_name', render: (v: string) => v || 'Tất cả' },
+        <DataTable rowKey="id" size="small" loading={sq.isFetching} dataSource={sq.data ?? []} scroll={{ x: 1100 }} pagination={{ pageSize: 20, hideOnSinglePage: true }} columns={[
+          { m: 'title', title: 'Mã kỳ', dataIndex: 'code', render: (v: string, r: any) => <span>{v} {r.status === 'CANCELLED' && <Tooltip title={`${r.cancelled_by}: ${r.cancel_note}`}><Tag color="red">đã hủy</Tag></Tooltip>}</span> },
+          { m: 'sub', title: 'Khoảng ngày', render: (_: any, r: any) => `${dayjs(r.date_from).format('DD/MM/YYYY')} – ${dayjs(r.date_to).format('DD/MM/YYYY')}` },
+          { m: 'sub', title: 'Công ty', dataIndex: 'partner_name', render: (v: string) => v || 'Tất cả' },
           { title: 'Số phiếu', dataIndex: 'ticket_count', align: 'right' },
           { title: 'KL sau trừ lồ (kg)', dataIndex: 'net_after_kg', align: 'right', render: (v: number) => num(v, 2) },
-          { title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v: number) => <b>{money(v)}</b> },
-          { title: 'Chốt bởi', render: (_: any, r: any) => `${r.created_by ?? ''} · ${fdatetime(r.created_at)}` },
+          { m: 'right', title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v: number) => <b>{money(v)}</b> },
+          { m: 'wide', title: 'Chốt bởi', render: (_: any, r: any) => `${r.created_by ?? ''} · ${fdatetime(r.created_at)}` },
           { title: '', render: (_: any, r: any) => (
             <Space size={4}>
               {can('1506', 'X') && <Button size="small" icon={<DownloadOutlined />} onClick={() => download('/vehicle/statement' + qs({ settlement_id: r.id, format: 'xlsx' })).catch((e) => message.error(e.message))}>Excel</Button>}

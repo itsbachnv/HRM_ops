@@ -1333,4 +1333,10 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 
 ---
 
+## 22. Bảng trên điện thoại
+
+`components/DataTable.tsx` thay `Table` của antd: máy tính là bảng, màn ≤ 760px là thẻ. Cột khai báo vị trí trên thẻ bằng `m` (`title`, `sub`, `right`, `tag`, `wide`, `action`, `hide`…). `e2e/layout.spec.ts` báo lỗi nếu có vùng phải kéo ngang trên điện thoại.
+
+---
+
 *Hết tài liệu — mockup giao diện đi kèm: `HRM-Ops-mockup.html`.*

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Form, Input, InputNumber, message, Modal, Space, Table, Tag } from 'antd'
+import { Button, Form, Input, InputNumber, message, Modal, Space, Tag } from 'antd'
+import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
@@ -54,11 +55,11 @@ export function PurchaseRequestsPage() {
         can('1901', 'A') && <Button type="primary" onClick={() => setOpen(true)}>Tạo đề nghị</Button>
       } />
       <div className="card pad">
-        <Table rowKey="id" loading={q.isLoading} dataSource={q.data ?? []} pagination={{ pageSize: 10 }} scroll={{ x: 1000 }} expandable={{
+        <DataTable rowKey="id" loading={q.isLoading} dataSource={q.data ?? []} pagination={{ pageSize: 10 }} scroll={{ x: 1000 }} expandable={{
           expandedRowRender: (row) => <div>
             <p><b>Lý do:</b> {row.justification}</p>
             {row.review_note && <p><b>Ý kiến duyệt:</b> {row.review_note}</p>}
-            <Table rowKey="id" size="small" pagination={false} dataSource={row.items} columns={[
+            <DataTable rowKey="id" size="small" pagination={false} dataSource={row.items} columns={[
               { title: 'Hàng hóa / dịch vụ', dataIndex: 'description' },
               { title: 'Số lượng', dataIndex: 'quantity', align: 'right' },
               { title: 'Đơn vị', dataIndex: 'unit' },
@@ -67,13 +68,13 @@ export function PurchaseRequestsPage() {
             ]} />
           </div>,
         }} columns={[
-          { title: 'Số đề nghị', dataIndex: 'request_no' },
-          { title: 'Phòng ban', dataIndex: 'department' },
-          { title: 'Người đề nghị', dataIndex: 'requester' },
+          { m: 'title', title: 'Số đề nghị', dataIndex: 'request_no' },
+          { m: 'sub', title: 'Phòng ban', dataIndex: 'department' },
+          { m: 'sub', title: 'Người đề nghị', dataIndex: 'requester' },
           { title: 'Cần trước ngày', dataIndex: 'needed_by' },
           { title: 'Dòng hàng', dataIndex: 'items', render: (items: Item[]) => items.length },
-          { title: 'Tổng ước tính', dataIndex: 'items', align: 'right', render: (items: Item[]) => `${items.reduce((n, item) => n + Number(item.quantity) * Number(item.estimated_unit_price), 0).toLocaleString('vi-VN')} đ` },
-          { title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <Tag color={STATUS[v]?.color}>{STATUS[v]?.label ?? v}</Tag> },
+          { m: 'right', title: 'Tổng ước tính', dataIndex: 'items', align: 'right', render: (items: Item[]) => `${items.reduce((n, item) => n + Number(item.quantity) * Number(item.estimated_unit_price), 0).toLocaleString('vi-VN')} đ` },
+          { m: 'tag', title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <Tag color={STATUS[v]?.color}>{STATUS[v]?.label ?? v}</Tag> },
           { title: 'Thao tác', fixed: 'right', render: (_, row) => <Space wrap>
             {row.status === 'DRAFT' && row.is_creator && can('1901', 'E') && <Button size="small" loading={submit.isPending} onClick={() => submit.mutate(row.id)}>Gửi duyệt</Button>}
             {row.status === 'SUBMITTED' && can('1901', 'P') && <>

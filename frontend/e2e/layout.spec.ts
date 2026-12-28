@@ -29,6 +29,10 @@ async function audit(page: Page, where: string): Promise<Issue[]> {
     const name = (el: Element) => (el.textContent || (el as HTMLInputElement).placeholder || el.className.toString()).trim().slice(0, 40)
     const doc = document.scrollingElement!
     if (doc.scrollWidth > window.innerWidth + 2) out.push({ kind: 'tràn-ngang', detail: `trang rộng ${doc.scrollWidth}px > ${window.innerWidth}px` })
+    // Điện thoại: không vùng nào phải kéo sang phải mới xem được
+    if (window.innerWidth <= 760) for (const el of document.querySelectorAll('body *')) {
+      if (el.clientWidth > 100 && el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX) && vis(el)) out.push({ kind: 'phải-kéo-ngang', detail: `${el.className} ${el.scrollWidth}/${el.clientWidth}` })
+    }
     // Phần tử nằm lấn ra ngoài khung nhìn bên phải (trừ những thứ trong vùng cuộn ngang của bảng)
     for (const el of document.querySelectorAll('.ant-btn, .ant-input-affix-wrapper, .ant-select, .ant-picker, .ant-input-number, h1, .card, .ant-drawer-content-wrapper, .ant-modal')) {
       if (!vis(el) || el.closest('.ant-table-content, .ant-table-body, .tbl-scroll, .ant-tabs-nav-list')) continue
@@ -53,7 +57,7 @@ async function audit(page: Page, where: string): Promise<Issue[]> {
       if (!vis(el)) continue
       const r = el.getBoundingClientRect()
       if (el.scrollWidth > el.clientWidth + 2) out.push({ kind: 'nút-bị-cắt', detail: `"${name(el)}"` })
-      else if (r.height > 46 && !el.classList.contains('ant-btn-lg') && !el.classList.contains('m-big') && !((el as HTMLElement).style.height) && !el.closest('.bigbtn,.clock-btn')) out.push({ kind: 'nút-bẻ-dòng', detail: `"${name(el)}" cao ${Math.round(r.height)}` })
+      else if (r.height > 46 && !el.classList.contains('ant-btn-lg') && !el.classList.contains('m-big') && !((el as HTMLElement).style.height) && !el.closest('.bigbtn,.clock-btn,.m-bar')) out.push({ kind: 'nút-bẻ-dòng', detail: `"${name(el)}" cao ${Math.round(r.height)}` })
     }
     return out
   })

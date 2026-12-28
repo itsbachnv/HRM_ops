@@ -1,4 +1,5 @@
 import { Alert, App, Button, DatePicker, Descriptions, Drawer, Empty, Modal, Popconfirm, Space, Table, Tag } from 'antd'
+import { DataTable } from '../../../components/DataTable'
 import { CalculatorOutlined, DownloadOutlined, LockOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -30,8 +31,8 @@ function Steps({ detail }: { detail: any }) {
         { key: 'd', label: 'OT ngày thường / CN (giờ)', children: `${num(detail?.input?.OTNormalHours)} / ${num(detail?.input?.OTWeekendHours)}` },
         { key: 'e', label: 'Tham số', children: `công chuẩn ${p.std_days} · giờ chuẩn ${p.std_hours} · OT ×${p.ot_normal}/×${p.ot_weekend} · BH ${(p.ins_rate * 100).toFixed(1)}%` },
       ]} />
-      <Table size="small" style={{ marginTop: 12 }} pagination={false} rowKey="name" dataSource={steps} columns={[
-        { title: 'Bước', dataIndex: 'name' }, { title: 'Công thức', dataIndex: 'formula', render: (v) => <span className="small muted">{v}</span> }, { title: 'Giá trị', dataIndex: 'value', align: 'right', render: money },
+      <DataTable size="small" style={{ marginTop: 12 }} pagination={false} rowKey="name" dataSource={steps} columns={[
+        { m: 'title', title: 'Bước', dataIndex: 'name' }, { m: 'sub', title: 'Công thức', dataIndex: 'formula', render: (v) => <span className="small muted">{v}</span> }, { m: 'right', title: 'Giá trị', dataIndex: 'value', align: 'right', render: money },
       ]} />
     </div>
   )
@@ -92,8 +93,9 @@ export function PayrollPage() {
             <div className="stat"><div className="l">Thực lĩnh (nháp)</div><div className="v">{money(tot.net_amount)}</div></div>
           </div>
           <div className="card">
-            <Table rowKey="id" size="middle" dataSource={d.lines} scroll={{ x: 'max-content' }} pagination={{ pageSize: 50 }}
+            <DataTable rowKey="id" size="middle" dataSource={d.lines} scroll={{ x: 'max-content' }} pagination={{ pageSize: 50 }}
               onRow={(r: any) => ({ onClick: () => setDetail(r), style: { cursor: 'pointer' } })}
+              mSummary={[['Tổng lương công + OT', money((tot.salary_by_work ?? 0) + (tot.ot_amount ?? 0))], ['Tổng thực lĩnh (nháp)', money(tot.net_amount)]]}
               summary={() => (
                 <Table.Summary.Row>
                   <Table.Summary.Cell index={0} colSpan={4}><b>Tổng</b></Table.Summary.Cell>
@@ -103,18 +105,18 @@ export function PayrollPage() {
                 </Table.Summary.Row>
               )}
               columns={[
-                { title: 'NV', render: (_, r: any) => <div><b>{r.full_name}</b><div className="small muted">{r.emp_code} · {r.dept_name}</div></div> },
-                { title: 'Kiểu', dataIndex: 'salary_type', render: (v) => (v === 'DAY' ? 'Ngày' : 'Tháng') },
+                { m: 'title', title: 'NV', render: (_, r: any) => <div><b>{r.full_name}</b><div className="small muted">{r.emp_code} · {r.dept_name}</div></div> },
+                { m: 'more', title: 'Kiểu', dataIndex: 'salary_type', render: (v) => (v === 'DAY' ? 'Ngày' : 'Tháng') },
                 { title: 'Công', dataIndex: 'work_days', align: 'right', render: (v) => num(v) },
                 { title: 'OT', dataIndex: 'ot_hours', align: 'right', render: (v) => num(v) },
                 { title: 'Lương công', dataIndex: 'salary_by_work', align: 'right', render: money },
                 { title: 'Tiền OT', dataIndex: 'ot_amount', align: 'right', render: money },
-                { title: 'Phụ cấp', dataIndex: 'allowance', align: 'right', render: money },
+                { m: 'more', title: 'Phụ cấp', dataIndex: 'allowance', align: 'right', render: money },
                 { title: 'Bốc xếp', dataIndex: 'loading_amount', align: 'right', render: money },
-                { title: 'BH', dataIndex: 'insurance', align: 'right', render: money },
-                { title: 'Khấu trừ', dataIndex: 'deduction', align: 'right', render: money },
-                { title: 'Thực lĩnh', dataIndex: 'net_amount', align: 'right', render: (v) => <b>{money(v)}</b> },
-                ...(q.data?.status === 'LOCKED' ? [{ title: 'Nhân viên xác nhận', render: (_: any, r: any) => (
+                { m: 'more', title: 'BH', dataIndex: 'insurance', align: 'right', render: money },
+                { m: 'more', title: 'Khấu trừ', dataIndex: 'deduction', align: 'right', render: money },
+                { m: 'right', title: 'Thực lĩnh', dataIndex: 'net_amount', align: 'right', render: (v) => <b>{money(v)}</b> },
+                ...(q.data?.status === 'LOCKED' ? [{ m: 'wide' as const, title: 'Nhân viên xác nhận', render: (_: any, r: any) => (
                   <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 260 }}>
                     <AckTag l={r} />
                     {r.ack_feedback && <div className="small" style={{ marginTop: 4 }}>“{r.ack_feedback}”</div>}

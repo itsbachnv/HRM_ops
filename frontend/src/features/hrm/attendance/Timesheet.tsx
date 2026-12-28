@@ -1,18 +1,55 @@
-import { App, Button, DatePicker, Empty, Popconfirm, Space, Table, Tag } from 'antd'
-import { DownloadOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
+import { App, Button, DatePicker, Empty, Popconfirm, Space, Spin, Table, Tag } from 'antd'
+import { DataTable } from '../../../components/DataTable'
+import { DownloadOutlined, DownOutlined, LockOutlined, UnlockOutlined, UpOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { api, download, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
+import { useMobile } from '../../../app/useMobile'
 import { DeptSelect } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { fdatetime, num } from '../../../utils/format'
+
+/** Bảng công trên mobile: mỗi người một dòng tổng, chạm để mở lịch tháng 7 cột. */
+function TimesheetMobile({ rows, days }: { rows: any[]; days: string[] }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const lead = days.length ? (dayjs(days[0]).day() + 6) % 7 : 0
+  return (
+    <div className="m-card">
+      {rows.map((r) => {
+        const isOpen = open === r.employee_id || rows.length === 1
+        return (
+          <div key={r.employee_id} style={{ borderBottom: '1px solid var(--line)' }}>
+            <button className="m-row" style={{ borderBottom: 0 }} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.employee_id)}>
+              <div className="mid"><div className="tt">{r.full_name}</div>
+                <div className="st">{r.emp_code} · OT {num(r.ot_hours) || 0}h · Phép {r.leave ?? 0} · Vắng {r.absent ?? 0}</div></div>
+              <div className="rt"><b className="sg" style={{ fontSize: 18 }}>{num(r.work_days) || 0}</b><div className="small muted">công</div></div>
+              {isOpen ? <UpOutlined className="muted" /> : <DownOutlined className="muted" />}
+            </button>
+            {isOpen && (
+              <div className="tsm">
+                {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => <div key={x} className={'dow' + (x === 'CN' ? ' sun' : '')}>{x}</div>)}
+                {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
+                {days.map((d) => {
+                  const v = r.cells?.[d] ?? ''
+                  return <div key={d} className={'d ' + (v === '/' ? 'H' : v)}>{dayjs(d).date()}<b>{v || ' '}</b></div>
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {rows.length === 0 && <Empty style={{ padding: 24 }} description="Không có dữ liệu" />}
+    </div>
+  )
+}
 
 /** 1104 Bảng công tháng */
 export function TimesheetPage() {
   const { can } = useAuth()
   const { message } = App.useApp()
+  const mobile = useMobile()
   const [period, setPeriod] = useState(dayjs().startOf('month'))
   const [dept, setDept] = useState<number | undefined>()
   const per = period.format('YYYY-MM')
@@ -26,7 +63,10 @@ export function TimesheetPage() {
         {can('1104', 'X') && <Button icon={<DownloadOutlined />} onClick={() => download('/attendance/timesheet' + qs({ period: per, dept_id: dept, format: 'xlsx' })).catch((e) => message.error(e.message))}>Xuất Excel</Button>}
       </>} />
       {q.data?.locked && <Tag color="red" icon={<LockOutlined />} style={{ marginBottom: 10 }}>Kỳ {per} đã khóa</Tag>}
-      <div className="card">
+      {mobile ? <>
+        <div className="small muted" style={{ margin: '0 4px 8px' }}>X có mặt · / nửa công · V vắng · P phép. Chạm vào tên để xem từng ngày.</div>
+        <Spin spinning={q.isFetching}><TimesheetMobile rows={q.data?.rows ?? []} days={days} /></Spin>
+      </> : <div className="card">
         <Table className="ts" rowKey="employee_id" size="small" pagination={false} loading={q.isFetching} dataSource={q.data?.rows ?? []} scroll={{ x: 'max-content' }}
           columns={[
             { title: 'Nhân viên', fixed: 'left', width: 200, render: (_, r: any) => <div><b>{r.full_name}</b><div className="small muted">{r.emp_code}</div></div> },
@@ -47,7 +87,7 @@ export function TimesheetPage() {
             { title: 'P', fixed: 'right', width: 40, align: 'right', dataIndex: 'leave' },
             { title: 'V', fixed: 'right', width: 40, align: 'right', dataIndex: 'absent' },
           ]} />
-      </div>
+      </div>}
     </div>
   )
 }
@@ -67,11 +107,11 @@ export function PeriodLockPage() {
       <PageHeader code="1106" title="Khóa kỳ công" desc="Khóa kỳ trước khi tính lương. Sau khi khóa: không sửa chấm công, không duyệt điều chỉnh của kỳ đó." />
       <div className="card">
         {(q.data ?? []).length === 0 && !q.isLoading ? <Empty /> : (
-          <Table rowKey="period" pagination={false} dataSource={q.data ?? []} loading={q.isFetching} columns={[
-            { title: 'Kỳ', dataIndex: 'period', render: (v) => <b className="mono">{v}</b> },
-            { title: 'Bản ghi công', dataIndex: 'records', align: 'right' },
-            { title: 'Điều chỉnh chờ duyệt', dataIndex: 'pending_adjust', align: 'right', render: (v) => (v > 0 ? <Tag color="gold">{v}</Tag> : 0) },
-            { title: 'Trạng thái', dataIndex: 'status', render: (v, r: any) => (v === 'LOCKED' ? <span><Tag color="red" icon={<LockOutlined />}>Đã khóa</Tag><span className="small muted">{r.locked_by} · {fdatetime(r.locked_at)}</span></span> : <Tag color="green">Đang mở</Tag>) },
+          <DataTable rowKey="period" pagination={false} dataSource={q.data ?? []} loading={q.isFetching} columns={[
+            { m: 'title', title: 'Kỳ', dataIndex: 'period', render: (v) => <b className="mono">{v}</b> },
+            { m: undefined, title: 'Bản ghi công', dataIndex: 'records', align: 'right' },
+            { m: undefined, title: 'Điều chỉnh chờ duyệt', dataIndex: 'pending_adjust', align: 'right', render: (v) => (v > 0 ? <Tag color="gold">{v}</Tag> : 0) },
+            { m: 'wide', title: 'Trạng thái', dataIndex: 'status', render: (v, r: any) => (v === 'LOCKED' ? <span><Tag color="red" icon={<LockOutlined />}>Đã khóa</Tag><span className="small muted">{r.locked_by} · {fdatetime(r.locked_at)}</span></span> : <Tag color="green">Đang mở</Tag>) },
             { title: '', render: (_, r: any) => can('1106', 'P') && (
               <Space>
                 {r.status !== 'LOCKED' ? (

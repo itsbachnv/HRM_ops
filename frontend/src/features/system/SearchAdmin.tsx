@@ -1,4 +1,5 @@
-import { App, Button, Checkbox, Col, Drawer, Input, InputNumber, Popconfirm, Row, Select, Space, Switch, Table, Tag } from 'antd'
+import { App, Button, Checkbox, Col, Drawer, Input, InputNumber, Popconfirm, Row, Select, Space, Switch, Tag } from 'antd'
+import { DataTable } from '../../components/DataTable'
 import { PlusOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -80,15 +81,15 @@ function Editor({ code, onClose }: { code: string | null; onClose: () => void })
         <Button icon={<ThunderboltOutlined />} onClick={() => cols.mutate()} loading={cols.isPending}>Lấy cột từ SQL</Button>
         <Button icon={<PlusOutlined />} onClick={() => setS({ ...s, fields: [...s.fields, { field_name: '', label: '', data_type: 'TEXT', ctrl_type: 'TEXT', col_span: 12, list_show: true, filter_op: 'EQ', form_show: true }] })}>Thêm trường</Button>
       </Space>
-      <Table rowKey={(_, i) => String(i)} size="small" pagination={false} dataSource={s.fields} scroll={{ x: 'max-content' }}
+      <DataTable rowKey={(_, i) => String(i)} size="small" pagination={false} dataSource={s.fields} scroll={{ x: 'max-content' }}
         columns={[
-          { title: '#', width: 40, render: (_, __, i) => i + 1 },
+          { m: 'title', mRender: (_, f, i) => `${i + 1}. ${f.label || f.field_name || 'Trường mới'}`, title: '#', width: 40, render: (_, __, i) => i + 1 },
           { title: 'Trường', render: (_, f, i) => <Input size="small" value={f.field_name} onChange={(e) => up(i, { field_name: e.target.value })} style={{ width: 130 }} /> },
           { title: 'Nhãn', render: (_, f, i) => <Input size="small" value={f.label} onChange={(e) => up(i, { label: e.target.value })} style={{ width: 150 }} /> },
           { title: 'Kiểu DL', render: (_, f, i) => <Select size="small" value={f.data_type} onChange={(v) => up(i, { data_type: v })} options={DTYPE.map((x) => ({ value: x, label: x }))} style={{ width: 100 }} /> },
           { title: 'Điều khiển', render: (_, f, i) => <Select size="small" value={f.ctrl_type} onChange={(v) => up(i, { ctrl_type: v })} options={CTRL.map((x) => ({ value: x, label: x }))} style={{ width: 110 }} /> },
           { title: 'Lưới', render: (_, f, i) => <Switch size="small" checked={f.list_show} onChange={(v) => up(i, { list_show: v })} /> },
-          { title: 'Lọc', render: (_, f, i) => <Space size={2}><Switch size="small" checked={f.filter_show} onChange={(v) => up(i, { filter_show: v })} /><Select size="small" value={f.filter_op} onChange={(v) => up(i, { filter_op: v })} options={OPS.map((x) => ({ value: x, label: x }))} style={{ width: 80 }} /></Space> },
+          { m: 'wide', title: 'Lọc', render: (_, f, i) => <Space size={2}><Switch size="small" checked={f.filter_show} onChange={(v) => up(i, { filter_show: v })} /><Select size="small" value={f.filter_op} onChange={(v) => up(i, { filter_op: v })} options={OPS.map((x) => ({ value: x, label: x }))} style={{ width: 80 }} /></Space> },
           { title: 'Form', render: (_, f, i) => <Switch size="small" checked={f.form_show} onChange={(v) => up(i, { form_show: v })} /> },
           { title: 'Bắt buộc', render: (_, f, i) => <Switch size="small" checked={f.form_required} onChange={(v) => up(i, { form_required: v })} /> },
           { title: 'Chỉ đọc', render: (_, f, i) => <Switch size="small" checked={f.form_readonly} onChange={(v) => up(i, { form_readonly: v })} /> },
@@ -96,12 +97,12 @@ function Editor({ code, onClose }: { code: string | null; onClose: () => void })
           { title: 'Nhóm', render: (_, f, i) => <Input size="small" value={f.group_name ?? ''} onChange={(e) => up(i, { group_name: e.target.value || null })} style={{ width: 110 }} /> },
           { title: 'Rộng/24', render: (_, f, i) => <InputNumber size="small" min={6} max={24} value={f.col_span} onChange={(v) => up(i, { col_span: v })} style={{ width: 72 }} /> },
           { title: 'Mặc định', render: (_, f, i) => <Input size="small" value={f.default_value ?? ''} onChange={(e) => up(i, { default_value: e.target.value || null })} style={{ width: 100 }} placeholder="@TODAY" /> },
-          { title: 'Lookup (SEARCH/giá trị/hiển thị)', render: (_, f, i) => f.ctrl_type.includes('LOOKUP') && <Space size={2}>
+          { m: 'wide', title: 'Lookup (SEARCH/giá trị/hiển thị)', render: (_, f, i) => f.ctrl_type.includes('LOOKUP') && <Space size={2}>
             <Input size="small" value={f.lookup_search ?? ''} onChange={(e) => up(i, { lookup_search: e.target.value || null })} style={{ width: 70 }} />
             <Input size="small" value={f.lookup_value ?? ''} onChange={(e) => up(i, { lookup_value: e.target.value || null })} style={{ width: 70 }} />
             <Input size="small" value={f.lookup_text ?? ''} onChange={(e) => up(i, { lookup_text: e.target.value || null })} style={{ width: 90 }} /></Space> },
-          { title: 'Lựa chọn (JSON)', render: (_, f, i) => f.ctrl_type === 'SELECT' && <Input size="small" className="mono" defaultValue={f.options_json ? JSON.stringify(f.options_json) : ''} onBlur={(e) => { try { up(i, { options_json: e.target.value ? JSON.parse(e.target.value) : null }) } catch { message.error('JSON lựa chọn không hợp lệ') } }} style={{ width: 200 }} placeholder='[{"v":"A","t":"Nhãn"}]' /> },
-          { title: 'Regex', render: (_, f, i) => <Input size="small" className="mono" value={f.validate_regex ?? ''} onChange={(e) => up(i, { validate_regex: e.target.value || null })} style={{ width: 110 }} /> },
+          { m: 'wide', title: 'Lựa chọn (JSON)', render: (_, f, i) => f.ctrl_type === 'SELECT' && <Input size="small" className="mono" defaultValue={f.options_json ? JSON.stringify(f.options_json) : ''} onBlur={(e) => { try { up(i, { options_json: e.target.value ? JSON.parse(e.target.value) : null }) } catch { message.error('JSON lựa chọn không hợp lệ') } }} style={{ width: 200 }} placeholder='[{"v":"A","t":"Nhãn"}]' /> },
+          { m: 'wide', title: 'Regex', render: (_, f, i) => <Input size="small" className="mono" value={f.validate_regex ?? ''} onChange={(e) => up(i, { validate_regex: e.target.value || null })} style={{ width: 110 }} /> },
           { title: 'Gợi ý', render: (_, f, i) => <Select size="small" value={f.suggest === true ? 'Y' : f.suggest === false ? 'N' : 'AUTO'} style={{ width: 96 }}
             onChange={(v) => up(i, { suggest: v === 'Y' ? true : v === 'N' ? false : null })}
             options={[{ value: 'AUTO', label: 'Tự động' }, { value: 'Y', label: 'Có' }, { value: 'N', label: 'Không' }]} /> },
@@ -127,13 +128,13 @@ export function SearchAdminPage() {
         can('1004', 'A') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen({ code: null })}>SEARCH mới</Button>
       } />
       <div className="card">
-        <Table rowKey="code" size="middle" dataSource={q.data ?? []} loading={q.isFetching} pagination={false} onRow={(r) => ({ onClick: () => setOpen({ code: r.code }), style: { cursor: 'pointer' } })} columns={[
-          { title: 'SEARCH', dataIndex: 'code', render: (v) => <b className="mono">{v}</b> },
-          { title: 'Tính năng', dataIndex: 'feature_code', render: (v) => <Tag>{v}</Tag> },
-          { title: 'Tiêu đề', dataIndex: 'title' },
+        <DataTable rowKey="code" size="middle" dataSource={q.data ?? []} loading={q.isFetching} pagination={false} onRow={(r) => ({ onClick: () => setOpen({ code: r.code }), style: { cursor: 'pointer' } })} columns={[
+          { m: 'sub', title: 'SEARCH', dataIndex: 'code', render: (v) => <b className="mono">{v}</b> },
+          { m: 'tag', title: 'Tính năng', dataIndex: 'feature_code', render: (v) => <Tag>{v}</Tag> },
+          { m: 'title', title: 'Tiêu đề', dataIndex: 'title' },
           { title: 'Bảng gốc', dataIndex: 'base_table', render: (v) => v ?? <span className="muted">chỉ đọc</span> },
-          { title: 'Số trường', dataIndex: 'field_count', align: 'right' },
-          { title: 'Cập nhật', dataIndex: 'updated_at', render: fdatetime },
+          { m: undefined, title: 'Số trường', dataIndex: 'field_count', align: 'right' },
+          { m: undefined, title: 'Cập nhật', dataIndex: 'updated_at', render: fdatetime },
           { title: '', render: (_, r) => can('1004', 'D') && <Popconfirm title={`Xóa SEARCH ${r.code}?`} onConfirm={(e) => { e?.stopPropagation(); del.mutate(r.code) }}><Button size="small" danger type="text" onClick={(e) => e.stopPropagation()}>Xóa</Button></Popconfirm> },
         ]} />
       </div>

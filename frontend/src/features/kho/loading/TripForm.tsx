@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Divider, Drawer, Form, Input, InputNumber, Popconfirm, Segmented, Select, Space, Spin, Table, Tag } from 'antd'
+import { Alert, App, Button, DatePicker, Divider, Drawer, Form, Input, InputNumber, Popconfirm, Segmented, Select, Space, Spin, Tag } from 'antd'
+import { DataTable } from '../../../components/DataTable'
 import { Popup } from 'antd-mobile'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -151,12 +152,12 @@ export function TripForm({ id, prefill, onClose, onSaved }: { id: number | null;
               <span>Đơn giá: <b>{money(preview.unit_price)}</b> đ/{UNIT[values?.unit]?.toLowerCase()} {!preview.rate_id && !override && <Tag color="red">Chưa có bảng giá (1402)</Tag>}</span>
               <span>Thành tiền: <b className="sg" style={{ fontSize: 18 }} data-testid="trip-amount">{money(preview.amount)} đ</b></span>
             </div>
-            <Table size="small" pagination={false} style={{ marginTop: 8 }} rowKey={(_, i) => String(i)}
+            <DataTable size="small" pagination={false} style={{ marginTop: 8 }} rowKey={(_, i) => String(i)}
               dataSource={(values?.workers ?? []).map((w: any, i: number) => ({ name: allEmp.find((e) => e.id === w?.employee_id)?.full_name, ratio: w?.ratio, amount: preview.parts?.[i] }))}
               columns={[{ title: 'Người', dataIndex: 'name' }, { title: 'Hệ số', dataIndex: 'ratio', width: 70 }, { title: 'Được chia', dataIndex: 'amount', align: 'right', render: money }]} />
           </>
         ) : t ? (
-          <Table size="small" pagination={false} rowKey="id" dataSource={t.workers} columns={[
+          <DataTable size="small" pagination={false} rowKey="id" dataSource={t.workers} columns={[
             { title: 'Người', dataIndex: 'full_name' }, { title: 'Hệ số', dataIndex: 'ratio', width: 70 },
             { title: 'Được chia', dataIndex: 'amount', align: 'right', render: money },
             { title: 'Trả', render: (_, w: any) => (w.paid_status === 'PAID' ? <Tag color="green">{w.pay_no ?? (w.via_payroll ? 'Qua lương' : 'Đã trả')}</Tag> : <Tag>Chưa trả</Tag>) },
