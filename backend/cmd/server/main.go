@@ -16,20 +16,22 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"hrm-ops/internal/attendance"
 	"hrm-ops/internal/auth"
 	"hrm-ops/internal/config"
 	"hrm-ops/internal/files"
-	"hrm-ops/internal/hr"
-	"hrm-ops/internal/loading"
+	"hrm-ops/internal/hrm/attendance"
+	"hrm-ops/internal/hrm/payroll"
+	"hrm-ops/internal/hrm/people"
+	"hrm-ops/internal/hrm/schedule"
+	"hrm-ops/internal/hrm/task"
+	"hrm-ops/internal/kho/loading"
+	"hrm-ops/internal/kho/vehicle"
+	"hrm-ops/internal/kho/wms"
 	"hrm-ops/internal/meta"
-	"hrm-ops/internal/payroll"
+	"hrm-ops/internal/module"
 	"hrm-ops/internal/platform"
-	"hrm-ops/internal/schedule"
 	"hrm-ops/internal/suggest"
 	"hrm-ops/internal/system"
-	"hrm-ops/internal/task"
-	"hrm-ops/internal/vehicle"
 	"hrm-ops/migrations"
 	"hrm-ops/web"
 )
@@ -87,7 +89,7 @@ func main() {
 	}
 	defer ro.Close()
 
-	hr.Register()
+	system.RegisterHooks()
 	engine := meta.NewEngine(db, ro)
 	authSvc := &auth.Service{DB: db, Secret: []byte(cfg.JWTSecret), CookieSecure: cfg.CookieSecure}
 	fileSvc := &files.Service{DB: db, Dir: cfg.FileDir}
@@ -101,6 +103,21 @@ func main() {
 	}
 	vehSvc.Start(ctx)
 	slog.Info("extractor", "name", ext.Name())
+
+	// Phân hệ bật / tắt được ở màn 1008. Lõi (auth, meta, files, system, suggest) luôn chạy.
+	sched := &schedule.Service{DB: db}
+	mods := []module.Module{
+		// Khối HRM
+		(&attendance.Service{DB: db}).Module(),
+		(&people.Service{DB: db}).Module(),
+		sched.Module(), sched.ShiftModule(),
+		(&task.Service{DB: db}).Module(),
+		(&payroll.Service{DB: db, PieceWork: loading.PayrollSource{}}).Module(),
+		// Khối Kho
+		(&loading.Service{DB: db}).Module(),
+		vehSvc.Module(),
+		(&wms.Service{DB: db, WMSURL: cfg.WMSURL}).Module(),
+	}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.RealIP, middleware.Recoverer, middleware.Compress(5))
@@ -132,13 +149,8 @@ func main() {
 			authSvc.ProtectedRoutes(pr)
 			engine.Routes(pr)
 			fileSvc.Routes(pr)
-			(&system.Service{DB: db, WMSURL: cfg.WMSURL}).Routes(pr)
-			(&schedule.Service{DB: db}).Routes(pr)
-			(&task.Service{DB: db}).Routes(pr)
-			(&attendance.Service{DB: db}).Routes(pr)
-			(&loading.Service{DB: db}).Routes(pr)
-			vehSvc.Routes(pr)
-			(&payroll.Service{DB: db}).Routes(pr)
+			(&system.Service{DB: db, Modules: mods}).Routes(pr)
+			module.Mount(pr, mods)
 			(&suggest.Service{DB: db, Meta: engine}).Routes(pr)
 		})
 		api.NotFound(func(w http.ResponseWriter, req *http.Request) {

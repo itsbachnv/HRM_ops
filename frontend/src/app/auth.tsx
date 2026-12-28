@@ -12,11 +12,14 @@ export type Me = {
   dept_id: number | null
   roles: string[]
   perms: Record<string, Perm>
+  modules: string[]
 }
 export type Feature = {
   code: string
   module_code: string
   module_name: string
+  group_code: string
+  group_name: string
   name: string
   route: string
   screen_type: string
@@ -31,6 +34,8 @@ type Ctx = {
   logout: () => Promise<void>
   can: (code: string, op?: string) => boolean
   scope: (code: string) => string
+  /** Phân hệ (2 số đầu của mã) đang bật — xem 1008. */
+  moduleOn: (module: string) => boolean
   refreshMe: () => void
 }
 
@@ -56,8 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onUnauthorized(() => { setHasToken(false); qc.clear() }), [qc])
 
-  const meQ = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/me'), enabled: hasToken, staleTime: 60_000 })
-  const featQ = useQuery({ queryKey: ['features'], queryFn: () => api.get<Feature[]>('/features'), enabled: hasToken && !!meQ.data, staleTime: 60_000 })
+  // Làm mới mỗi phút để tab đang mở nhận thay đổi quyền / phân hệ (1002, 1008)
+  const meQ = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/me'), enabled: hasToken, staleTime: 60_000, refetchInterval: 60_000 })
+  const featQ = useQuery({ queryKey: ['features'], queryFn: () => api.get<Feature[]>('/features'), enabled: hasToken && !!meQ.data, staleTime: 60_000, refetchInterval: 60_000 })
 
   const login = useCallback(async (username: string, password: string) => {
     const r = await api.post<{ access_token: string }>('/auth/login', { username, password })
@@ -81,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     can: (code, op = 'V') => !!me?.perms[code]?.ops.includes(op),
+    moduleOn: (m) => !!me?.modules?.includes(m),
     scope: (code) => me?.perms[code]?.scope ?? 'SELF',
     refreshMe: () => { qc.invalidateQueries({ queryKey: ['me'] }); qc.invalidateQueries({ queryKey: ['features'] }) },
   }), [me, featQ.data, featQ.isLoading, tried, hasToken, meQ.isLoading, meQ.data, login, logout, qc])

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -238,10 +239,15 @@ func (s *Service) me(w http.ResponseWriter, r *http.Request) error {
 	for code, pm := range p.Perms {
 		perms[code] = map[string]any{"ops": pm.Ops(), "scope": pm.Scope}
 	}
+	mods := []string{}
+	for code := range p.Modules {
+		mods = append(mods, code)
+	}
+	sort.Strings(mods)
 	platform.OK(w, map[string]any{
 		"user_id": p.UserID, "username": p.Username, "must_change_pw": p.MustChangePW,
 		"employee_id": p.EmployeeID, "employee_name": p.EmpName, "dept_id": p.DeptID,
-		"roles": p.Roles, "perms": perms,
+		"roles": p.Roles, "perms": perms, "modules": mods,
 	})
 	return nil
 }

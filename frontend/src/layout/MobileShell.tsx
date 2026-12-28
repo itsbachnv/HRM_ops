@@ -58,8 +58,9 @@ export function MobileShell({ children }: { children: ReactNode }) {
           <div className="av">{initials(name)}</div>
           <div style={{ flex: 1 }}><b>{name}</b><div className="small muted">{me?.roles.join(', ')}</div></div>
         </div>
-        {groups.map((g) => (
+        {groups.map((g, i) => (
           <div key={g.code} style={{ marginBottom: 10 }}>
+            {g.group !== groups[i - 1]?.group && <div style={{ fontWeight: 700, margin: '14px 6px 2px' }}>{g.groupName}</div>}
             <div className="small muted" style={{ fontWeight: 700, margin: '6px 6px' }}>{g.code} · {g.name.toUpperCase()}</div>
             <div className="m-card">
               {g.items.map((f) => (

@@ -1,7 +1,7 @@
 # HRM-Ops — Tài liệu thiết kế hệ thống
 
 > Hệ thống quản lý nhân sự & vận hành gọn (ERP/CRM mini): lịch làm việc, giao việc, hồ sơ nhân sự, chấm công, bốc xếp theo chuyến, kiểm kê xe hàng (bóc tách phiếu cân), lương nháp.
-> Phiên bản: 0.3 (đã triển khai; cập nhật theo code thực tế — xem [mục 15](#15-thay-đổi-so-với-bản-thiết-kế-01-khi-triển-khai) và [mục 17](#17-tính-năng-bổ-sung-tham-khảo-các-hệ-thống-hiện-có)) · Ngày: 22/12/2026
+> Phiên bản: 0.4 (tách khối, bật / tắt phân hệ) · Ngày: 28/12/2026
 > Nguyên tắc: **làm nhanh, ít hạ tầng, mọi màn CRUD đơn giản dựng từ khai báo DB (SEARCH/SEARCHFLD), chỉ code tay những màn có nghiệp vụ riêng.**
 
 ---
@@ -25,6 +25,7 @@
 15. [Thay đổi so với bản thiết kế 0.1 khi triển khai](#15-thay-đổi-so-với-bản-thiết-kế-01-khi-triển-khai)
 16. [Kiểm thử](#16-kiểm-thử)
 17. [Tính năng bổ sung (tham khảo các hệ thống hiện có)](#17-tính-năng-bổ-sung-tham-khảo-các-hệ-thống-hiện-có)
+18. [Tách khối HRM / Kho và bật / tắt phân hệ](#18-tách-khối-hrm--kho-và-bật--tắt-phân-hệ)
 
 ---
 
@@ -159,6 +160,7 @@ flowchart LR
 | 1005 | Tham số hệ thống | Meta CRUD | |
 | 1006 | Nhật ký thao tác | Meta CRUD (chỉ xem) | |
 | 1007 | Mẫu nội dung gợi ý | Meta CRUD | Mẫu câu cho mọi ô chữ/mô tả *(thêm v0.3, mục 17.1)* |
+| 1008 | Bật / tắt phân hệ | Màn riêng | Theo khối HRM / Kho hoặc từng phân hệ *(mục 18)* |
 | **11** | **Chấm công** | | |
 | 1101 | Điểm danh hằng ngày | Màn riêng | Tổ trưởng điểm hàng loạt / nhân viên tự khai |
 | 1102 | Khai báo chấm công bù | Màn riêng | Tạo đơn bù |
@@ -941,6 +943,8 @@ CREATE TABLE py_payroll_line (
 | `00015_suggest_gps_leave_ack.sql` | `sys_searchfld.suggest`; `att_site`; cột GPS ở `att_record`; `py_payslip_ack`; `wk_task_check`; tham số `ATT_GEO_MODE`, `LEAVE_DAYS_PER_YEAR`, `LEAVE_SENIORITY_YEARS`, `HR_ALERT_DAYS`; tính năng 1107 |
 | `00016_text_templates.sql` | `sys_suggest_key`, `sys_text_template` (+ mẫu mặc định), view `v_suggest_key`; tính năng 1007 + SEARCH `1007`, `SGKEY` |
 | `00017_suggest_payslip_reply.sql` | Khóa gợi ý `payslip.reply` + mẫu trả lời phản hồi phiếu lương |
+| `00018_vt_partner_lo_settlement.sql` | `vt_partner`, `vt_settlement`, cột trừ lồ ở `vt_ticket`; tính năng 1505–1507, vai trò DRIVER |
+| `00019_module_toggle.sql` | `sys_module_group`; `sys_module.group_code, is_enabled, requires`; `sys_feature.shared_with`; view `v_module_on`, `v_feature_on`; tính năng 1008 |
 
 Mỗi file có phần `-- +goose Down` để quay lui khi cần.
 
@@ -969,7 +973,8 @@ Tất cả dưới `/api`, JSON, header `Authorization: Bearer <token>`. Lỗi t
 | POST | `/auth/login` | Đăng nhập |
 | POST | `/auth/refresh` | Làm mới token (cookie) |
 | POST | `/auth/logout` | |
-| GET | `/me` | Người dùng, nhân viên gắn kèm, danh sách mã tính năng + quyền |
+| GET | `/me` | Người dùng, nhân viên gắn kèm, danh sách mã tính năng + quyền, `modules` = phân hệ đang bật |
+| GET/PUT | `/admin/modules` | Trạng thái / bật tắt phân hệ `{"14": false}` (1008) |
 | GET | `/features?q=` | Tìm tính năng theo mã / tên (cho Ctrl+K) |
 | POST | `/files` | Tải file (multipart) |
 | GET | `/files/{id}` | Lấy file (kiểm tra quyền) |
@@ -1047,10 +1052,11 @@ HRM_OPS/
 │   │   ├── auth/                     # login, JWT, refresh cookie, đổi mật khẩu, bootstrap admin
 │   │   ├── rbac/                     # nạp quyền (cache 30s), phạm vi SELF/DEPT/ALL
 │   │   ├── meta/                     # ENGINE SEARCH/SEARCHFLD: SQL builder, validator, hook, Excel import/export, 1004
-│   │   ├── hr/                       # hook 1201/1203/1402/1001
+│   │   ├── module/                   # khung ghép phân hệ: API + badge + tổng quan, chặn khi tắt (mục 18)
 │   │   ├── files/                    # upload/tải file, kiểm quyền xem
-│   │   ├── system/                   # menu theo quyền, badge, dashboard, 1002, options dùng chung, WMS link
-│   │   ├── schedule/  task/  attendance/  loading/  vehicle/  payroll/
+│   │   ├── system/                   # menu theo quyền, khung badge & dashboard, 1002, 1008, hook 1001, options dùng chung
+│   │   ├── hrm/                      # KHỐI HRM: attendance/ people/ (12) schedule/ task/ payroll/
+│   │   ├── kho/                      # KHỐI KHO: loading/ vehicle/ wms/
 │   ├── migrations/                   # 00001…00014 *.sql (goose, embed)
 │   ├── web/                          # dist của frontend (make build copy vào để embed)
 │   └── go.mod
@@ -1058,7 +1064,8 @@ HRM_OPS/
 │   ├── src/
 │   │   ├── app/                      # App, routes (mã → màn), auth context, theme, useMobile
 │   │   ├── components/               # CrudView/ (Meta CRUD), FeatureSearch (Ctrl+K), PageHeader, common
-│   │   ├── features/                 # system/ attendance/ schedule/ tasks/ loading/ vehicle/ payroll/ wms/ home/
+│   │   ├── features/                 # system/ home/ · hrm/{attendance,schedule,tasks,payroll} · kho/{loading,vehicle,wms}
+│   │   │                             #   mỗi khối có routes.tsx khai báo màn của mình
 │   │   │                             #   mỗi màn tự đổi bố cục theo useMobile() (một component, hai bố cục)
 │   │   ├── layout/                   # DesktopShell (sidebar dropdown) · MobileShell (app bar + tab bar + “Thêm”)
 │   │   └── api/client.ts             # fetch + tự refresh token
@@ -1181,9 +1188,10 @@ Các điểm dưới đây đã được đồng ý (“mọi đề xuất và m
 | Unit test FE + typecheck | `make test-fe` | Vitest + `tsc` |
 | E2E (Playwright) | `make e2e` (cần `make be` + `make fe` đang chạy) | **Xóa sạch DB dev rồi dựng toàn bộ dữ liệu bằng giao diện** như người dùng thật (phòng ban, chức vụ, 7 nhân viên, 5 tài khoản theo vai trò, bảng giá, phụ cấp), sau đó: xếp ca bằng “cọ”, giao việc, vào ca, điểm danh tổ, xin & duyệt chấm công bù, ghi chuyến (tự tra giá, chia tiền), chi tiền mặt, tải & soát phiếu cân → tạo chuyến, kiểm tra phân quyền, giao diện điện thoại (Pixel 7), khóa công → tính & khóa lương → nhân viên xem phiếu lương. Từ v0.3 thêm: chọn gợi ý/mẫu, lưu mẫu từ ô nhập, màn 1007, điểm GPS 1107 + vào ca có vị trí giả lập, quỹ phép, checklist, cảnh báo nhân sự ở Tổng quan, phản hồi → trả lời → xác nhận phiếu lương. 25 kịch bản; ảnh chụp màn hình lưu ở `frontend/e2e-shots/` |
 
-| Kiểm tra bố cục (Playwright) | `npx playwright test --project=layout` | Mở 35 màn ở 1440 / 1024 / 800 px và điện thoại 390 px, mở cả form/drawer; báo lỗi tràn ngang, phần tử lấn khung, ô nhập hẹp < 64 px, nhãn bẻ dòng, nút bẻ dòng. Ảnh ở `frontend/e2e-shots/layout/`, danh sách lỗi `issues.json`. 4 kịch bản |
+| Bật / tắt phân hệ (Playwright) | `make e2e`, hoặc `npx playwright test --project=modules --no-deps` | Tắt Kho → HRM vẫn chạy, API kho trả 403, bật lại dữ liệu còn nguyên; tắt HRM → Kho vẫn chạy; tắt 11 kéo 16. 3 kịch bản |
+| Kiểm tra bố cục (Playwright) | `npx playwright test --project=layout` | Mở 36 màn ở 1440 / 1024 / 800 px và điện thoại 390 px, mở cả form/drawer; báo lỗi tràn ngang, phần tử lấn khung, ô nhập hẹp < 64 px, nhãn bẻ dòng, nút bẻ dòng. Ảnh ở `frontend/e2e-shots/layout/`, danh sách lỗi `issues.json`. 4 kịch bản |
 
-Tổng hiện tại: **29/29 kịch bản Playwright đạt** trên DB sạch; unit test Go (7 gói) và Vitest đạt.
+Tổng hiện tại: **32 kịch bản Playwright**; unit test Go (9 gói) và Vitest đạt.
 
 Tài khoản sau khi chạy e2e: admin lấy từ `.env` (dev: `admin / Admin@2026`); `quanly`, `ketoan`, `dieuphoi`, `nv.an`, `bx.boc` mật khẩu `Hrm@2026`.
 
@@ -1251,6 +1259,34 @@ Mỗi việc có danh sách việc con (`wk_task_check`): người giao, ngườ
 - 1302 với phạm vi ALL trả lỗi (tham số thừa) → đã sửa. Ô tìm nhanh Meta CRUD của ROLE/MODULE lỗi tham số → đã sửa.
 - Chặn thêm `SELECT INTO`, `pg_terminate_backend`, `set_config` trong SQL khai báo SEARCH.
 - Ô số đọc được cả kiểu VN và kiểu máy (`1.234.567`, `21,5`, `1.234,5`, `21.0368`); tọa độ lat/lng không nhóm nghìn.
+
+## 18. Tách khối HRM / Kho và bật / tắt phân hệ
+
+Vẫn là một ứng dụng, một DB; hai khối tách ở code và bật / tắt độc lập khi đang chạy.
+
+| Khối | Phân hệ |
+|---|---|
+| HRM | 11 Chấm công, 12 Nhân sự, 13 Lịch & công việc, 16 Lương |
+| Kho | 14 Bốc xếp, 15 Kiểm kê xe hàng, 17 Kho (WMS) |
+| Hệ thống | 10 — luôn bật (ràng buộc ở DB) để còn chỗ bật lại |
+
+**Trạng thái.** Công tắc là `sys_module.is_enabled`. “Bật / Tắt cả khối” ở 1008 chỉ là đổi công tắc của mọi phân hệ trong khối. Phân hệ *chạy thật* (`v_module_on`) khi nó bật và mọi phân hệ trong `requires` cũng bật. Hiện chỉ có 16 cần 11 (khóa lương cần khóa kỳ công).
+
+**Danh mục dùng chung.** `sys_feature.shared_with` liệt kê phân hệ giữ cho màn đó còn mở dù phân hệ chứa nó tắt: 1201 / 1203 / 1204 (cho 11, 13, 14, 16), 1205 (cho 16), 1105 (cho 13). Menu gom chúng vào nhóm “Danh mục dùng chung”.
+
+**Chặn ở đâu.**
+
+- `rbac.Load` chỉ nạp quyền của tính năng có trong `v_feature_on` → Meta CRUD, file, gợi ý, menu tự ẩn theo. Quyền đã cấp trong 1002 không bị xóa (hiện nhãn “phân hệ đang tắt”).
+- `module.Mount` chặn mọi API của phân hệ tắt: 403 `MODULE_DISABLED`.
+- Worker bóc tách không lấy ảnh mới khi 15 tắt; ảnh nằm chờ đến khi bật lại.
+- Có hiệu lực ngay ở backend; tab đang mở cập nhật menu trong khoảng 1 phút. Mỗi lần đổi được ghi ở 1006.
+
+**Chỗ hai khối chạm nhau.** Chỉ còn một điểm trong code: bảng lương lấy tiền bốc xếp qua interface `payroll.PieceWork`, do `loading.PayrollSource` cung cấp và ghép ở `main.go`.
+
+- Tắt 14: chuyến đã xác nhận trước đó mà chưa trả **vẫn được tính vào lương**, vì là tiền còn nợ người lao động.
+- Tắt 16: chuyến mới chỉ chọn được tiền mặt; dòng “vào lương” chưa trả chi tiền mặt được ở 1404 (đã chi thì không vào lương nữa).
+
+**Thêm phân hệ mới.** Tạo gói trong `internal/<khối>/`, viết `Module()` trả về mã, API, badge, tổng quan; thêm vào danh sách `mods` ở `main.go`; thêm dòng `sys_module` (kèm `group_code`) và `sys_feature` bằng migration; khai báo màn ở `features/<khối>/routes.tsx`.
 
 ---
 

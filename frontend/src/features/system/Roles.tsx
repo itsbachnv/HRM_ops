@@ -6,7 +6,7 @@ import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { PageHeader } from '../../components/PageHeader'
 
-type PermRow = { feature_code: string; module_code: string; module_name: string; name: string; screen_type: string; V: boolean; A: boolean; E: boolean; D: boolean; P: boolean; X: boolean; scope: string }
+type PermRow = { feature_code: string; module_code: string; module_name: string; name: string; screen_type: string; off: boolean; V: boolean; A: boolean; E: boolean; D: boolean; P: boolean; X: boolean; scope: string }
 const OPS: [keyof PermRow, string][] = [['V', 'Xem'], ['A', 'Thêm'], ['E', 'Sửa'], ['D', 'Xóa'], ['P', 'Duyệt'], ['X', 'Xuất']]
 
 /** 1002 Phân quyền: ma trận vai trò × tính năng × thao tác + phạm vi. */
@@ -70,7 +70,7 @@ export function RolesPage() {
           <Table rowKey="feature_code" size="small" loading={perms.isFetching} dataSource={data} pagination={false} scroll={{ x: 'max-content' }}
             columns={[
               { title: 'Mã', dataIndex: 'feature_code', width: 70, render: (v) => <b className="mono">{v}</b> },
-              { title: 'Tính năng', render: (_, r) => <span>{r.name} <span className="small muted">· {r.module_name}</span></span> },
+              { title: 'Tính năng', render: (_, r) => <span>{r.name} <span className="small muted">· {r.module_name}</span>{r.off && <Tag style={{ marginLeft: 6 }}>phân hệ đang tắt</Tag>}</span> },
               ...OPS.map(([k, t]) => ({
                 title: t, width: 64, align: 'center' as const,
                 render: (_: any, r: PermRow) => <Checkbox disabled={!editable} checked={!!r[k]} onChange={(e) => upd(r.feature_code, { [k]: e.target.checked } as any)} data-testid={`perm-${r.feature_code}-${k}`} />,

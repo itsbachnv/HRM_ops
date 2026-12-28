@@ -1,7 +1,7 @@
 # HRM-Ops
 
 Nhân sự & vận hành gọn: lịch làm việc, giao việc, hồ sơ nhân sự, chấm công, bốc xếp theo chuyến,
-kiểm kê xe hàng (bóc tách phiếu cân bằng AI), lương nháp. Thiết kế: `HRM-Ops-thiet-ke.md` · mockup: `HRM-Ops-mockup.html`.
+kiểm kê xe hàng (bóc tách phiếu cân bằng AI), lương nháp. Chia hai khối **HRM** và **Kho**, bật / tắt được từng phân hệ. Thiết kế: `HRM-Ops-thiet-ke.md` · mockup: `HRM-Ops-mockup.html`.
 
 - `backend/` — Go 1.26, chi, pgx, goose; build thành 1 file chạy có nhúng giao diện
 - `frontend/` — React 18 + TypeScript + Vite + Ant Design / antd-mobile, PWA
@@ -75,6 +75,22 @@ Quy trình: **lái xe chụp phiếu (1501)** → **quản lý duyệt cuối ng
   (không còn phiếu chờ duyệt, ảnh đang bóc tách, phiếu chưa gán công ty). Phiếu đã chốt không vào kỳ khác; hủy chốt cần lý do.
 - Ngày của phiếu = ngày giờ cân trên phiếu, chưa có thì lấy lúc gửi ảnh.
 
+## Bật / tắt phân hệ (1008)
+
+Màn **1008** (vai trò ADMIN) bật / tắt cả khối hoặc từng phân hệ, có hiệu lực ngay, không cần khởi động lại:
+
+| Khối | Phân hệ | Code |
+|---|---|---|
+| HRM | 11 Chấm công · 12 Nhân sự · 13 Lịch & công việc · 16 Lương | `backend/internal/hrm/`, `frontend/src/features/hrm/` |
+| Kho | 14 Bốc xếp · 15 Kiểm kê xe hàng · 17 Kho (WMS) | `backend/internal/kho/`, `frontend/src/features/kho/` |
+| Hệ thống | 10 (luôn bật) | `backend/internal/system/`, … |
+
+- Tắt = ẩn menu, API trả 403 `MODULE_DISABLED`, dừng bóc tách phiếu cân (ảnh chờ được xử lý khi bật lại). Dữ liệu và phân quyền giữ nguyên.
+- 16 Lương cần 11 Chấm công: tắt 11 thì 16 dừng theo.
+- Tắt 12 mà phân hệ khác còn cần nhân viên thì 1201 / 1203 / 1204 vẫn mở, nằm ở nhóm “Danh mục dùng chung”.
+- Tắt Lương: chuyến bốc xếp mới chỉ trả tiền mặt; dòng “vào lương” còn nợ chi được ở 1404.
+- Tắt Bốc xếp: tiền chuyến đã xác nhận trước đó và chưa trả vẫn vào bảng lương.
+
 ## Kiểm thử
 
 ```bash
@@ -92,12 +108,3 @@ Kiểm tra bố cục mọi màn (tràn khung, ô hẹp, nhãn bẻ dòng): `cd 
 - Chấm công GPS: khai báo điểm ở **1107**, tham số `ATT_GEO_MODE` (OFF / WARN / BLOCK) ở 1005.
 - Quỹ phép năm, cảnh báo hợp đồng / giấy tờ / sinh nhật, xác nhận phiếu lương, checklist việc: xem mục 17 trong `HRM-Ops-thiet-ke.md`.
 
-## Build & triển khai
-
-```bash
-make build     # backend/bin/hrm-ops (đã nhúng giao diện + migration)
-make docker    # image production
-make up        # db + app + caddy (đặt DOMAIN, JWT_SECRET, COOKIE_SECURE=true trong .env)
-```
-
-Sao lưu: `deploy/backup.sh` (pg_dump + file ảnh, giữ 14 bản) — đặt cron hằng đêm.

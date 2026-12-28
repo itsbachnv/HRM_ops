@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"hrm-ops/internal/platform"
@@ -69,6 +70,8 @@ type Principal struct {
 	DeptID       *int64
 	Roles        []string
 	Perms        map[string]Perm
+	Modules      map[string]bool // phân hệ đang bật (v_module_on)
+	off          map[string]bool // tính năng bị ẩn vì phân hệ tắt
 	deptIDs      []int64
 	deptLoaded   bool
 	mu           sync.Mutex
@@ -79,7 +82,17 @@ func (p *Principal) Can(code string, op byte) bool {
 	return ok && pm.Has(op)
 }
 
+// ModuleOn cho biết phân hệ (2 số đầu của mã) đang bật.
+func (p *Principal) ModuleOn(code string) bool { return p.Modules[code] }
+
+func ErrModuleOff(code string) error {
+	return platform.Err(403, "MODULE_DISABLED", "Phân hệ %s đang tắt. Quản trị bật lại ở màn 1008", code)
+}
+
 func (p *Principal) Require(code string, op byte) error {
+	if p.off[code] {
+		return ErrModuleOff(code[:2])
+	}
 	if !p.Can(code, op) {
 		return platform.Forbidden("Bạn không có quyền %s trên tính năng %s", opName[op], code)
 	}
@@ -214,7 +227,7 @@ func Load(ctx context.Context, db *pgxpool.Pool, userID int64) (*Principal, erro
 	}
 	cacheMu.Unlock()
 
-	p := &Principal{UserID: userID, Perms: map[string]Perm{}}
+	p := &Principal{UserID: userID, Perms: map[string]Perm{}, Modules: map[string]bool{}, off: map[string]bool{}}
 	var active bool
 	var empName *string
 	err := db.QueryRow(ctx, `SELECT u.username, u.is_active, u.must_change_pw, u.token_version, u.employee_id, e.full_name, e.dept_id
@@ -241,7 +254,7 @@ func Load(ctx context.Context, db *pgxpool.Pool, userID int64) (*Principal, erro
 	rows.Close()
 	rows, err = db.Query(ctx, `SELECT rf.feature_code, rf.can_view, rf.can_add, rf.can_edit, rf.can_delete, rf.can_approve, rf.can_export, rf.data_scope
 		FROM sys_user_role ur JOIN sys_role_feature rf ON rf.role_id = ur.role_id
-		JOIN sys_feature f ON f.code = rf.feature_code AND f.is_active
+		JOIN v_feature_on f ON f.code = rf.feature_code
 		WHERE ur.user_id = $1`, userID)
 	if err != nil {
 		return nil, err
@@ -266,15 +279,37 @@ func Load(ctx context.Context, db *pgxpool.Pool, userID int64) (*Principal, erro
 		}
 		p.Perms[code] = cur
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := loadSet(ctx, db, p.Modules, `SELECT code FROM v_module_on`); err != nil {
+		return nil, err
+	}
+	if err := loadSet(ctx, db, p.off, `SELECT code FROM sys_feature WHERE is_active EXCEPT SELECT code FROM v_feature_on`); err != nil {
+		return nil, err
+	}
 	cacheMu.Lock()
 	cache[userID] = cacheEntry{p: p, at: time.Now()}
 	cacheMu.Unlock()
 	return clone(p), nil
 }
 
+func loadSet(ctx context.Context, db *pgxpool.Pool, set map[string]bool, sql string) error {
+	rows, err := db.Query(ctx, sql)
+	if err != nil {
+		return err
+	}
+	codes, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	for _, c := range codes {
+		set[c] = true
+	}
+	return err
+}
+
 func clone(p *Principal) *Principal {
 	return &Principal{UserID: p.UserID, Username: p.Username, TokenVersion: p.TokenVersion, MustChangePW: p.MustChangePW,
-		EmployeeID: p.EmployeeID, EmpName: p.EmpName, DeptID: p.DeptID, Roles: p.Roles, Perms: p.Perms}
+		EmployeeID: p.EmployeeID, EmpName: p.EmpName, DeptID: p.DeptID, Roles: p.Roles, Perms: p.Perms,
+		Modules: p.Modules, off: p.off}
 }
 
 // ===== Context =====

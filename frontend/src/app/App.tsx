@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Result, Spin, Button } from 'antd'
 import { BrowserRouter, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from './auth'
@@ -12,11 +13,13 @@ import { CUSTOM_SCREENS } from './routes'
 
 function FeatureRoute() {
   const { code = '' } = useParams()
-  const { features, can } = useAuth()
+  const { features, can, moduleOn } = useAuth()
   const f = features.find((x) => x.code === code)
+  if (!f && /^\d{4}$/.test(code) && !moduleOn(code.slice(0, 2)))
+    return <Result status="info" title="Phân hệ đang tắt" subTitle={`Màn ${code} thuộc phân hệ đang tắt. Liên hệ quản trị nếu cần dùng (màn 1008).`} />
   if (!f || !can(code)) return <Result status="403" title="Không có quyền" subTitle={`Bạn không có quyền xem tính năng ${code}, hoặc mã không tồn tại.`} />
-  const custom = CUSTOM_SCREENS[code]
-  if (custom) return <>{custom()}</>
+  const Custom = CUSTOM_SCREENS[code]
+  if (Custom) return <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><Spin /></div>}><Custom /></Suspense>
   if (f.screen_type === 'META') return <CrudPage key={code} feature={code} title={f.name} />
   return <Result status="404" title="Chưa có màn hình" subTitle={`${code} · ${f.name}`} />
 }

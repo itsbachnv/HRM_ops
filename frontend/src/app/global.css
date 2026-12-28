@@ -22,6 +22,7 @@ h1,h2,h3,.sg{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
 .codebox:hover{border-color:#3d4440}
 .codebox span{flex:1}
 .kbd{font:600 11px ui-monospace,monospace;border:1px solid #3a403c;border-radius:5px;padding:1px 5px;color:#c7cec9}
+.nav-group{padding:14px 8px 4px;color:#7f8883;font-size:12px;font-weight:600}
 .nav-h{display:flex;align-items:center;gap:9px;width:100%;border:0;background:transparent;color:#eef1ef;padding:9px 8px;border-radius:8px;font:600 14px Inter,sans-serif;text-align:left;cursor:pointer}
 .nav-h:hover{background:#1a1e1b}
 .nav-h .c{background:#2a302c;color:#eef1ef}
@@ -163,3 +164,79 @@ td.ant-table-cell{word-break:normal}
 .sg-foot{display:flex;justify-content:space-between;gap:12px;padding:6px 12px 4px;border-top:1px solid var(--line);font-size:12.5px}
 .row-bad td{background:#fff4f4!important}
 .upload-block,.upload-block .ant-upload{display:block;width:100%}
+
+/* ===== Mobile: bảng thành thẻ (components/DataTable) ===== */
+.dt-card{padding:12px 14px;border-bottom:1px solid var(--line)}
+.dt-card:last-child{border-bottom:0}
+.dt-card.tap{cursor:pointer}.dt-card.tap:active{background:var(--panel)}
+.dt-card.row-bad{box-shadow:inset 4px 0 0 var(--bad)}
+.dt-h{display:flex;gap:10px;align-items:flex-start}
+.dt-ck{padding:0 4px 8px 0}.dt-ck .ant-checkbox-inner{width:22px;height:22px}
+.dt-t{flex:1;min-width:0}
+.dt-t .tt{font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.dt-t .st{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.dt-r{flex:none;max-width:55%;text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.dt-r .ant-tag{margin:0}
+.dt-r .num1{font:700 16px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;line-height:1.25}
+.dt .k{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.35}
+.dt-go{color:#a3aaa6;font-size:12px;margin-top:5px;flex:none}
+.dt-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:10px}
+.dt-f{min-width:0}.dt-f.wide{grid-column:1/-1}
+.dt-f .v{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dt-f .v>.ant-input,.dt-f .v>.ant-select,.dt-f .v>.ant-input-number{width:100%!important}
+.dt-f .v .ant-input-sm,.dt-f .v .ant-input-number-sm input,.dt-f .v .ant-select-sm{min-height:36px}
+.dt-f .v .ant-select-sm .ant-select-selector{height:36px!important;align-items:center}
+.dt-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.dt-a .ant-btn{min-height:36px;padding-inline:12px}
+.dt-a .ant-btn-text:first-child{padding-inline:4px;color:var(--muted)}
+.dt-d{margin-top:10px;padding:10px 12px;background:var(--panel);border-radius:12px;overflow-wrap:anywhere}
+.dt-d p{margin:0 0 8px}.dt-d .dt-card{padding:10px 0}
+.dt-foot{padding:12px}
+.dt-sum{padding:12px 14px;background:var(--mint-2);border-top:1px solid var(--line);display:grid;gap:4px;border-radius:0 0 14px 14px}
+.dt-sum>div{display:flex;justify-content:space-between;gap:12px}
+.dt-sum b{font-variant-numeric:tabular-nums}
+
+@media(max-width:760px){
+  .grid-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{padding:12px}.stat .v{font-size:19px;overflow-wrap:anywhere}.stat .l{font-size:12.5px}
+  .chips{flex-wrap:wrap;overflow:visible}
+  .m-app .card.pad>.ant-spin-nested-loading{margin:0 -16px -16px}
+  .m-app .card.pad>.ant-spin-nested-loading:first-child{margin-top:-16px}
+  .m-app .card.pad>.dt-d{margin:0}
+  /* Cụm lọc / nút đầu trang */
+  .m-acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .m-acts>.ant-picker,.m-acts>.ant-select,.m-acts>.ant-segmented{flex:1 1 100%;width:100%!important}
+  .m-acts>.ant-btn{flex:1 1 auto;height:42px}
+  .m-acts>.ant-btn-icon-only{flex:0 0 42px}
+  .m-acts>.ant-picker,.m-acts>.ant-select{height:42px}
+  .m-acts .ant-segmented-group{width:100%}.m-acts .ant-segmented-item{flex:1;min-width:0}
+  .m-acts .ant-segmented-item-label{padding:4px 6px}
+  /* Lịch chọn khoảng ngày: 2 tháng xếp dọc */
+  .ant-picker-dropdown .ant-picker-panels{flex-direction:column}
+  .ant-picker-dropdown .ant-picker-panel-layout{flex-direction:column;max-height:72vh;overflow-y:auto}
+  .ant-picker-dropdown .ant-picker-presets{max-width:none!important}
+  /* Form trong hộp thoại: các ô xếp hàng tự xuống dòng */
+  .ant-modal .ant-form .ant-space-horizontal{flex-wrap:wrap;column-gap:10px!important;row-gap:0!important}
+  .ant-modal .ant-form .ant-space-horizontal>.ant-space-item{flex:1 1 130px;min-width:0;max-width:100%}
+  .ant-modal .ant-form .ant-space-horizontal>.ant-space-item>span{display:block;width:auto!important}
+  .ant-modal .ant-form .ant-space-horizontal .ant-input,.ant-modal .ant-form .ant-space-horizontal .ant-input-number,.ant-modal .ant-form .ant-space-horizontal .ant-picker,.ant-modal .ant-form .ant-space-horizontal .ant-select{width:100%!important}
+  .ant-drawer-content-wrapper{max-width:100vw}
+}
+/* Bảng công tháng (mobile): lịch 7 cột */
+.tsm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:4px 12px 14px;text-align:center}
+.tsm .dow{font-size:11.5px;color:var(--muted);font-weight:600}
+.tsm .d{border:1px solid var(--line);border-radius:8px;min-height:46px;padding:3px 0;font-size:11.5px;color:var(--muted)}
+.tsm .d b{display:block;font-size:16px;line-height:1.3}
+.tsm .X{background:var(--ok-bg)}.tsm .X b{color:var(--ok)}.tsm .V{background:var(--bad-bg)}.tsm .V b{color:var(--bad)}
+.tsm .P{background:var(--info-bg)}.tsm .P b{color:var(--info)}.tsm .H{background:var(--warn-bg)}.tsm .H b{color:var(--warn)}
+.tsm .sun{color:var(--bad)}
+/* Xếp ca (mobile): 7 ngày vừa một hàng */
+.wkm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;text-align:center}
+.wkm .dh{font-size:11.5px;color:var(--muted);line-height:1.25}
+.wkm .cellbox{min-height:42px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden}
+.wkm .ant-tag{min-width:0!important;padding:0 4px;font-size:11.5px;max-width:100%;overflow:hidden}
+/* Phân quyền (mobile) */
+.permg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.permg button{height:38px;border-radius:9px;border:1px solid var(--line);background:#fff;font:600 13px Inter,sans-serif;color:var(--muted);cursor:pointer}
+.permg button.on{background:var(--ok-bg);border-color:#8fd3ad;color:var(--ok)}
+.permg button:disabled{opacity:.7;cursor:default}

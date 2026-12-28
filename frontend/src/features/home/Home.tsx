@@ -8,7 +8,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { ATT_STATUS, fdate, money, num, PRIORITY } from '../../utils/format'
 
 export function HomePage() {
-  const { me, can, features } = useAuth()
+  const { me, can, moduleOn, features } = useAuth()
   const nav = useNavigate()
   const mobile = useMobile()
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<any>('/dashboard') })
@@ -20,12 +20,12 @@ export function HomePage() {
     <div>
       <PageHeader title={`Xin chào, ${me?.employee_name || me?.username}`} desc={`Hôm nay ${fdate(new Date())}. Gõ Ctrl+K rồi nhập mã tính năng để mở nhanh.`} />
       <div className="grid-stats" style={{ marginBottom: 18 }}>
-        {me?.employee_id && (
-          <div className="stat" onClick={() => nav('/f/1101')} style={{ cursor: 'pointer' }}>
+        {me?.employee_id && (moduleOn('11') || moduleOn('13')) && (
+          <div className="stat" onClick={() => nav(moduleOn('11') ? '/f/1101' : '/f/1301')} style={{ cursor: 'pointer' }}>
             <div className="l">Ca hôm nay</div>
-            <div className="v">{shift ? String(shift).split(' ')[0] : 'Nghỉ'}</div>
-            <div className="small muted">{shift ? String(shift).split(' ').slice(1).join(' ') : 'Không có lịch ca'}</div>
-            <div style={{ marginTop: 6 }}>{att?.status ? <Tag color={ATT_STATUS[att.status]?.c}>{ATT_STATUS[att.status]?.t}{att.check_in ? ` · vào ${att.check_in}` : ''}</Tag> : <Tag>Chưa chấm công</Tag>}</div>
+            {moduleOn('13') && <><div className="v">{shift ? String(shift).split(' ')[0] : 'Nghỉ'}</div>
+            <div className="small muted">{shift ? String(shift).split(' ').slice(1).join(' ') : 'Không có lịch ca'}</div></>}
+            {moduleOn('11') && <div style={{ marginTop: 6 }}>{att?.status ? <Tag color={ATT_STATUS[att.status]?.c}>{ATT_STATUS[att.status]?.t}{att.check_in ? ` · vào ${att.check_in}` : ''}</Tag> : <Tag>Chưa chấm công</Tag>}</div>}
           </div>
         )}
         {d.att_today && (
@@ -42,7 +42,7 @@ export function HomePage() {
             <div className="small muted">{num(d.vehicles_today.tons, 2)} tấn · {money(d.vehicles_today.amount)} đ</div>
           </div>
         )}
-        {me?.employee_id && (
+        {me?.employee_id && moduleOn('13') && (
           <div className="stat" onClick={() => nav('/f/1303')} style={{ cursor: 'pointer' }}>
             <div className="l">Việc của tôi</div>
             <div className="v">{d.tasks_today ?? 0}</div>
@@ -51,7 +51,7 @@ export function HomePage() {
         )}
       </div>
       <div className="grid2">
-        <div className="card pad">
+        {moduleOn('13') && <div className="card pad">
           <h3 style={{ marginTop: 0 }}>Việc cần làm</h3>
           {(tq.data ?? []).length === 0 ? <Empty description="Không có việc đang mở" /> : (
             <List dataSource={(tq.data ?? []).slice(0, 8)} renderItem={(t: any) => (
@@ -61,10 +61,10 @@ export function HomePage() {
               </List.Item>
             )} />
           )}
-        </div>
-        <div className="card pad">
-          <h3 style={{ marginTop: 0 }}>Cảnh báo nhân sự</h3>
-          {!d.hr_alerts ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có cảnh báo" /> : d.hr_alerts.map((g: any) => (
+        </div>}
+        {(moduleOn('12') || !mobile) && <div className="card pad">
+          {moduleOn('12') && <h3 style={{ marginTop: 0 }}>Cảnh báo nhân sự</h3>}
+          {!moduleOn('12') ? null : !d.hr_alerts ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có cảnh báo" /> : d.hr_alerts.map((g: any) => (
             <div key={g.kind} style={{ marginBottom: 10 }} data-testid={`alert-${g.kind}`}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <b>{({ CONTRACT: '📄', DOCUMENT: '🪪', BIRTHDAY: '🎂' } as Record<string, string>)[g.kind]} {g.title} <span className="muted">({g.items.length})</span></b>
@@ -82,7 +82,7 @@ export function HomePage() {
           ))}
           {!mobile && (
             <>
-              <h3>Mở nhanh</h3>
+              <h3 style={moduleOn('12') ? undefined : { marginTop: 0 }}>Mở nhanh</h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {features.filter((f) => f.screen_type !== 'PERM').slice(0, 14).map((f) => (
                   <Button key={f.code} size="small" onClick={() => nav(f.route || `/f/${f.code}`)}><span className="mono" style={{ fontWeight: 700 }}>{f.code}</span>&nbsp;{f.name}</Button>
@@ -90,7 +90,7 @@ export function HomePage() {
               </div>
             </>
           )}
-        </div>
+        </div>}
       </div>
       {!can('1101') && !me?.employee_id && <p className="muted" style={{ marginTop: 16 }}>Tài khoản chưa gắn nhân viên — một số màn “của tôi” sẽ trống.</p>}
     </div>

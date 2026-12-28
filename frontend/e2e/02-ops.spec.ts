@@ -180,7 +180,7 @@ test.describe.serial('02 · Nghiệp vụ hằng ngày', () => {
     await page.locator('input[type=file]').first().setInputFiles('e2e/fixtures/phieu-can.jpg')
     await toast(page, /Đã tải 1 ảnh/)
     await expect(page.locator('.ant-table-row').first()).toContainText(/Chờ soát|Lỗi|Xong/, { timeout: 20_000 })
-    await page.locator('.ant-table-row').first().getByRole('button').click()
+    await page.locator('.ant-table-row').first().getByRole('button', { name: 'Mở phiếu' }).click()
     await expect(page).toHaveURL(/1502\?id=/)
     const fill = async (f: string, v: string) => { const el = page.getByTestId(`vt-${f}`); await el.fill(v); if (f === 'weigh_time') await el.press('Enter') }
     await fill('ticket_no', 'PC-261222-001')

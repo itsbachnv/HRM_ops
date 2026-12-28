@@ -1,6 +1,6 @@
 import { Dropdown } from 'antd'
 import { DownOutlined, LogoutOutlined, KeyOutlined } from '@ant-design/icons'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../app/auth'
@@ -49,11 +49,13 @@ export function DesktopShell({ children }: { children: ReactNode }) {
         </button>
         <nav className="nav">
           <Link to="/" className={loc.pathname === '/' ? 'on' : ''}><span className="c">00</span>Tổng quan</Link>
-          {groups.map((g) => {
+          {groups.map((g, i) => {
             const isOpen = open[g.code] ?? false
             const total = g.items.reduce((s, f) => s + (badges[f.code] ?? 0), 0)
             return (
-              <div key={g.code}>
+              <Fragment key={g.code}>
+              {g.group !== groups[i - 1]?.group && <div className="nav-group">{g.groupName}</div>}
+              <div>
                 <button className={'nav-h' + (isOpen ? ' open' : '') + (curModule === g.code ? ' cur' : '')} onClick={() => setOpen({ ...open, [g.code]: !isOpen })}>
                   <span className="c">{g.code}</span>{g.name}
                   {!isOpen && total > 0 && <span className="n">{total}</span>}
@@ -70,6 +72,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
                   </div>
                 )}
               </div>
+              </Fragment>
             )
           })}
         </nav>

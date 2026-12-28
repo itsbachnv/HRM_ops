@@ -4,9 +4,9 @@ import { ADMIN_PW, ADMIN_USER, login } from './helpers'
 
 // Rà bố cục mọi màn ở nhiều độ rộng: tràn ngang, ô nhập bị bóp, nhãn/nút bị bẻ nhiều dòng, chữ bị cắt.
 // Chạy: npx playwright test --project=layout   (cần dữ liệu từ 01-setup)
-const CODES = ['1001', '1002', '1003', '1004', '1005', '1006', '1101', '1102', '1103', '1104', '1105', '1106',
+const CODES = ['1001', '1002', '1003', '1004', '1005', '1006', '1008', '1101', '1102', '1103', '1104', '1105', '1106', '1107',
   '1201', '1202', '1203', '1204', '1206', '1301', '1302', '1303', '1304', '1401', '1402', '1403', '1404', '1405',
-  '1501', '1502', '1503', '1504', '1601', '1602', '1603', '1604', '1702']
+  '1501', '1502', '1503', '1504', '1505', '1506', '1507', '1601', '1602', '1603', '1604', '1702']
 const VIEWPORTS = [
   { name: 'w1440', width: 1440, height: 900 },
   { name: 'w1024', width: 1024, height: 768 },
@@ -88,7 +88,7 @@ for (const vp of VIEWPORTS) {
       }
       if (code === '1004') opener = page.locator('.ant-table-row').filter({ hasText: '1201' }).first()
       if (code === '1502' || code === '1503') opener = page.locator('.ant-table-row, .adm-list-item').first()
-      if (opener && (await opener.isVisible().catch(() => false))) {
+      if (opener && (await opener.isVisible().catch(() => false)) && (await opener.isEnabled())) {
         await opener.click()
         await settle(page)
         await page.waitForTimeout(400) // chờ hiệu ứng mở drawer/modal
