@@ -114,9 +114,13 @@ Kiểm tra bố cục mọi màn (tràn khung, ô hẹp, nhãn bẻ dòng): `cd 
 - Khi giao/cập nhật việc, người nhận được thông báo ứng với tài khoản đã liên kết nhân viên.
 - Số thông báo chưa đọc xuất hiện trên menu và làm mới cùng chu kỳ badge hằng phút.
 
-## CRM v0.6
+## CRM & đề nghị mua hàng v0.6
 
 - **CRM (18)**: 1801 danh bạ khách hàng; 1802 pipeline Kanban kéo thả, dự báo doanh thu có trọng số, điểm ưu tiên giải thích được và lịch chăm sóc.
+- **Mua hàng (19)**: 1901 đề nghị mua và phê duyệt; 1904 danh mục nhà cung cấp; 1903 ghi nhận, so sánh báo giá và chọn một nhà cung cấp; 1902 lập đơn từ báo giá được chọn, phát hành và theo dõi nhận từng phần; 1905 đối chiếu hóa đơn với đơn đặt hàng và hàng đã nhận.
+- Giá báo không được vượt ngân sách ước tính đã duyệt. Phiếu nhận chỉ ghi tiến độ và mã chứng từ WMS tham chiếu; không đồng bộ hay hạch toán tồn kho.
+- Hóa đơn vượt số lượng đặt/đã nhận hoặc khác đơn giá được lưu ở trạng thái ngoại lệ để xử lý; hệ thống không tự tạo bút toán hay thanh toán. Migration 00025 thêm 1905 và dữ liệu hóa đơn; tính năng không thay đổi tồn kho.
+- Hai module bật/tắt được trong **1008**. Migration 00022–00025 thêm quyền riêng cho 1902–1905; không đổi quyền HR/lương.
 
 ## Build & triển khai
 

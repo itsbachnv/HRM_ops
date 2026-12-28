@@ -204,6 +204,12 @@ flowchart LR
 | **18** | **CRM** | | |
 | 1801 | Khách hàng | Màn riêng | Danh bạ khách hàng |
 | 1802 | Cơ hội & chăm sóc | Màn riêng | Pipeline, dự báo và hoạt động follow-up |
+| **19** | **Mua hàng** | | |
+| 1901 | Đề nghị mua hàng | Màn riêng | Đề nghị nội bộ, gửi duyệt, thông báo kết quả |
+| 1902 | Đơn đặt hàng & nhận hàng | Màn riêng | Lập từ đề nghị đã duyệt, phát hành, nhận từng phần và lưu số chứng từ WMS |
+| 1903 | So sánh báo giá | Màn riêng | Lưu nhiều báo giá theo đề nghị, so sánh giá/điều kiện và chọn một báo giá |
+| 1904 | Danh mục nhà cung cấp | Màn riêng | Thông tin liên hệ, mã số thuế, điều khoản mặc định; ngừng/kích hoạt thay vì xóa |
+| 1905 | Đối chiếu hóa đơn nhà cung cấp | Màn riêng | Đối chiếu số lượng với đơn đặt hàng/hàng đã nhận và đơn giá với PO; sai lệch được lưu thành ngoại lệ |
 
 ---
 
@@ -1307,6 +1313,19 @@ Vẫn là một ứng dụng, một DB; hai khối tách ở code và bật / t�
 - Lịch chăm sóc gồm gọi điện, họp, email và việc cần làm; có hạn, ghi chú và trạng thái hoàn tất. Badge nhắc hoạt động đến hạn trong 24 giờ.
 - Điểm ưu tiên cơ hội là heuristic minh bạch, không phải AI: bắt đầu từ xác suất, cộng điểm khi follow-up quá hạn/chưa có lịch hoặc ngày chốt sắp tới/đã qua; giới hạn 100 và hiển thị lý do.
 - Các bảng `crm_customer`, `crm_opportunity`, `crm_activity`; API kiểm tra phạm vi quyền và xác thực dữ liệu trước khi ghi.
+
+### 19.2 Đề nghị mua hàng (phân hệ 19)
+
+- **1901** tạo đề nghị với ngày cần hàng, lý do và một hoặc nhiều dòng hàng (số lượng, đơn vị, đơn giá ước tính).
+- Luồng: Nháp → Gửi duyệt → Đã duyệt / Từ chối. Từ chối bắt buộc ghi lý do; người tạo không thể tự duyệt đề nghị của mình.
+- Kết quả duyệt tạo thông báo cho người đề nghị; badge hiện số đề nghị chờ duyệt trong phạm vi.
+- **1903** lưu được nhiều báo giá cho một đề nghị đã duyệt, bao gồm giá từng dòng, hiệu lực, ngày giao dự kiến, điều khoản thanh toán và thông tin liên hệ nhà cung cấp. Màn so sánh hiển thị tổng báo giá và cho chọn duy nhất một báo giá còn hiệu lực; chọn báo giá tạo thông báo.
+- Giá trên mỗi dòng báo giá không được vượt mức ước tính đã duyệt. Báo giá đã lưu là bất biến; có thể thêm bản báo giá mới trước khi lập đơn.
+- **1904** quản lý danh mục nhà cung cấp dùng chung. Mã số thuế không được trùng; nhà cung cấp đã có lịch sử báo giá được ngừng hoạt động thay vì xóa. Báo giá lưu snapshot thông tin liên hệ để bảo toàn lịch sử; điều khoản mặc định được điền từ danh mục nhưng có thể chỉnh cho từng báo giá.
+- **1902** chỉ lập đơn từ báo giá đã chọn, phát hành đơn và ghi nhận một hoặc nhiều đợt nhận hàng. Số lượng nhận được kiểm tra để không vượt số lượng đặt; trạng thái chuyển từ Đã phát hành → Nhận một phần → Đã nhận đủ.
+- Mỗi đợt nhận có số phiếu, người lập, thời điểm, dòng hàng, ghi chú và số chứng từ WMS tùy chọn; người đề nghị nhận thông báo. Đơn và phiếu nhận được lưu để tra cứu lịch sử.
+- **1905** ghi nhận số hóa đơn nhà cung cấp, ngày hóa đơn/ngày đến hạn, số lượng và đơn giá theo từng dòng PO. Đối chiếu tổng lượng hóa đơn không vượt lượng đã đặt và đã nhận, đồng thời đơn giá phải khớp PO; sai lệch được lưu với trạng thái ngoại lệ và lý do để kiểm tra thủ công. Việc ghi nhận hóa đơn không tạo bút toán kế toán hoặc lệnh thanh toán.
+- Đây là lớp theo dõi mua hàng, **chưa đồng bộ/hạch toán tồn kho hoặc kế toán**. Số chứng từ WMS chỉ là tham chiếu, không tự thay đổi tồn kho. Danh mục nhà cung cấp được quản lý ở 1904; cần tích hợp theo API thực tế của WMS trước khi tự động ghi nhận nhập kho.
 
 ### 19.3 Phân quyền
 

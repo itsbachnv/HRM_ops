@@ -31,6 +31,7 @@ import (
 	"hrm-ops/internal/meta"
 	"hrm-ops/internal/module"
 	"hrm-ops/internal/platform"
+	"hrm-ops/internal/procurement"
 	"hrm-ops/internal/suggest"
 	"hrm-ops/internal/system"
 	"hrm-ops/migrations"
@@ -120,6 +121,7 @@ func main() {
 		(&wms.Service{DB: db, WMSURL: cfg.WMSURL}).Module(),
 		// Khối CRM / ERP
 		(&crm.Service{DB: db}).Module(),
+		(&procurement.Service{DB: db}).Module(),
 	}
 
 	r := chi.NewRouter()

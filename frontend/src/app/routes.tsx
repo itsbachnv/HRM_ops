@@ -16,6 +16,11 @@ export const CUSTOM_SCREENS: Screens = {
   '1009': NotificationsPage,
   '1801': lazy(() => import('../features/crm/CRM').then((m) => ({ default: m.CustomersPage }))),
   '1802': lazy(() => import('../features/crm/CRM').then((m) => ({ default: m.SalesPipelinePage }))),
+  '1901': lazy(() => import('../features/procurement/Requests').then((m) => ({ default: m.PurchaseRequestsPage }))),
+  '1902': lazy(() => import('../features/procurement/Orders').then((m) => ({ default: m.PurchaseOrdersPage }))),
+  '1903': lazy(() => import('../features/procurement/Quotes').then((m) => ({ default: m.SupplierQuotesPage }))),
+  '1904': lazy(() => import('../features/procurement/Suppliers').then((m) => ({ default: m.SuppliersPage }))),
+  '1905': lazy(() => import('../features/procurement/Invoices').then((m) => ({ default: m.SupplierInvoicesPage }))),
   ...HRM_SCREENS,
   ...KHO_SCREENS,
 }
