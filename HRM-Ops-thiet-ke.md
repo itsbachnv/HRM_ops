@@ -1,7 +1,7 @@
 # HRM-Ops — Tài liệu thiết kế hệ thống
 
 > Hệ thống quản lý nhân sự & vận hành gọn (ERP/CRM mini): lịch làm việc, giao việc, hồ sơ nhân sự, chấm công, bốc xếp theo chuyến, kiểm kê xe hàng (bóc tách phiếu cân), lương nháp.
-> Phiên bản: 0.4 (tách khối, bật / tắt phân hệ) · Ngày: 28/12/2026
+> Phiên bản: 0.4 (bổ sung CRM, mua hàng và thông báo) · Ngày: 28/12/2026
 > Nguyên tắc: **làm nhanh, ít hạ tầng, mọi màn CRUD đơn giản dựng từ khai báo DB (SEARCH/SEARCHFLD), chỉ code tay những màn có nghiệp vụ riêng.**
 
 ---
@@ -26,6 +26,7 @@
 16. [Kiểm thử](#16-kiểm-thử)
 17. [Tính năng bổ sung (tham khảo các hệ thống hiện có)](#17-tính-năng-bổ-sung-tham-khảo-các-hệ-thống-hiện-có)
 18. [Tách khối HRM / Kho và bật / tắt phân hệ](#18-tách-khối-hrm--kho-và-bật--tắt-phân-hệ)
+19. [CRM và đề nghị mua hàng](#19-crm-và-đề-nghị-mua-hàng)
 
 ---
 
@@ -200,6 +201,9 @@ flowchart LR
 | **17** | **Kho** (hệ thống kho hiện có) | | |
 | 1701 | Mở hệ thống kho | Liên kết | |
 | 1702 | Đồng bộ phiếu nhập/xuất | Màn riêng | Giai đoạn 2 |
+| **18** | **CRM** | | |
+| 1801 | Khách hàng | Màn riêng | Danh bạ khách hàng |
+| 1802 | Cơ hội & chăm sóc | Màn riêng | Pipeline, dự báo và hoạt động follow-up |
 
 ---
 
@@ -1268,6 +1272,8 @@ Vẫn là một ứng dụng, một DB; hai khối tách ở code và bật / t�
 |---|---|
 | HRM | 11 Chấm công, 12 Nhân sự, 13 Lịch & công việc, 16 Lương |
 | Kho | 14 Bốc xếp, 15 Kiểm kê xe hàng, 17 Kho (WMS) |
+| CRM | 18 Khách hàng, cơ hội và chăm sóc |
+| ERP | 19 Đề nghị mua hàng |
 | Hệ thống | 10 — luôn bật (ràng buộc ở DB) để còn chỗ bật lại |
 
 **Trạng thái.** Công tắc là `sys_module.is_enabled`. “Bật / Tắt cả khối” ở 1008 chỉ là đổi công tắc của mọi phân hệ trong khối. Phân hệ *chạy thật* (`v_module_on`) khi nó bật và mọi phân hệ trong `requires` cũng bật. Hiện chỉ có 16 cần 11 (khóa lương cần khóa kỳ công).
@@ -1287,6 +1293,24 @@ Vẫn là một ứng dụng, một DB; hai khối tách ở code và bật / t�
 - Tắt 16: chuyến mới chỉ chọn được tiền mặt; dòng “vào lương” chưa trả chi tiền mặt được ở 1404 (đã chi thì không vào lương nữa).
 
 **Thêm phân hệ mới.** Tạo gói trong `internal/<khối>/`, viết `Module()` trả về mã, API, badge, tổng quan; thêm vào danh sách `mods` ở `main.go`; thêm dòng `sys_module` (kèm `group_code`) và `sys_feature` bằng migration; khai báo màn ở `features/<khối>/routes.tsx`.
+
+---
+
+## 19. CRM và đề nghị mua hàng
+
+Được ưu tiên từ các mẫu phổ biến của [Odoo CRM](https://www.odoo.com/app/crm) (pipeline, dự báo giá trị, lịch hoạt động/follow-up) và chu trình mua của [ERPNext](https://docs.frappe.io/erpnext/purchase-order) (yêu cầu nội bộ trước khi cam kết đặt hàng). Hai khối bật/tắt độc lập ở 1008.
+
+### 19.1 CRM (phân hệ 18)
+
+- **1801 Khách hàng**: danh bạ doanh nghiệp, thông tin liên hệ, ngành, địa chỉ, ghi chú và người phụ trách.
+- **1802 Cơ hội & chăm sóc**: pipeline Kanban kéo thả Mới → Đủ điều kiện → Đã báo giá → Thành công / Thất bại; theo dõi xác suất, giá trị dự kiến, ngày chốt; ghi lý do khi thất bại. Tổng quan có dự báo có trọng số (giá trị × xác suất).
+- Lịch chăm sóc gồm gọi điện, họp, email và việc cần làm; có hạn, ghi chú và trạng thái hoàn tất. Badge nhắc hoạt động đến hạn trong 24 giờ.
+- Điểm ưu tiên cơ hội là heuristic minh bạch, không phải AI: bắt đầu từ xác suất, cộng điểm khi follow-up quá hạn/chưa có lịch hoặc ngày chốt sắp tới/đã qua; giới hạn 100 và hiển thị lý do.
+- Các bảng `crm_customer`, `crm_opportunity`, `crm_activity`; API kiểm tra phạm vi quyền và xác thực dữ liệu trước khi ghi.
+
+### 19.3 Phân quyền
+
+Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi ALL trên 1801, 1802, 1901; migration 00022–00025 cấp quyền riêng trên 1902–1905 cho các vai trò hiện có. Các module HRM và dữ liệu lương không bị thay đổi quyền. Quy tắc tách người tạo và người duyệt đề nghị vẫn được giữ.
 
 ---
 

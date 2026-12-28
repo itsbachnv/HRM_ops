@@ -114,3 +114,16 @@ Kiểm tra bố cục mọi màn (tràn khung, ô hẹp, nhãn bẻ dòng): `cd 
 - Khi giao/cập nhật việc, người nhận được thông báo ứng với tài khoản đã liên kết nhân viên.
 - Số thông báo chưa đọc xuất hiện trên menu và làm mới cùng chu kỳ badge hằng phút.
 
+## CRM v0.6
+
+- **CRM (18)**: 1801 danh bạ khách hàng; 1802 pipeline Kanban kéo thả, dự báo doanh thu có trọng số, điểm ưu tiên giải thích được và lịch chăm sóc.
+
+## Build & triển khai
+
+```bash
+make build     # backend/bin/hrm-ops (đã nhúng giao diện + migration)
+make docker    # image production
+make up        # db + app + caddy (đặt DOMAIN, JWT_SECRET, COOKIE_SECURE=true trong .env)
+```
+
+Sao lưu: `deploy/backup.sh` (pg_dump + file ảnh, giữ 14 bản) — đặt cron hằng đêm.

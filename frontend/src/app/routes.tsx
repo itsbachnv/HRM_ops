@@ -14,6 +14,8 @@ export const CUSTOM_SCREENS: Screens = {
   '1004': SearchAdminPage,
   '1008': ModulesPage,
   '1009': NotificationsPage,
+  '1801': lazy(() => import('../features/crm/CRM').then((m) => ({ default: m.CustomersPage }))),
+  '1802': lazy(() => import('../features/crm/CRM').then((m) => ({ default: m.SalesPipelinePage }))),
   ...HRM_SCREENS,
   ...KHO_SCREENS,
 }

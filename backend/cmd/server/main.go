@@ -18,6 +18,7 @@ import (
 
 	"hrm-ops/internal/auth"
 	"hrm-ops/internal/config"
+	"hrm-ops/internal/crm"
 	"hrm-ops/internal/files"
 	"hrm-ops/internal/hrm/attendance"
 	"hrm-ops/internal/hrm/payroll"
@@ -117,6 +118,8 @@ func main() {
 		(&loading.Service{DB: db}).Module(),
 		vehSvc.Module(),
 		(&wms.Service{DB: db, WMSURL: cfg.WMSURL}).Module(),
+		// Khối CRM / ERP
+		(&crm.Service{DB: db}).Module(),
 	}
 
 	r := chi.NewRouter()
