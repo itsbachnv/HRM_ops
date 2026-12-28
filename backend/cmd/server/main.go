@@ -187,6 +187,12 @@ func spaHandler(fsys fs.FS) http.Handler {
 			p = "index.html"
 		}
 		if _, err := fs.Stat(fsys, p); err != nil {
+			// File build cũ không còn: trả 404 thật. Trả index.html thì trình duyệt nhận HTML thay cho JS → trắng trang.
+			if strings.HasPrefix(p, "assets/") {
+				w.Header().Set("Cache-Control", "no-store")
+				http.NotFound(w, r)
+				return
+			}
 			r.URL.Path = "/"
 			p = "index.html"
 		}

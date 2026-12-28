@@ -7,6 +7,7 @@ import 'dayjs/locale/vi'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import { App } from './app/App'
+import { ErrorBoundary } from './app/ErrorBoundary'
 import { AuthProvider } from './app/auth'
 import { theme } from './app/theme'
 import './app/global.css'
@@ -20,14 +21,24 @@ const qc = new QueryClient({
   },
 })
 
+// Vừa cập nhật bản mới thì file JS của màn chưa mở có thể không còn → tải lại trang (tối đa 1 lần / 30 giây)
+window.addEventListener('vite:preloadError', () => {
+  const last = Number(sessionStorage.getItem('reloaded_at') ?? 0)
+  if (Date.now() - last < 30_000) return
+  sessionStorage.setItem('reloaded_at', String(Date.now()))
+  location.reload()
+})
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ConfigProvider locale={viVN} theme={theme}>
       <AntApp>
         <QueryClientProvider client={qc}>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
+          <ErrorBoundary>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </ErrorBoundary>
         </QueryClientProvider>
       </AntApp>
     </ConfigProvider>

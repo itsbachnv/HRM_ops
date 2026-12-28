@@ -8,6 +8,27 @@
     <meta name="theme-color" content="#0b0b0c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // Chạy trước file JS chính: xóa bản giao diện cũ (service worker + cache) rồi tải lại.
+      window.__hrmReset = function () {
+        var jobs = []
+        if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister() })) }))
+        if ('caches' in window) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) }))
+        Promise.all(jobs).catch(function () {}).then(function () { location.reload() })
+      }
+      // File JS chính không tải được (thường do vừa build bản mới): tự phục hồi, tối đa 1 lần / 30 giây.
+      window.addEventListener('error', function (e) {
+        var t = e.target
+        if (!t || t.tagName !== 'SCRIPT' || t.src.indexOf('/assets/') < 0) return
+        var last = Number(sessionStorage.getItem('reset_at') || 0)
+        if (Date.now() - last > 30000) {
+          sessionStorage.setItem('reset_at', String(Date.now()))
+          window.__hrmReset()
+          return
+        }
+        document.body.innerHTML = '<div style="font-family:sans-serif;padding:32px;text-align:center"><h2>Không tải được giao diện</h2><p>Kiểm tra kết nối rồi thử lại.</p><button onclick="__hrmReset()">Tải lại</button></div>'
+      }, true)
+    </script>
     <title>HRM-Ops</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,6 +36,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Trình duyệt đang tắt JavaScript. Hãy bật JavaScript để dùng HRM-Ops.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
