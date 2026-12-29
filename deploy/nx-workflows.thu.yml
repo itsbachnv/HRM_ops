@@ -7,7 +7,7 @@ variables:
 
 test:
   stage: test
-  image: golang:1.26-alpine
+  # Chạy bằng Go của máy: container CI bị giới hạn RAM, không đủ biên dịch anthropic-sdk-go
   script:
     - cd backend
     - go vet ./...
