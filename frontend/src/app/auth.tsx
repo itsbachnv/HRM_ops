@@ -13,6 +13,8 @@ export type Me = {
   roles: string[]
   perms: Record<string, Perm>
   modules: string[]
+  /** Ô mở nhanh tự chọn ở Trang chủ; null = theo mặc định. */
+  home_quick: string[] | null
 }
 export type Feature = {
   code: string

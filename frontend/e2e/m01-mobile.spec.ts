@@ -46,4 +46,32 @@ test.describe.serial('m01 · Mobile', () => {
       await expect(page.locator('.m-top')).toContainText(name)
     }
   })
+
+  test('tự đổi ô mở nhanh ở Trang chủ, tải lại vẫn giữ, về mặc định được', async ({ page }) => {
+    await login(page, ADMIN_USER, ADMIN_PW)
+    const tiles = page.getByRole('navigation', { name: 'Mở nhanh' }).locator('.tx')
+    await expect(tiles).toHaveCount(8)
+    const before = await tiles.allInnerTexts()
+    await page.getByRole('button', { name: 'Tùy chỉnh' }).click()
+    // Đủ 8 ô thì chưa thêm được
+    const add = page.getByRole('button', { name: 'Thêm: Hồ sơ nhân sự', exact: true })
+    await expect(add).toBeDisabled()
+    await page.getByRole('button', { name: `Bỏ: ${before[0]}`, exact: true }).click()
+    await add.click()
+    await page.getByRole('button', { name: 'Đưa lên: Hồ sơ nhân sự', exact: true }).click()
+    await page.screenshot({ path: 'e2e-shots/m01-quick.png' })
+    await page.getByTestId('quick-save').click()
+    await toast(page, /Đã lưu ô mở nhanh/)
+    const want = [...before.slice(1, 7), 'Hồ sơ nhân sự', before[7]]
+    await expect(tiles).toHaveText(want)
+    await page.reload()
+    await expect(tiles).toHaveText(want)
+    await page.screenshot({ path: 'e2e-shots/m01-home.png' })
+    await tiles.filter({ hasText: 'Hồ sơ nhân sự' }).click()
+    await expect(page.locator('.m-top')).toContainText('Hồ sơ nhân sự')
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Tùy chỉnh' }).click()
+    await page.getByRole('button', { name: 'Về mặc định' }).click()
+    await expect(tiles).toHaveText(before)
+  })
 })

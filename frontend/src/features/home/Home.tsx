@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { ClockCircleOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, EditOutlined } from '@ant-design/icons'
 import { Button, Empty, List, Tag } from 'antd'
 import dayjs from 'dayjs'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
@@ -10,9 +11,10 @@ import { PageHeader } from '../../components/PageHeader'
 import { FeatureIcon } from '../../layout/icons'
 import { TAB_CODES } from '../../layout/MobileShell'
 import { useBadges } from '../../layout/DesktopShell'
+import { MAX_QUICK, QuickEditor } from './QuickEditor'
 import { ATT_STATUS, fdate, money, num, PRIORITY } from '../../utils/format'
 
-/** Ô mở nhanh trên điện thoại: việc hay làm nhất trước, bỏ những màn đã có ở thanh dưới. */
+/** Ô mở nhanh mặc định trên điện thoại (khi người dùng chưa tự chọn): việc hay làm nhất trước, bỏ những màn đã có ở thanh dưới. */
 const QUICK = ['1108', '1505', '2001', '1401', '1502', '1102', '1604', '1302', '1603', '1605', '2002', '1404', '1009', '1506', '1103', '1304', '1201', '1901', '1802']
 
 function MobileTop({ d }: { d: any }) {
@@ -22,9 +24,12 @@ function MobileTop({ d }: { d: any }) {
   const att = d.today_att
   const [shift, ...hours] = d.today_shift ? String(d.today_shift).split(' ') : []
   const showShift = !!me?.employee_id && (moduleOn('11') || moduleOn('13'))
-  const open = features.filter((f) => f.screen_type !== 'PERM' && !TAB_CODES.includes(f.code))
+  const [edit, setEdit] = useState(false)
+  const all = features.filter((f) => f.screen_type !== 'PERM')
   const rank = (c: string) => { const i = QUICK.indexOf(c); return i < 0 ? QUICK.length : i }
-  const quick = [...open].sort((a, b) => rank(a.code) - rank(b.code)).slice(0, 8)
+  // Bỏ ô không còn quyền hoặc phân hệ đã tắt; không còn ô nào thì về mặc định
+  const mine = (me?.home_quick ?? []).flatMap((c) => all.find((f) => f.code === c) ?? [])
+  const quick = mine.length ? mine : all.filter((f) => !TAB_CODES.includes(f.code)).sort((a, b) => rank(a.code) - rank(b.code)).slice(0, MAX_QUICK)
   return (
     <>
       <section className={'mh' + (showShift ? '' : ' bare')}>
@@ -44,7 +49,9 @@ function MobileTop({ d }: { d: any }) {
           {moduleOn('11') && can('1101') && <Button type="primary" icon={<ClockCircleOutlined />} onClick={() => nav('/f/1101')}>{att?.check_in ? 'Xem chấm công' : 'Đi tới chấm công'}</Button>}
         </section>
       )}
-      {quick.length > 0 && (
+      {all.length > 0 && (
+        <div className="mq-box">
+        <div className="mq-h"><b>Mở nhanh</b><button onClick={() => setEdit(true)}><EditOutlined /> Tùy chỉnh</button></div>
         <nav className="mq" aria-label="Mở nhanh">
           {quick.map((f) => (
             <button key={f.code} onClick={() => nav(f.route || `/f/${f.code}`)}>
@@ -54,7 +61,9 @@ function MobileTop({ d }: { d: any }) {
             </button>
           ))}
         </nav>
+        </div>
       )}
+      {edit && <QuickEditor all={all} current={quick.map((f) => f.code)} onClose={() => setEdit(false)} />}
     </>
   )
 }

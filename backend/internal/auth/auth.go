@@ -230,6 +230,7 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 // ProtectedRoutes: các API cần đăng nhập thuộc auth.
 func (s *Service) ProtectedRoutes(r chi.Router) {
 	r.Get("/me", platform.H(s.me))
+	r.Put("/me/quick", platform.H(s.setQuick))
 	r.Post("/auth/change-password", platform.H(s.changePassword))
 }
 
@@ -244,10 +245,14 @@ func (s *Service) me(w http.ResponseWriter, r *http.Request) error {
 		mods = append(mods, code)
 	}
 	sort.Strings(mods)
+	var quick []string
+	if err := s.DB.QueryRow(r.Context(), `SELECT home_quick FROM sys_user WHERE id = $1`, p.UserID).Scan(&quick); err != nil {
+		return err
+	}
 	platform.OK(w, map[string]any{
 		"user_id": p.UserID, "username": p.Username, "must_change_pw": p.MustChangePW,
 		"employee_id": p.EmployeeID, "employee_name": p.EmpName, "dept_id": p.DeptID,
-		"roles": p.Roles, "perms": perms, "modules": mods,
+		"roles": p.Roles, "perms": perms, "modules": mods, "home_quick": quick,
 	})
 	return nil
 }
