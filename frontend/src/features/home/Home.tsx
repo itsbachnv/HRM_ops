@@ -1,11 +1,63 @@
 import { useQuery } from '@tanstack/react-query'
+import { ClockCircleOutlined } from '@ant-design/icons'
 import { Button, Empty, List, Tag } from 'antd'
+import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { useMobile } from '../../app/useMobile'
 import { PageHeader } from '../../components/PageHeader'
+import { FeatureIcon } from '../../layout/icons'
+import { TAB_CODES } from '../../layout/MobileShell'
+import { useBadges } from '../../layout/DesktopShell'
 import { ATT_STATUS, fdate, money, num, PRIORITY } from '../../utils/format'
+
+/** Ô mở nhanh trên điện thoại: việc hay làm nhất trước, bỏ những màn đã có ở thanh dưới. */
+const QUICK = ['1108', '1505', '2001', '1401', '1502', '1102', '1604', '1302', '1603', '1605', '2002', '1404', '1009', '1506', '1103', '1304', '1201', '1901', '1802']
+
+function MobileTop({ d }: { d: any }) {
+  const { me, can, moduleOn, features } = useAuth()
+  const nav = useNavigate()
+  const badges = useBadges().data ?? {}
+  const att = d.today_att
+  const [shift, ...hours] = d.today_shift ? String(d.today_shift).split(' ') : []
+  const showShift = !!me?.employee_id && (moduleOn('11') || moduleOn('13'))
+  const open = features.filter((f) => f.screen_type !== 'PERM' && !TAB_CODES.includes(f.code))
+  const rank = (c: string) => { const i = QUICK.indexOf(c); return i < 0 ? QUICK.length : i }
+  const quick = [...open].sort((a, b) => rank(a.code) - rank(b.code)).slice(0, 8)
+  return (
+    <>
+      <section className={'mh' + (showShift ? '' : ' bare')}>
+        <p>{dayjs().format('dddd, DD/MM/YYYY').replace(/^./, (c) => c.toUpperCase())}</p>
+        <h1>Xin chào, {me?.employee_name || me?.username}</h1>
+      </section>
+      {showShift && (
+        <section className="mh-shift">
+          <div className="r">
+            <div>
+              <div className="small muted">Ca hôm nay</div>
+              {moduleOn('13') && <div className="v">{shift ?? 'Nghỉ'}</div>}
+              {moduleOn('13') && <div className="small muted">{shift ? hours.join(' ') : 'Không có lịch ca'}</div>}
+            </div>
+            {moduleOn('11') && (att?.status ? <span className={'pill ' + ({ PRESENT: 'p-ok', HALF: 'p-warn', ABSENT: 'p-bad', LEAVE: 'p-leave' } as Record<string, string>)[att.status]}>{ATT_STATUS[att.status]?.t}{att.check_in ? ` · vào ${att.check_in}` : ''}</span> : <span className="pill p-mute">Chưa chấm công</span>)}
+          </div>
+          {moduleOn('11') && can('1101') && <Button type="primary" icon={<ClockCircleOutlined />} onClick={() => nav('/f/1101')}>{att?.check_in ? 'Xem chấm công' : 'Đi tới chấm công'}</Button>}
+        </section>
+      )}
+      {quick.length > 0 && (
+        <nav className="mq" aria-label="Mở nhanh">
+          {quick.map((f) => (
+            <button key={f.code} onClick={() => nav(f.route || `/f/${f.code}`)}>
+              <span className="ic"><FeatureIcon code={f.code} /></span>
+              <span className="tx">{f.name}</span>
+              {badges[f.code] ? <span className="n">{badges[f.code]}</span> : null}
+            </button>
+          ))}
+        </nav>
+      )}
+    </>
+  )
+}
 
 export function HomePage() {
   const { me, can, moduleOn, features } = useAuth()
@@ -18,9 +70,10 @@ export function HomePage() {
   const shift = d.today_shift
   return (
     <div>
+      {mobile && <MobileTop d={d} />}
       <PageHeader title={`Xin chào, ${me?.employee_name || me?.username}`} desc={`Hôm nay ${fdate(new Date())}. Gõ Ctrl+K rồi nhập mã tính năng để mở nhanh.`} />
       <div className="grid-stats" style={{ marginBottom: 18 }}>
-        {me?.employee_id && (moduleOn('11') || moduleOn('13')) && (
+        {!mobile && me?.employee_id && (moduleOn('11') || moduleOn('13')) && (
           <div className="stat" onClick={() => nav(moduleOn('11') ? '/f/1101' : '/f/1301')} style={{ cursor: 'pointer' }}>
             <div className="l">Ca hôm nay</div>
             {moduleOn('13') && <><div className="v">{shift ? String(shift).split(' ')[0] : 'Nghỉ'}</div>

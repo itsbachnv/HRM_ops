@@ -23,7 +23,7 @@ export const ATT_STATUS: Record<string, { t: string; c: string; sym: string }> =
   PRESENT: { t: 'Có mặt', c: 'green', sym: 'X' },
   HALF: { t: 'Nửa công', c: 'gold', sym: '/' },
   ABSENT: { t: 'Vắng', c: 'red', sym: 'V' },
-  LEAVE: { t: 'Phép', c: 'blue', sym: 'P' },
+  LEAVE: { t: 'Phép', c: 'purple', sym: 'P' },
 }
 export const TASK_STATUS: Record<string, { t: string; c: string }> = {
   NEW: { t: 'Mới', c: 'default' },

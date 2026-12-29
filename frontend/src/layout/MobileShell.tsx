@@ -1,19 +1,22 @@
 import { TabBar, Popup } from 'antd-mobile'
-import { CalendarOutlined, CheckSquareOutlined, ClockCircleOutlined, CarOutlined, AppstoreOutlined, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons'
+import { CalendarOutlined, CheckSquareOutlined, ClockCircleOutlined, CarOutlined, AppstoreOutlined, AppstoreFilled, CalendarFilled, CheckSquareFilled, ClockCircleFilled, CarFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined } from '@ant-design/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth'
 import { FeatureSearch } from '../components/FeatureSearch'
+import { Logo } from '../components/Logo'
 import { groupFeatures } from './nav'
+import { FeatureIcon } from './icons'
 import { useBadges, initials } from './DesktopShell'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
 
 const TABS = [
-  { key: '/f/1301', code: '1301', title: 'Lịch', icon: <CalendarOutlined /> },
-  { key: '/f/1303', code: '1303', title: 'Công việc', icon: <CheckSquareOutlined /> },
-  { key: '/f/1101', code: '1101', title: 'Chấm công', icon: <ClockCircleOutlined /> },
-  { key: '/f/1501', code: '1501', title: 'Xe hàng', icon: <CarOutlined /> },
+  { key: '/f/1301', code: '1301', title: 'Lịch', icon: <CalendarOutlined />, on: <CalendarFilled /> },
+  { key: '/f/1303', code: '1303', title: 'Công việc', icon: <CheckSquareOutlined />, on: <CheckSquareFilled /> },
+  { key: '/f/1101', code: '1101', title: 'Chấm công', icon: <ClockCircleOutlined />, on: <ClockCircleFilled /> },
+  { key: '/f/1501', code: '1501', title: 'Xe hàng', icon: <CarOutlined />, on: <CarFilled /> },
 ]
+export const TAB_CODES = TABS.map((t) => t.code)
 
 export function MobileShell({ children }: { children: ReactNode }) {
   const { me, features, can, logout } = useAuth()
@@ -27,47 +30,49 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const curCode = /^\/f\/(\d{4})/.exec(loc.pathname)?.[1]
   const cur = features.find((f) => f.code === curCode)
   const tabs = TABS.filter((t) => can(t.code))
-  const active = tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? (more ? 'more' : loc.pathname === '/' ? '/' : 'more')
-  const isTab = loc.pathname === '/' || tabs.some((t) => loc.pathname === t.key)
+  const home = loc.pathname === '/'
+  const active = more ? 'more' : home ? '/' : tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? 'more'
+  const isTab = home || tabs.some((t) => loc.pathname === t.key)
   const name = me?.employee_name || me?.username || ''
   return (
     <div className="m-app">
       <header className="m-top">
-        {!isTab ? (
-          <button className="ibtn" aria-label="Quay lại" onClick={() => nav(-1)}><LeftOutlined /></button>
-        ) : (
-          <div className="av" style={{ margin: '0 4px' }}>{initials(name)}</div>
+        {!isTab && <button className="ibtn" aria-label="Quay lại" onClick={() => nav(-1)}><LeftOutlined /></button>}
+        {home ? <Logo size={32} inverse /> : (
+          <div className="t">
+            <b>{cur ? cur.name : 'HRM-Ops'}</b>
+            {cur && <span>{cur.code} · {cur.module_name}</span>}
+          </div>
         )}
-        <div className="t">
-          <b>{cur ? cur.name : 'Xin chào, ' + (name.split(' ').pop() ?? '')}</b>
-          <span>{cur ? `${cur.code} · ${cur.module_name}` : 'HRM-Ops'}</span>
-        </div>
         <button className="ibtn" aria-label="Tìm tính năng" onClick={() => setPal(true)}><SearchOutlined /></button>
+        {home && <button className="av" aria-label="Tài khoản và tất cả tính năng" onClick={() => setMore(true)}>{initials(name)}</button>}
       </header>
       <main className="m-page">{children}</main>
       <div className="m-tabbar">
         <TabBar activeKey={active} onChange={(k) => { if (k === 'more') setMore(true); else { setMore(false); nav(k) } }}>
+          <TabBar.Item key="/" icon={(on: boolean) => (on ? <HomeFilled /> : <HomeOutlined />)} title="Trang chủ" />
           {tabs.map((t) => (
-            <TabBar.Item key={t.key} icon={t.icon} title={t.title} badge={badges[t.code] ? badges[t.code] : undefined} />
+            <TabBar.Item key={t.key} icon={(on: boolean) => (on ? t.on : t.icon)} title={t.title} badge={badges[t.code] ? badges[t.code] : undefined} />
           ))}
-          <TabBar.Item key="more" icon={<AppstoreOutlined />} title="Thêm" />
+          <TabBar.Item key="more" icon={(on: boolean) => (on ? <AppstoreFilled /> : <AppstoreOutlined />)} title="Thêm" />
         </TabBar>
       </div>
-      <Popup visible={more} onMaskClick={() => setMore(false)} className="m-sheet" bodyStyle={{ maxHeight: '86vh', overflowY: 'auto', padding: '8px 12px 24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px 14px' }}>
+      <Popup visible={more} onMaskClick={() => setMore(false)} className="m-sheet" bodyClassName="m-more" bodyStyle={{ maxHeight: '86vh', overflowY: 'auto', padding: '8px 12px calc(24px + env(safe-area-inset-bottom))' }}>
+        <div className="m-more-me">
           <div className="av">{initials(name)}</div>
-          <div style={{ flex: 1 }}><b>{name}</b><div className="small muted">{me?.roles.join(', ')}</div></div>
+          <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 16 }}>{name}</b><div className="small muted">{me?.roles.join(', ')}</div></div>
+          <button className="ibtn" aria-label="Đóng" onClick={() => setMore(false)}><CloseOutlined /></button>
         </div>
         {groups.map((g, i) => (
-          <div key={g.code} style={{ marginBottom: 10 }}>
-            {g.group !== groups[i - 1]?.group && <div style={{ fontWeight: 700, margin: '14px 6px 2px' }}>{g.groupName}</div>}
-            <div className="small muted" style={{ fontWeight: 700, margin: '6px 6px' }}>{g.code} · {g.name.toUpperCase()}</div>
+          <div key={g.code}>
+            {g.group !== groups[i - 1]?.group && <h3>{g.groupName}</h3>}
+            <h4><FeatureIcon code={g.code} />{g.code} · {g.name}</h4>
             <div className="m-card">
               {g.items.map((f) => (
                 <button key={f.code} className="m-row" style={{ minHeight: 52 }} onClick={() => { setMore(false); nav(f.route || `/f/${f.code}`) }}>
-                  <span className="mono small" style={{ background: 'var(--mint)', borderRadius: 6, padding: '1px 6px', fontWeight: 700 }}>{f.code}</span>
+                  <span className="m-code">{f.code}</span>
                   <div className="mid"><div className="tt" style={{ fontWeight: 500 }}>{f.name}</div></div>
-                  {badges[f.code] ? <span className="pill p-warn">{badges[f.code]}</span> : null}
+                  {badges[f.code] ? <span className="pill p-bad">{badges[f.code]}</span> : null}
                 </button>
               ))}
             </div>

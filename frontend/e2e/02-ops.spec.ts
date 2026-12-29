@@ -73,6 +73,7 @@ test.describe.serial('02 · Nghiệp vụ hằng ngày', () => {
     await expect(page.getByTestId('task-comment')).toHaveValue('Đã nhận việc')
     await page.getByTestId('task-comment').fill('Đã kiểm xong 60% khu A')
     await page.getByTestId('task-comment-send').click()
+    await expect(page.getByTestId('task-comment')).toHaveValue('') // gửi xong ô nhập mới trống, tránh khớp nhầm chữ trong ô
     await expect(page.getByText('Đã kiểm xong 60% khu A')).toBeVisible()
     // Checklist
     const cl = page.getByTestId('task-checklist')
@@ -82,6 +83,7 @@ test.describe.serial('02 · Nghiệp vụ hằng ngày', () => {
       await page.getByTestId('check-add').click()
       await expect(page.getByTestId('task-checklist')).toContainText(c)
     }
+    await expect(cl).toContainText(/[01]\/2/) // chờ thanh tiến độ vẽ xong rồi mới đọc
     if (await cl.getByText('0/2').count()) await cl.locator('.ant-checkbox-input').first().click()
     await expect(cl).toContainText(/1\/2/)
   })

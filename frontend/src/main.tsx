@@ -10,6 +10,9 @@ import { App } from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { AuthProvider } from './app/auth'
 import { theme } from './app/theme'
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource/be-vietnam-pro/600.css'
+import '@fontsource/be-vietnam-pro/700.css'
 import './app/global.css'
 
 dayjs.extend(customParseFormat)

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../app/auth'
 import { api } from '../api/client'
 import { FeatureSearch } from '../components/FeatureSearch'
+import { Logo } from '../components/Logo'
 import { groupFeatures } from './nav'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
 
@@ -43,7 +44,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand" onClick={() => nav('/')}><i>HR</i><b>HRM-Ops</b></div>
+        <button className="brand" aria-label="HRM-Ops, về trang tổng quan" onClick={() => nav('/')}><Logo size={34} /></button>
         <button className="codebox" onClick={() => setPal(true)} data-testid="open-search">
           <span>Nhập mã hoặc tên…</span><span className="kbd">Ctrl K</span>
         </button>

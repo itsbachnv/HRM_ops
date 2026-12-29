@@ -31,7 +31,7 @@ export function App() {
   if (!me) return <LoginPage />
   if (me.must_change_pw)
     return (
-      <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 16 }}>
+      <div className="auth-wrap">
         <div className="card pad" style={{ width: '100%', maxWidth: 400 }}>
           <h2 style={{ marginTop: 0 }}>Đổi mật khẩu</h2>
           <ChangePasswordForm forced />

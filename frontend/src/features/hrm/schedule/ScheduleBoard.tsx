@@ -78,7 +78,7 @@ export function ScheduleBoardPage() {
     const k = iso(d)
     const v = cellVal(r, k)
     const changed = key(r.employee_id, k) in changes
-    const content = <div style={{ cursor: canEdit ? 'pointer' : undefined, padding: 4, borderRadius: 6, outline: changed ? '2px dashed #c27a00' : undefined }} data-testid={`cell-${r.employee_id}-${k}`}
+    const content = <div style={{ cursor: canEdit ? 'pointer' : undefined, padding: 4, borderRadius: 6, outline: changed ? '2px dashed var(--half)' : undefined }} data-testid={`cell-${r.employee_id}-${k}`}
       onClick={() => { if (canEdit && brush !== undefined) setCell(r.employee_id, k, brush) }}>{cellView(v)}</div>
     if (!canEdit || brush !== undefined) return <Tooltip title={changed ? 'Chưa lưu' : undefined}>{content}</Tooltip>
     return <Popover trigger="click" content={picker(r, k)}>{content}</Popover>
@@ -98,9 +98,9 @@ export function ScheduleBoardPage() {
           <Button type={brush === undefined ? 'primary' : 'default'} size="small" onClick={() => setBrush(undefined)}>Tắt (chọn từng ô)</Button>
           {shifts.map((s) => (
             <Button key={s.id} size="small" onClick={() => setBrush(s.id)} data-testid={`brush-${s.code}`}
-              style={{ background: s.color, color: s.is_night ? '#fff' : undefined, outline: brush === s.id ? '2px solid #0b0b0c' : undefined }}>{s.code} · {s.name}</Button>
+              style={{ background: s.color, color: s.is_night ? '#fff' : undefined, outline: brush === s.id ? '2px solid var(--brand)' : undefined }}>{s.code} · {s.name}</Button>
           ))}
-          <Button size="small" onClick={() => setBrush(null)} style={{ outline: brush === null ? '2px solid #0b0b0c' : undefined }}>Nghỉ</Button>
+          <Button size="small" onClick={() => setBrush(null)} style={{ outline: brush === null ? '2px solid var(--brand)' : undefined }}>Nghỉ</Button>
           <span style={{ flex: 1 }} />
           <Button icon={<CopyOutlined />} onClick={copyPrev}>Chép tuần trước</Button>
           {!mobile && nChanges > 0 && <Button onClick={() => setChanges({})}>Bỏ thay đổi</Button>}

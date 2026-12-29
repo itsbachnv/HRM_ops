@@ -134,7 +134,7 @@ export function TaskDetail({ id, onClose, onEdit }: { id: number; onClose: () =>
       </Space>
       {t.description && <p style={{ whiteSpace: 'pre-wrap' }}>{t.description}</p>}
       {mine && !['DONE', 'CANCEL'].includes(t.status) && (
-        <div className="card pad" style={{ marginBottom: 12, background: 'var(--mint-2)' }}>
+        <div className="card pad" style={{ marginBottom: 12, background: 'var(--brand-tint-2)' }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>Phần của tôi: <StatusTag map={TASK_STATUS} v={mine.status} /></div>
           <Space wrap>
             {mine.status === 'NEW' && <Button onClick={() => setStatus.mutate({ status: 'DOING', target: 'me' })} data-testid="task-start">Bắt đầu làm</Button>}

@@ -147,7 +147,7 @@ export function UploadPage() {
       <Modal open={!!edit} title="Bổ sung thông tin phiếu" onCancel={() => setEdit(null)} onOk={() => saveDriver.mutate(edit)} okText="Lưu" confirmLoading={saveDriver.isPending}>
         {edit && (
           <>
-            <img src={fileUrl(edit.file_id)} alt="" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', background: '#f4f4f4', borderRadius: 8, marginBottom: 12 }} />
+            <img src={fileUrl(edit.file_id)} alt="" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', background: 'var(--panel)', borderRadius: 8, marginBottom: 12 }} />
             <div className="fld"><b className="small">Số lồ</b>
               <InputNumber min={0} value={edit.lo_count} onChange={(v) => setEdit({ ...edit, lo_count: v })} style={{ width: '100%' }} inputMode="numeric" data-testid="vt-driver-lo" />
             </div>

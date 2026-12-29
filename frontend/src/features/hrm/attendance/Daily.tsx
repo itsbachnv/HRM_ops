@@ -68,7 +68,7 @@ export function MyAttendanceCard() {
         <div className="m-clock" style={{ margin: '6px 0' }}>{now.format('HH:mm:ss')}</div>
         <div style={{ marginBottom: 12 }}>{q.data?.today_shift ? <Tag color="blue">Ca {q.data.today_shift}</Tag> : <Tag>Hôm nay không có lịch ca</Tag>}</div>
         {canAct && (!today?.check_in ? (
-          <Button type="primary" className="m-big" style={{ background: 'var(--ok)' }} loading={act.isPending} onClick={() => act.mutate('check-in')} data-testid="check-in">VÀO CA</Button>
+          <Button type="primary" className="m-big" loading={act.isPending} onClick={() => act.mutate('check-in')} data-testid="check-in">VÀO CA</Button>
         ) : !today?.check_out ? (
           <>
             <div style={{ marginBottom: 8 }}>Đã vào lúc <b>{today.check_in}</b></div>
@@ -150,7 +150,7 @@ export function DailyBoard() {
       <span className="pill p-ok">Có mặt {stats.PRESENT ?? 0}</span>
       <span className="pill p-warn">Nửa {stats.HALF ?? 0}</span>
       <span className="pill p-bad">Vắng {stats.ABSENT ?? 0}</span>
-      <span className="pill p-info">Phép {stats.LEAVE ?? 0}</span>
+      <span className="pill p-leave">Phép {stats.LEAVE ?? 0}</span>
       <span className="pill p-mute">Chưa chấm {stats.NONE ?? 0}</span>
     </div>
   )
@@ -162,7 +162,7 @@ export function DailyBoard() {
         {list.map((r) => {
           const v = val(r)
           return (
-            <div key={r.employee_id} className="m-card" style={{ padding: 12, outline: edits[r.employee_id] ? '2px dashed #c27a00' : undefined }}>
+            <div key={r.employee_id} className="m-card" style={{ padding: 12, outline: edits[r.employee_id] ? '2px dashed var(--half)' : undefined }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <div><b>{r.full_name}</b><div className="small muted">{r.emp_code} · {r.shift_code ? `ca ${r.shift_code} ${r.shift_start}` : r.day_off ? 'nghỉ' : 'chưa xếp ca'}</div></div>
                 <div className="small muted" style={{ textAlign: 'right' }}>{v.check_in && `${v.check_in}→${v.check_out ?? ''}`}<div><GeoTag st={r.geo?.in} dist={r.geo?.in_dist} site={r.geo?.in_site} /></div></div>

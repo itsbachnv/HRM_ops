@@ -72,9 +72,9 @@ export function CalendarPage() {
   const dots = (d: Day | undefined) => {
     const out: string[] = []
     if (d?.shift) out.push(d.shift.color || '#999')
-    if (d?.att) out.push(d.att.status === 'ABSENT' ? '#b0261c' : d.att.status === 'LEAVE' ? '#3b4a8f' : '#137141')
-    if (d?.tasks?.some((t) => t.overdue)) out.push('#b0261c')
-    else if (d?.tasks?.length) out.push('#c27a00')
+    if (d?.att) out.push(d.att.status === 'ABSENT' ? 'var(--bad)' : d.att.status === 'LEAVE' ? 'var(--leave)' : 'var(--ok)')
+    if (d?.tasks?.some((t) => t.overdue)) out.push('var(--bad)')
+    else if (d?.tasks?.length) out.push('var(--half)')
     return out
   }
   if (mobile) {
@@ -120,12 +120,12 @@ export function CalendarPage() {
                 <div key={k} className={'d' + (d.month() !== month.month() ? ' out' : '') + (d.isSame(sel, 'day') ? ' sel' : '') + (d.isSame(today, 'day') ? ' today' : '')} onClick={() => setSel(d)} data-testid={`cal-${k}`}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="dn">{d.date()}</span>
-                    {x?.att && <span className={`pill ${x.att.status === 'ABSENT' ? 'p-bad' : x.att.status === 'LEAVE' ? 'p-info' : x.att.status === 'HALF' ? 'p-warn' : 'p-ok'}`}>{ATT_STATUS[x.att.status]?.sym}</span>}
+                    {x?.att && <span className={`pill ${x.att.status === 'ABSENT' ? 'p-bad' : x.att.status === 'LEAVE' ? 'p-leave' : x.att.status === 'HALF' ? 'p-warn' : 'p-ok'}`}>{ATT_STATUS[x.att.status]?.sym}</span>}
                   </div>
                   {x?.shift && <span className="sh" style={{ background: x.shift.color, color: x.shift.code === 'D' ? '#fff' : undefined }}>{x.shift.code} {x.shift.start_time}</span>}
                   {x?.tasks?.slice(0, 2).map((t) => (
                     <div key={t.id} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: t.overdue ? 'var(--bad)' : undefined }}>
-                      <span className="dot" style={{ background: t.overdue ? '#b0261c' : t.status === 'DONE' ? '#137141' : '#c27a00' }} />{t.title}
+                      <span className="dot" style={{ background: t.overdue ? 'var(--bad)' : t.status === 'DONE' ? 'var(--ok)' : 'var(--half)' }} />{t.title}
                     </div>
                   ))}
                   {(x?.tasks?.length ?? 0) > 2 && <div className="muted">+{x!.tasks.length - 2} việc</div>}

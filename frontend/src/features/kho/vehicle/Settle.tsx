@@ -52,7 +52,7 @@ export function PartnerLoBox({ v, set, editable, t }: { v: Record<string, any>; 
   const c = calcLo(v)
   const usePercent = v.lo_count === null || v.lo_count === undefined
   return (
-    <div className="fld" style={{ background: '#f7f9ff' }}>
+    <div className="fld" style={{ background: 'var(--brand-tint-2)' }}>
       <b className="small">Công ty & trừ lồ</b>
       {(t.driver_lo_count != null || t.driver_note) && (
         <div className="small" style={{ margin: '4px 0' }}>Lái xe khai{t.uploaded_by ? ` (${t.uploaded_by})` : ''}: {t.driver_lo_count != null && <Tag>{num(t.driver_lo_count, 0)} lồ</Tag>}{t.driver_note}</div>

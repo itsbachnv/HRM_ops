@@ -17,13 +17,16 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         background_color: '#ffffff',
-        theme_color: '#0b0b0c',
+        theme_color: '#1457d9',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
+        // Kèm font tiếng Việt để mở app không cần mạng ngoài
+        globPatterns: ['**/*.{js,css,html}', '**/*-{latin,vietnamese}-*.woff2'],
         // Chỉ cache giao diện, không cache dữ liệu nghiệp vụ
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/healthz/],
