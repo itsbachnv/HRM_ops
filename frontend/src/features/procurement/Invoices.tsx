@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Form, Input, InputNumber, message, Modal, Select, Space, Tag } from 'antd'
+import { Alert, Button, Form, Input, message, Modal, Select, Space, Tag } from 'antd'
+import { NumInput } from '../../components/NumInput'
 import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
@@ -156,10 +157,10 @@ export function SupplierInvoicesPage() {
         {selectedOrder.items.map((item) => <Space key={item.id} align="baseline" style={{ display: 'flex' }}>
           <span style={{ width: 260 }}>{item.description} · đã nhận {Number(item.received_quantity).toLocaleString('vi-VN')} {item.unit} · đã lập HĐ {Number(item.invoiced_quantity).toLocaleString('vi-VN')}</span>
           <Form.Item name={['quantities', item.id]} label="SL hóa đơn" rules={[{ type: 'number', min: 0 }]}>
-            <InputNumber min={0} precision={3} />
+            <NumInput min={0} precision={3} />
           </Form.Item>
           <Form.Item name={['unit_prices', item.id]} label="Đơn giá hóa đơn" rules={[{ type: 'number', min: 0 }]}>
-            <InputNumber min={0} precision={2} />
+            <NumInput money min={0} precision={2} />
           </Form.Item>
           <span className="small">Đơn đặt: {money(item.unit_price)} / {Number(item.quantity).toLocaleString('vi-VN')} {item.unit}</span>
         </Space>)}

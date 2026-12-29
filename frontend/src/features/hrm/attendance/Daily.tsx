@@ -1,6 +1,7 @@
 import { TeamOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import { Alert, App, Button, DatePicker, Empty, Input, InputNumber, Segmented, Space, Table, Tag, TimePicker } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Input, Segmented, Space, Table, Tag, TimePicker } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
@@ -210,7 +211,7 @@ export function DailyBoard() {
             { title: 'Vị trí', width: 130, render: (_, r) => <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><GeoTag st={r.geo?.in} dist={r.geo?.in_dist} site={r.geo?.in_site} />{r.geo?.out && r.geo.out !== r.geo.in && <GeoTag st={r.geo.out} dist={r.geo.out_dist} site={r.geo.out_site} />}</div> },
             { title: 'Vào', width: 110, render: (_, r) => <TimePicker size="small" format="HH:mm" disabled={!editable} value={tp(val(r).check_in)} onChange={(t) => set(r.employee_id, { check_in: t ? t.format('HH:mm') : '' })} needConfirm={false} /> },
             { title: 'Ra', width: 110, render: (_, r) => <TimePicker size="small" format="HH:mm" disabled={!editable} value={tp(val(r).check_out)} onChange={(t) => set(r.employee_id, { check_out: t ? t.format('HH:mm') : '' })} needConfirm={false} /> },
-            { title: 'OT (giờ)', width: 90, render: (_, r) => <InputNumber size="small" min={0} max={16} step={0.5} disabled={!editable} value={val(r).ot_hours} onChange={(v) => set(r.employee_id, { ot_hours: v ?? 0 })} style={{ width: 70 }} /> },
+            { title: 'OT (giờ)', width: 90, render: (_, r) => <NumInput size="small" min={0} max={16} step={0.5} disabled={!editable} value={val(r).ot_hours} onChange={(v) => set(r.employee_id, { ot_hours: v ?? 0 })} style={{ width: 70 }} /> },
             { title: 'Công', width: 60, align: 'right', render: (_, r) => num(r.work_value) },
             { title: 'Nguồn', width: 90, dataIndex: 'source', render: (v) => v && <span className="small muted">{({ SELF: 'Tự chấm', MANAGER: 'Quản lý', ADJUST: 'Điều chỉnh', IMPORT: 'Import' } as Record<string, string>)[v] ?? v}</span> },
             { title: 'Ghi chú', render: (_, r) => <SuggestInput size="small" source={sg.key('att.note')} disabled={!editable} value={val(r).note} onChange={(v) => set(r.employee_id, { note: v })} style={{ minWidth: 160 }} /> },

@@ -1,5 +1,6 @@
 import { App, Button, Checkbox, DatePicker, Drawer, Empty, Form, Input, List, Popconfirm, Progress, Select, Space, Spin, Tag } from 'antd'
 import { Popup } from 'antd-mobile'
+import { SheetHead } from '../../../components/Sheet'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
@@ -52,7 +53,7 @@ export function TaskForm({ id, init, heading, onClose, onSaved }: { id: number |
   if (mobile)
     return (
       <Popup visible onMaskClick={onClose} className={heading ? 'ch-task' : 'm-sheet'} bodyStyle={{ height: heading ? '100dvh' : '90vh', display: 'flex', flexDirection: 'column' }}>
-        <div className="sg" style={{ padding: '14px 16px', fontWeight: 700, borderBottom: '1px solid var(--line)' }}>{heading ?? (id ? 'Sửa việc' : 'Giao việc mới')}</div>
+        <SheetHead title={heading ?? (id ? 'Sửa việc' : 'Giao việc mới')} onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{q.isLoading ? <Spin /> : body}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer}</div>
       </Popup>
@@ -128,14 +129,14 @@ export function TaskDetail({ id, onClose, onEdit }: { id: number; onClose: () =>
   const body = !t ? <Spin /> : (
     <div>
       <div className="small muted mono">{t.task_no}</div>
-      <h2 style={{ margin: '2px 0 8px' }}>{t.title}</h2>
+      <h2 style={{ margin: '2px 0 8px', overflowWrap: 'anywhere' }}>{t.title}</h2>
       <Space wrap style={{ marginBottom: 10 }}>
         <StatusTag map={TASK_STATUS} v={t.status} />
         <Tag color={PRIORITY[t.priority]?.c}>{PRIORITY[t.priority]?.t}</Tag>
         <span className="small muted">{fdate(t.start_date)} → <b style={{ color: dayjs(t.due_date).isBefore(dayjs(), 'day') && !['DONE', 'CANCEL'].includes(t.status) ? 'var(--bad)' : undefined }}>{fdate(t.due_date)}</b></span>
         <span className="small muted">giao bởi {t.created_by_name}</span>
       </Space>
-      {t.description && <p style={{ whiteSpace: 'pre-wrap' }}>{t.description}</p>}
+      {t.description && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{t.description}</p>}
       {mine && !['DONE', 'CANCEL'].includes(t.status) && (
         <div className="card pad" style={{ marginBottom: 12, background: 'var(--brand-tint-2)' }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>Phần của tôi: <StatusTag map={TASK_STATUS} v={mine.status} /></div>
@@ -164,7 +165,7 @@ export function TaskDetail({ id, onClose, onEdit }: { id: number; onClose: () =>
       {t.comments.map((c: any) => (
         <div key={c.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
           <div className="small muted"><b style={{ color: 'var(--ink)' }}>{c.user}</b> · {fdatetime(c.created_at)}</div>
-          <div style={{ whiteSpace: 'pre-wrap' }}>{c.content}</div>
+          <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{c.content}</div>
           {c.file_id && <a href={fileUrl(c.file_id)} target="_blank" rel="noreferrer"><img src={fileUrl(c.file_id)} alt="đính kèm" style={{ maxWidth: 200, maxHeight: 160, borderRadius: 8, marginTop: 4 }} onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')} /> Tệp đính kèm</a>}
         </div>
       ))}
@@ -179,8 +180,9 @@ export function TaskDetail({ id, onClose, onEdit }: { id: number; onClose: () =>
   )
   if (mobile)
     return (
-      <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '92vh', overflowY: 'auto', padding: 16 }}>
-        {body}
+      <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '92vh', display: 'flex', flexDirection: 'column' }}>
+        <SheetHead title="Chi tiết công việc" onClose={onClose} />
+        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}>{body}</div>
       </Popup>
     )
   return <Drawer open width={600} onClose={onClose} title="Chi tiết công việc" destroyOnClose>{body}</Drawer>

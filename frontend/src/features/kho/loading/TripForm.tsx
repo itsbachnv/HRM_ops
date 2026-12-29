@@ -1,6 +1,8 @@
-import { Alert, App, Button, DatePicker, Divider, Drawer, Form, Input, InputNumber, Popconfirm, Segmented, Select, Space, Spin, Tag } from 'antd'
+import { Alert, App, Button, DatePicker, Divider, Drawer, Form, Input, Popconfirm, Segmented, Select, Space, Spin, Tag } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { DataTable } from '../../../components/DataTable'
 import { Popup } from 'antd-mobile'
+import { SheetHead } from '../../../components/Sheet'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
@@ -98,7 +100,7 @@ export function TripForm({ id, prefill, onClose, onSaved }: { id: number | null;
         <Form.Item name="cargo_type_id" label="Loại hàng" rules={[{ required: true, message: 'Chọn loại hàng' }]}>
           <Select style={{ width: 180 }} options={cargo.map((c) => ({ value: c.id, label: c.name }))} data-testid="trip-cargo" />
         </Form.Item>
-        <Form.Item name="quantity" label="Khối lượng" rules={[{ required: true }]}><InputNumber min={0} step={0.01} style={{ width: 130 }} inputMode="decimal" data-testid="trip-qty" /></Form.Item>
+        <Form.Item name="quantity" label="Khối lượng" rules={[{ required: true }]}><NumInput min={0} step={0.01} style={{ width: 130 }} inputMode="decimal" data-testid="trip-qty" /></Form.Item>
         <Form.Item name="unit" label="Đơn vị"><Select style={{ width: 110 }} options={Object.entries(UNIT).map(([k, v]) => ({ value: k, label: v }))} /></Form.Item>
       </Space>
       {can('1401', 'E') && !readOnly && (
@@ -108,7 +110,7 @@ export function TripForm({ id, prefill, onClose, onSaved }: { id: number | null;
       )}
       {override && (
         <Space wrap>
-          <Form.Item name="unit_price" label="Đơn giá ghi đè" rules={[{ required: true }]}><InputNumber min={0} style={{ width: 140 }} /></Form.Item>
+          <Form.Item name="unit_price" label="Đơn giá ghi đè" rules={[{ required: true }]}><NumInput money min={0} style={{ width: 140 }} /></Form.Item>
           <Form.Item name="price_override_reason" label="Lý do ghi đè" rules={[{ required: true, whitespace: true }]}><SuggestInput source={sg.key('trip.override')} style={{ width: 280 }} /></Form.Item>
         </Space>
       )}
@@ -134,7 +136,7 @@ export function TripForm({ id, prefill, onClose, onSaved }: { id: number | null;
                 return (
                   <Space key={f.key} style={{ display: 'flex', marginTop: 6 }}>
                     <span style={{ width: 200, display: 'inline-block' }}>{e?.full_name ?? eid}</span>
-                    <Form.Item name={[f.name, 'ratio']} noStyle><InputNumber min={0.1} step={0.1} style={{ width: 90 }} /></Form.Item>
+                    <Form.Item name={[f.name, 'ratio']} noStyle><NumInput min={0.1} step={0.1} style={{ width: 90 }} /></Form.Item>
                     <Button size="small" type="text" onClick={() => remove(f.name)}>×</Button>
                   </Space>
                 )
@@ -183,7 +185,7 @@ export function TripForm({ id, prefill, onClose, onSaved }: { id: number | null;
   if (mobile)
     return (
       <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '94vh', display: 'flex', flexDirection: 'column' }}>
-        <div className="sg" style={{ padding: '14px 16px', fontWeight: 700, borderBottom: '1px solid var(--line)' }}>{title}</div>
+        <SheetHead title={title} onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{formBody}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer}</div>
       </Popup>

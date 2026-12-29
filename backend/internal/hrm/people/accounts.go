@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -52,7 +53,30 @@ func tempPassword() (string, error) {
 	return a + d, err
 }
 
-// createAccount tạo tài khoản cho nhân viên: tên đăng nhập = mã NV, chỉ vai trò EMPLOYEE, bắt đổi mật khẩu.
+var (
+	notWord  = regexp.MustCompile(`[^a-z0-9 ]+`)
+	loneMark = regexp.MustCompile(`[\x{0300}-\x{036f}]+`) // dấu gõ tách rời (máy Mac, Excel)
+)
+
+// usernameOf: tên + chữ đầu của họ và đệm, không dấu: "Nguyễn Văn Bách" → bachnv.
+// Tên chỉ có hai chữ thì lấy hai chữ cái đầu của họ: "Trần Anh" → anhtr. Không đọc được tên thì trả "".
+func usernameOf(fullName string) string {
+	plain := loneMark.ReplaceAllString(platform.Unaccent(fullName), "")
+	w := strings.Fields(notWord.ReplaceAllString(plain, " "))
+	if len(w) == 0 {
+		return ""
+	}
+	name, rest := w[len(w)-1], w[:len(w)-1]
+	if len(rest) == 1 {
+		return name + rest[0][:min(2, len(rest[0]))]
+	}
+	for _, x := range rest {
+		name += x[:1]
+	}
+	return name
+}
+
+// createAccount tạo tài khoản cho nhân viên: tên đăng nhập viết tắt từ họ tên (trùng thì thêm số), chỉ vai trò EMPLOYEE, bắt đổi mật khẩu.
 // Trả nil nếu nhân viên đã có tài khoản, đã nghỉ hoặc đã xóa.
 func createAccount(ctx context.Context, tx pgx.Tx, byUser, empID int64) (*Account, error) {
 	a := Account{EmployeeID: empID}
@@ -74,12 +98,19 @@ func createAccount(ctx context.Context, tx pgx.Tx, byUser, empID int64) (*Accoun
 	if err != nil {
 		return nil, err
 	}
-	base := strings.ToLower(a.EmpCode)
+	base := usernameOf(a.FullName)
+	if base == "" {
+		base = strings.ToLower(a.EmpCode)
+	}
+	// Hai người trùng tên được thêm cùng lúc: xếp hàng để không lấy cùng một tên đăng nhập
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('sys_user.username'))`); err != nil {
+		return nil, err
+	}
 	var uid int64
 	for i := 1; ; i++ {
 		a.Username = base
 		if i > 1 {
-			a.Username = fmt.Sprintf("%s-%d", base, i)
+			a.Username = fmt.Sprintf("%s%d", base, i)
 		}
 		var taken bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sys_user WHERE lower(username) = $1)`, a.Username).Scan(&taken); err != nil {

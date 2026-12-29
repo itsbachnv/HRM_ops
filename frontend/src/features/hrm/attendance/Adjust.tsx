@@ -1,6 +1,8 @@
-import { Alert, App, Button, DatePicker, Drawer, Empty, Form, Input, InputNumber, Modal, Segmented, Select, Space, Table, Tag, TimePicker } from 'antd'
+import { Alert, App, Button, DatePicker, Drawer, Empty, Form, Input, Modal, Segmented, Select, Space, Table, Tag, TimePicker } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { PlusOutlined } from '@ant-design/icons'
 import { Popup } from 'antd-mobile'
+import { SheetHead } from '../../../components/Sheet'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useState } from 'react'
@@ -52,7 +54,7 @@ function AdjustForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
       <Space wrap>
         <Form.Item name="check_in" label="Giờ vào"><TimePicker format="HH:mm" needConfirm={false} inputReadOnly={mobile} /></Form.Item>
         <Form.Item name="check_out" label="Giờ ra"><TimePicker format="HH:mm" needConfirm={false} inputReadOnly={mobile} /></Form.Item>
-        <Form.Item name="ot_hours" label="Giờ OT"><InputNumber min={0} max={16} step={0.5} /></Form.Item>
+        <Form.Item name="ot_hours" label="Giờ OT"><NumInput min={0} max={16} step={0.5} /></Form.Item>
       </Space>
       <Form.Item name="reason" label="Lý do" rules={[{ required: true, whitespace: true, message: 'Bắt buộc ghi lý do' }]}><SuggestInput textarea rows={3} source={sg.key('adj.reason')} data-testid="adj-reason" /></Form.Item>
       <Form.Item name="file_id" label="Ảnh / giấy tờ minh chứng"><FileInput accept="image/*,.pdf" /></Form.Item>
@@ -67,7 +69,7 @@ function AdjustForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
   if (mobile)
     return (
       <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '90vh', display: 'flex', flexDirection: 'column' }}>
-        <div className="sg" style={{ padding: '14px 16px', fontWeight: 700, borderBottom: '1px solid var(--line)' }}>Xin điều chỉnh công</div>
+        <SheetHead title="Xin điều chỉnh công" onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{body}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer}</div>
       </Popup>

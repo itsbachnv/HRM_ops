@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Empty, Image, Input, InputNumber, Modal, Segmented, Select, Space, Table, Tag, Tooltip } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Image, Input, Modal, Segmented, Select, Space, Table, Tag, Tooltip } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { DataTable } from '../../../components/DataTable'
 import { CheckOutlined, DownloadOutlined, LockOutlined, UnlockOutlined, WarningOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -10,7 +11,7 @@ import { useAuth } from '../../../app/auth'
 import { useMobile } from '../../../app/useMobile'
 import { StatusTag } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
-import { fdatetime, fmtNumInput, iso, money, num, parseNumVN, VT_STATUS } from '../../../utils/format'
+import { fdatetime, iso, money, num, VT_STATUS } from '../../../utils/format'
 
 export type Partner = { id: number; code: string; name: string; lo_mode: 'PER_UNIT' | 'PERCENT' | 'NONE'; lo_kg_each: number | null; lo_percent: number | null; unit_price: number | null; price_unit: 'KG' | 'TON' }
 
@@ -74,12 +75,12 @@ export function PartnerLoBox({ v, set, editable, t }: { v: Record<string, any>; 
           {!v.partner_id && v.customer && <div className="small muted">Trên phiếu ghi: “{v.customer}” — chọn công ty tương ứng (thêm tên này vào “Tên khác” ở 1507 để lần sau tự nhận).</div>}
         </div>
         <div><span className="small muted">Số lồ</span>
-          <InputNumber min={0} value={v.lo_count} onChange={(x) => set('lo_count', x)} disabled={!editable} style={{ width: '100%' }} inputMode="decimal" data-testid="vt-lo_count" /></div>
+          <NumInput min={0} value={v.lo_count} onChange={(x) => set('lo_count', x)} disabled={!editable} style={{ width: '100%' }} inputMode="decimal" data-testid="vt-lo_count" /></div>
         <div><span className="small muted">Kg / lồ</span>
-          <InputNumber min={0} value={v.lo_kg_each} onChange={(x) => set('lo_kg_each', x)} disabled={!editable} style={{ width: '100%' }} inputMode="decimal" data-testid="vt-lo_kg_each" /></div>
+          <NumInput min={0} value={v.lo_kg_each} onChange={(x) => set('lo_kg_each', x)} disabled={!editable} style={{ width: '100%' }} inputMode="decimal" data-testid="vt-lo_kg_each" /></div>
         <div><span className="small muted">Trừ lồ (kg){!usePercent && ' = số lồ × kg/lồ'}</span>
-          <InputNumber min={0} value={usePercent ? v.lo_kg : c.loKg} onChange={(x) => set('lo_kg', x)} disabled={!editable || !usePercent} style={{ width: '100%' }}
-            formatter={(x) => fmtNumInput(x as any)} parser={(x) => parseNumVN(x) as any} data-testid="vt-lo_kg" /></div>
+          <NumInput min={0} value={usePercent ? v.lo_kg : c.loKg} onChange={(x) => set('lo_kg', x)} disabled={!editable || !usePercent} style={{ width: '100%' }}
+            data-testid="vt-lo_kg" /></div>
       </div>
       <table className="small" style={{ width: '100%', marginTop: 8 }}>
         <tbody>
@@ -98,8 +99,7 @@ function NumCell({ value, onSave, disabled, width = 90, money: isMoney }: { valu
   useEffect(() => setV(value), [value])
   const commit = () => { if ((v ?? null) !== (value ?? null)) onSave(v ?? null) }
   if (disabled) return <span>{isMoney ? money(value) : num(value, 2)}</span>
-  return <InputNumber size="small" min={0} value={v} onChange={(x) => setV(x as number | null)} onBlur={commit} onPressEnter={commit} style={{ width }}
-    formatter={isMoney ? (x) => fmtNumInput(x as any) : undefined} parser={isMoney ? (x) => parseNumVN(x) as any : undefined} />
+  return <NumInput size="small" min={0} value={v} onChange={(x) => setV(x as number | null)} onBlur={commit} onPressEnter={commit} style={{ width }} money={isMoney} />
 }
 
 const SkippedList = ({ list }: { list: any[] }) => (

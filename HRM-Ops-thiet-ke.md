@@ -666,6 +666,11 @@ THỰC LĨNH (nháp)  = Lương theo công + OT + Phụ cấp + Bốc xếp − 
 | Ô nhập | Cỡ chữ 16px (tránh iOS tự phóng to), vùng chạm ≥ 44px, bàn phím số cho ô số (`inputmode="decimal"`) |
 | Tai thỏ / thanh home | Dùng `env(safe-area-inset-*)` |
 
+**Quy ước chung cho popup và ô số**
+
+- Popup nào cũng có nút X. `Modal` / `Drawer` có sẵn; khung trượt trên điện thoại dùng `Sheet`, hoặc `SheetHead` nếu tự dựng `Popup`. Kiểm tra bằng `Sheet.test.ts` và `npx playwright test --project=popup` (bấm thử từng nút trên mọi màn, chỉ chạy trên CSDL thử).
+- Ô tiền, kg, số lượng dùng `NumInput`: tự chấm hàng nghìn khi gõ, phần lẻ dùng dấu phẩy. Thêm `money` cho ô tiền, khi đó dấu chấm luôn là hàng nghìn.
+
 **Màn mobile được thiết kế riêng**
 
 | Mã | Trên mobile |
@@ -1378,7 +1383,7 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 
 ## 23. Tài khoản tự tạo từ hồ sơ nhân sự
 
-- Thêm hồ sơ ở 1201 (gõ tay hoặc import) là tạo luôn tài khoản trong cùng giao dịch: tên đăng nhập = mã NV viết thường (`nv0008`), chỉ vai trò EMPLOYEE, bắt đổi mật khẩu lần đầu. Ai có quyền thêm ở 1201 là tạo được; vai trò khác gán ở 1001.
+- Thêm hồ sơ ở 1201 (gõ tay hoặc import) là tạo luôn tài khoản trong cùng giao dịch: tên đăng nhập viết tắt từ họ tên (Nguyễn Văn Bách → `bachnv`; tên hai chữ lấy hai chữ cái đầu của họ: Trần Anh → `anhtr`; trùng thì thêm số: `bachnv2`; tài khoản cũ giữ nguyên), chỉ vai trò EMPLOYEE, bắt đổi mật khẩu lần đầu. Ai có quyền thêm ở 1201 là tạo được; vai trò khác gán ở 1001.
 - Mật khẩu tạm ngẫu nhiên chỉ hiện một lần, không ghi vào DB hay nhật ký. Mất thì đặt lại ở 1001.
 - Loại NV “Thời vụ” không tự tạo. Nút **Tạo tài khoản** ở 1201 tạo cho hồ sơ cũ và người thời vụ (`GET /api/hr/accounts/missing`, `POST /api/hr/accounts`).
 - Chuyển “Nghỉ việc” hoặc xóa hồ sơ thì tài khoản bị khóa và đăng xuất ngay, trừ tài khoản có vai trò ADMIN. Đi làm lại thì mở khóa ở 1001.

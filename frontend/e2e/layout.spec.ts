@@ -13,7 +13,7 @@ const VIEWPORTS = [
   { name: 'w800', width: 800, height: 900 },
   { name: 'm390', width: 390, height: 844, mobile: true },
 ]
-const OPENERS = ['[data-testid=crud-add]', '[data-testid=task-add]', '[data-testid=trip-add]', '[data-testid=adj-add]', '.ph .acts .ant-btn-primary']
+const OPENERS = ['.m-fab', '[data-testid=crud-add]', '[data-testid=task-add]', '[data-testid=trip-add]', '[data-testid=adj-add]', '.ph .acts .ant-btn-primary']
 const SHOTS = 'e2e-shots/layout'
 
 type Issue = { where: string; kind: string; detail: string }
@@ -79,6 +79,7 @@ for (const vp of VIEWPORTS) {
     fs.mkdirSync(SHOTS, { recursive: true })
     await login(page, ADMIN_USER, ADMIN_PW)
     const issues: Issue[] = []
+    let opened = 0
     for (const code of CODES) {
       await page.goto(`/f/${code}`)
       await settle(page)
@@ -96,12 +97,27 @@ for (const vp of VIEWPORTS) {
         await opener.click()
         await settle(page)
         await page.waitForTimeout(400) // chờ hiệu ứng mở drawer/modal
+        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {})
         issues.push(...(await audit(page, `${vp.name}/${code}+form`)))
         await page.screenshot({ path: `${SHOTS}/${vp.name}-${code}-form.png`, fullPage: false })
+        // Form nào mở ra cũng phải có nút X nằm trong màn hình, bấm là tắt
+        const box = page.locator('.ant-modal-content:visible, .ant-drawer-content:visible, .m-sheet .adm-popup-body:visible').last()
+        if (await box.isVisible()) {
+          opened++
+          const x = box.locator('.ant-modal-close, .ant-drawer-close, [data-testid=sheet-x], [aria-label="Đóng"]').first()
+          const r = await x.boundingBox({ timeout: 1500 }).catch(() => null)
+          if (!r || r.y < 0 || r.x < 0 || r.x + r.width > vp.width || r.y + r.height > vp.height) issues.push({ where: `${vp.name}/${code}+form`, kind: 'thiếu-nút-X', detail: 'không thấy nút X' })
+          else {
+            await x.click()
+            if (!(await box.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false))) issues.push({ where: `${vp.name}/${code}+form`, kind: 'X-không-tắt', detail: 'bấm X mà form còn mở' })
+          }
+        }
         await page.keyboard.press('Escape')
         await page.waitForTimeout(250)
       }
     }
+    console.log(`${vp.name}: đã mở và tắt thử ${opened} form`)
+    expect(opened).toBeGreaterThan(10)
     fs.writeFileSync(`${SHOTS}/${vp.name}-issues.json`, JSON.stringify(issues, null, 1))
     await ctx.close()
     expect(issues, issues.map((i) => `${i.where} · ${i.kind} · ${i.detail}`).join('\n')).toEqual([])

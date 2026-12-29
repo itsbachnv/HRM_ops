@@ -116,6 +116,9 @@ h1,h2,h3,.sg{font-family:var(--font-head);letter-spacing:-.01em}
 .m-top .av{border:0;padding:0;background:#fff;margin:0 6px 0 2px;cursor:pointer}
 .ibtn{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;flex:none;font-size:20px;cursor:pointer;color:var(--ink)}
 .ibtn:active{background:var(--panel)}
+.num-in{display:inline-block;max-width:100%}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:17px;flex:none}
+.sheet-head>span{flex:1;min-width:0;overflow-wrap:anywhere}.sheet-head .ibtn{font-size:18px;color:var(--muted)}
 .m-page{padding:12px}
 .m-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .m-tabbar .adm-tab-bar-item{color:var(--muted);padding:6px 2px 5px}
@@ -493,7 +496,7 @@ body:has(.ch-vw) .ant-image-preview-close{top:calc(12px + env(safe-area-inset-to
 .ch-vw-t{position:fixed;top:calc(16px + env(safe-area-inset-top));left:20px;right:80px;color:#fff;text-align:left;text-shadow:0 0 6px #000}.ch-vw-t b{display:block;font:600 17px var(--font-head)}.ch-vw-t small{font-size:13px}
 /* giao thành việc: cùng kiểu ô nhập với các màn chat */
 .ch-task .ant-form-item-label>label{font-weight:600;color:var(--muted)}.ch-task .ant-input,.ch-task .ant-picker,.ch-task .ant-select-selector{background:#f0f2f6!important;border-color:transparent!important;border-radius:15px!important;font-size:16px!important}
-.ch-task .ant-input:not(textarea),.ch-task .ant-picker,.ch-task .ant-select-selector{min-height:50px}.ch-task .sg{border:0!important;padding-top:calc(16px + env(safe-area-inset-top))!important}.ch-task .ant-space,.ch-task .ant-space-item,.ch-task .ant-picker,.ch-task .ant-select{width:100%!important}
+.ch-task .ant-input:not(textarea),.ch-task .ant-picker,.ch-task .ant-select-selector{min-height:50px}.ch-task .sg{border:0!important;padding-top:calc(8px + env(safe-area-inset-top))!important}.ch-task .ant-space,.ch-task .ant-space-item,.ch-task .ant-picker,.ch-task .ant-select{width:100%!important}
 .ch-task .ant-select-single:not(.ant-select-auto-complete){height:50px}.ch-task .ant-select-multiple .ant-select-selector{display:flex;align-items:center}.ch-task .ant-select-multiple .ant-select-selection-wrap{align-self:center}
 .ch-task .ant-btn{border-radius:25px;height:50px!important}
 /* 2102 và công tắc thông báo */

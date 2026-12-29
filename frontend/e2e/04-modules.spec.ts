@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ADMIN_PW, ADMIN_USER, login, openCode, toast } from './helpers'
+import { ADMIN_PW, ADMIN_USER, crudAdd, fillCrud, login, openCode, toast } from './helpers'
 
 // 1008: tắt / bật khối Kho và HRM. Chạy sau cùng; luôn bật lại hết khi xong.
 const apiGet = (page: Page, path: string) => page.evaluate(async (p) => {
@@ -22,7 +22,8 @@ async function groupOn(page: Page, g: string) {
   await open1008(page)
   const b = page.getByTestId(`group-on-${g}`)
   await expect(page.getByTestId(`group-${g}`)).toBeVisible()
-  if (await b.isEnabled()) { await b.click(); await toast(page, /Đã cập nhật phân hệ/) }
+  if (await b.isEnabled()) await b.click()
+  await expect(b).toBeDisabled() // bật xong thật rồi mới đi tiếp; thông báo có thể là của lần trước
 }
 
 test.describe('Bật / tắt phân hệ', () => {
@@ -79,4 +80,28 @@ test.describe('Bật / tắt phân hệ', () => {
     await expect(page.locator('.nav-h').filter({ hasText: /Nhân sự|Kho/ })).toHaveCount(0)
     await expect(page.locator('.nav-h').filter({ hasText: 'Hệ thống' })).toHaveCount(1)
   })
+})
+
+test('ô tiền: gõ từng phím ra đúng số, lưu đúng số', async ({ page }) => {
+  await login(page, ADMIN_USER, ADMIN_PW)
+  await page.goto('/f/1201')
+  await page.getByTestId('crud-add').click()
+  const luong = page.getByTestId('fld-base_salary')
+  await luong.click()
+  await luong.pressSequentially('12500000')
+  await expect(luong).toHaveValue('12.500.000')
+  await luong.press('Backspace')
+  await expect(luong).toHaveValue('1.250.000')
+  await luong.pressSequentially('5')
+  await fillCrud(page, { full_name: 'Nguyễn Văn Bách', dept_id: { pick: 'Kho vận' } })
+  const req = page.waitForRequest((r) => r.method() === 'POST' && !!r.postData()?.includes('Nguyễn Văn Bách'))
+  await page.getByTestId('crud-save').click()
+  expect((await req).postData()).toMatch(/"base_salary":"?12500005/)
+  // Tên đăng nhập viết tắt từ họ tên, người thứ hai trùng tên thì thêm số
+  const acc = page.locator('.ant-modal').filter({ hasText: 'Đã tạo tài khoản' })
+  await expect(acc.locator('b.mono').first()).toHaveText(/^bachnv\d*$/)
+  const first = Number((await acc.locator('b.mono').first().textContent())!.slice(6) || 1)
+  await acc.getByTestId('acc-close').click()
+  await crudAdd(page, { full_name: 'Nguyen Van Bach', dept_id: { pick: 'Kho vận' } })
+  await expect(acc.locator('b.mono').first()).toHaveText(`bachnv${first + 1}`)
 })

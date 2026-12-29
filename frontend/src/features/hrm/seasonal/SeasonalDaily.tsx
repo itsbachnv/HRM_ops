@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Empty, Input, InputNumber, Select, Spin } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Input, Select, Spin } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { EditOutlined, LeftOutlined, LockOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -7,7 +8,7 @@ import { api, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
 import { useMobile } from '../../../app/useMobile'
 import { PageHeader } from '../../../components/PageHeader'
-import { fmtNumInput, iso, money, num, parseNumVN, unaccent } from '../../../utils/format'
+import { iso, money, num, unaccent } from '../../../utils/format'
 import { AddWorkers, EditWorker, type Rates } from './WorkerSheet'
 
 type Row = {
@@ -99,8 +100,8 @@ export function SeasonalDailyPage() {
                 {(!off || !!v.work_value) && v.work_value !== 0 && (
                   <div className="tv-in">
                     <label>Số kg làm được
-                      <InputNumber size="large" min={0} max={1000000} inputMode="decimal" disabled={off} value={v.kg || null} placeholder="0" addonAfter="kg" style={{ width: '100%' }}
-                        formatter={(x) => fmtNumInput(x as any)} parser={(x) => parseNumVN(x) as any} onChange={(x) => set(r, { kg: Number(x ?? 0) })} data-testid={`tv-kg-${r.emp_code}`} /></label>
+                      <NumInput size="large" min={0} max={1000000} inputMode="decimal" disabled={off} value={v.kg || null} placeholder="0" addonAfter="kg" style={{ width: '100%' }}
+                        onChange={(x) => set(r, { kg: Number(x ?? 0) })} data-testid={`tv-kg-${r.emp_code}`} /></label>
                     <label>Tăng ca
                       <Select size="large" disabled={off} value={v.ot_hours} onChange={(x) => set(r, { ot_hours: x })} style={{ width: '100%' }} aria-label="Giờ tăng ca"
                         options={[...new Set([...Array.from({ length: 17 }, (_, i) => i / 2), v.ot_hours])].sort((a, b) => a - b).map((x) => ({ value: x, label: x ? `${num(x)} giờ` : 'Không' }))} /></label>

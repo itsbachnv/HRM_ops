@@ -1,6 +1,7 @@
 import { App, Button, Col, Drawer, Empty, Form, Input, Modal, Popconfirm, Row, Space, Spin, Table, Tabs, Tag, Upload } from 'antd'
 import { DeleteOutlined, DownloadOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
 import { Popup } from 'antd-mobile'
+import { SheetHead } from '../Sheet'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { api, download } from '../../api/client'
@@ -252,7 +253,7 @@ export function CrudForm({ meta, id, onClose, onSaved, readOnly }: { meta: Meta;
   if (mobile) {
     return (
       <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '94vh', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--line)', fontWeight: 700 }} className="sg">{title}</div>
+        <SheetHead title={title} onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{body}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer || <Button block onClick={onClose}>Đóng</Button>}</div>
       </Popup>

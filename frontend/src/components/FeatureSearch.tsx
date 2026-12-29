@@ -1,3 +1,4 @@
+import { CloseOutlined } from '@ant-design/icons'
 import { Input, Modal } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -42,8 +43,9 @@ export function FeatureSearch({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <Modal open={open} onCancel={onClose} footer={null} closable={false} width={mobile ? '100%' : 560}
       style={mobile ? { top: 0, maxWidth: '100vw', margin: 0, padding: 0 } : { top: '12vh' }}
-      styles={{ content: { padding: 8, ...(mobile ? { minHeight: '100vh', borderRadius: 0 } : {}) } }} destroyOnClose>
+      styles={{ content: { padding: 8, ...(mobile ? { minHeight: '100vh', borderRadius: 0, paddingTop: 'calc(8px + env(safe-area-inset-top))' } : {}) } }} destroyOnClose>
       <Input ref={ref} size="large" variant="borderless" placeholder="Gõ mã (1101) hoặc tên tính năng…" value={q} data-testid="feature-search-input"
+        suffix={<button type="button" className="ibtn" aria-label="Đóng" data-testid="sheet-x" onClick={onClose}><CloseOutlined /></button>}
         style={{ fontSize: 18, height: 52 }}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {

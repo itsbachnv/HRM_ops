@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Empty, Input, InputNumber, Segmented, Select, Spin, Tag } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Input, Segmented, Select, Spin, Tag } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -129,7 +130,7 @@ function AccountSheet({ d, onClose, onSaved }: { d: Debt; onClose: () => void; o
   return (
     <Sheet title={d.name} onClose={onClose} footer={<><Button onClick={onClose}>Hủy</Button><Button type="primary" loading={save.isPending} onClick={() => save.mutate()}>Lưu</Button></>}>
       <label className="tv-l">Nợ đầu kỳ<Money value={v.opening_debt} onChange={(x) => setV({ ...v, opening_debt: x })} /><span className="small muted">Số khách còn nợ từ trước khi dùng phần mềm.</span></label>
-      <label className="tv-l">Hạn thanh toán<InputNumber size="large" min={0} max={365} precision={0} inputMode="numeric" value={v.term_days} onChange={(x) => setV({ ...v, term_days: x })} addonAfter="ngày" style={{ width: '100%' }} /><span className="small muted">Để trống nếu không theo dõi quá hạn.</span></label>
+      <label className="tv-l">Hạn thanh toán<NumInput size="large" min={0} max={365} precision={0} inputMode="numeric" value={v.term_days} onChange={(x) => setV({ ...v, term_days: x })} addonAfter="ngày" style={{ width: '100%' }} /><span className="small muted">Để trống nếu không theo dõi quá hạn.</span></label>
       <label className="tv-l">Điện thoại<Input size="large" inputMode="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></label>
       <label className="tv-l">Địa chỉ<Input size="large" value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} /></label>
     </Sheet>

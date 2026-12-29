@@ -1,10 +1,11 @@
 import { Checkbox, DatePicker, Input, InputNumber, Select, Switch, Tag } from 'antd'
+import { NumInput } from '../NumInput'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { api, qs } from '../../api/client'
 import { FileInput } from '../common'
 import { sg, SuggestInput } from '../Suggest'
-import { fdate, fdatetime, fmtNumInput, money, num, parseNumVN } from '../../utils/format'
+import { fdate, fdatetime, money, num } from '../../utils/format'
 
 export type MetaField = {
   field_name: string
@@ -77,9 +78,8 @@ export function FieldInput({ code, f, value, onChange, disabled, placeholder }: 
       return <Input.Password {...common} autoComplete="new-password" value={value} onChange={(e) => onChange?.(e.target.value)} />
     case 'NUMBER':
       return (
-        <InputNumber {...common} style={{ width: '100%' }} value={value} onChange={onChange} inputMode="decimal"
-          formatter={vnFmt(f) ? (v) => fmtNumInput(v as any) : undefined}
-          parser={vnFmt(f) ? (v) => parseNumVN(v) as any : undefined} />
+        vnFmt(f) ? <NumInput {...common} style={{ width: '100%' }} value={value} onChange={onChange} money={/salary|price|amount|debt/.test(f.field_name)} />
+          : <InputNumber {...common} style={{ width: '100%' }} value={value} onChange={onChange} inputMode="decimal" />
       )
     case 'DATE':
       return <DatePicker {...common} style={{ width: '100%' }} format="DD/MM/YYYY" value={value ? dayjs(value) : null}

@@ -1,4 +1,5 @@
-import { App, AutoComplete, Button, DatePicker, Input, InputNumber, Segmented, Select } from 'antd'
+import { App, AutoComplete, Button, DatePicker, Input, Segmented, Select } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -6,7 +7,7 @@ import { useRef, useState } from 'react'
 import { api, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
 import { Money, Sheet } from '../../../components/Sheet'
-import { fdate, fmtNumInput, iso, money, num, parseNumVN, unaccent } from '../../../utils/format'
+import { fdate, iso, money, num, unaccent } from '../../../utils/format'
 
 export type Line = { product: string; bags: number | null; bag_kg: number | null; extra_kg: number | null; unit_price: number | null }
 export type Order = {
@@ -23,8 +24,8 @@ const EMPTY: Line = { product: '', bags: null, bag_kg: 25, extra_kg: null, unit_
 const match = (kw: string, o: any) => unaccent(String(o?.value ?? '')).includes(unaccent(kw))
 
 function Num({ label, value, onChange, suffix, testId, integer }: { label: string; value: number | null; onChange: (v: number | null) => void; suffix: string; testId?: string; integer?: boolean }) {
-  return <label className="tv-l">{label}<InputNumber size="large" min={0} precision={integer ? 0 : undefined} inputMode={integer ? 'numeric' : 'decimal'} value={value} onChange={(v) => onChange(v as number | null)} addonAfter={suffix}
-    style={{ width: '100%' }} formatter={(x) => fmtNumInput(x as any)} parser={(x) => parseNumVN(x) as any} data-testid={testId} /></label>
+  return <label className="tv-l">{label}<NumInput size="large" min={0} precision={integer ? 0 : undefined} inputMode={integer ? 'numeric' : 'decimal'} value={value} onChange={(v) => onChange(v as number | null)} addonAfter={suffix}
+    style={{ width: '100%' }} money={suffix.startsWith('đ')} data-testid={testId} /></label>
 }
 
 /** Lập / sửa phiếu xuất: khách → hàng (bao × kg/bao) → tiền. */

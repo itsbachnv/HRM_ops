@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Form, Input, InputNumber, message, Modal, Select, Space, Tag } from 'antd'
+import { Alert, Button, DatePicker, Form, Input, message, Modal, Select, Space, Tag } from 'antd'
+import { NumInput } from '../../components/NumInput'
 import { DataTable } from '../../components/DataTable'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
@@ -186,10 +187,10 @@ export function SupplierQuotesPage() {
               return <Space key={key} align="baseline" style={{ display: 'flex' }}>
                 <span style={{ width: 260 }}>{item.description} · {Number(item.quantity).toLocaleString('vi-VN')} {item.unit}</span>
                 <span className="small">Ước tính: {money(item.estimated_unit_price)}</span>
-                <Form.Item name={[name, 'request_item_id']} hidden><InputNumber /></Form.Item>
+                <Form.Item name={[name, 'request_item_id']} hidden><NumInput /></Form.Item>
                 <Form.Item name={[name, 'unit_price']} label="Giá báo / đơn vị"
                   rules={[{ required: true }, { type: 'number', min: 0, max: Number(item.estimated_unit_price) }]}>
-                  <InputNumber min={0} max={Number(item.estimated_unit_price)} precision={2} />
+                  <NumInput money min={0} max={Number(item.estimated_unit_price)} precision={2} />
                 </Form.Item>
               </Space>
             })}

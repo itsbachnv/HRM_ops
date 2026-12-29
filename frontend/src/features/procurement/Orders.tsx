@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Form, Input, InputNumber, message, Modal, Space, Tag } from 'antd'
+import { Button, Form, Input, message, Modal, Space, Tag } from 'antd'
+import { NumInput } from '../../components/NumInput'
 import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
@@ -113,7 +114,7 @@ export function PurchaseOrdersPage() {
           return remaining > 0 && <Space key={item.id} align="baseline" style={{ display: 'flex' }}>
             <span style={{ width: 260 }}>{item.description} · còn {remaining.toLocaleString('vi-VN')} {item.unit}</span>
             <Form.Item name={['quantities', item.id]} label="Nhận đợt này" rules={[{ type: 'number', min: 0, max: remaining }]}>
-              <InputNumber min={0} max={remaining} precision={3} />
+              <NumInput min={0} max={remaining} precision={3} />
             </Form.Item>
           </Space>
         })}

@@ -28,6 +28,7 @@ export default defineConfig({
     { name: 'modules', use: desktop, testMatch: /[\/]04-.*\.spec\.ts/, dependencies: ['close'] },
     { name: 'chat', use: desktop, testMatch: /[\/]05-.*\.spec\.ts/, dependencies: ['setup'] },
     // Rà bố cục mọi màn ở 4 độ rộng (chạy riêng, cần dữ liệu từ setup): npx playwright test --project=layout
+    { name: 'popup', use: desktop, testMatch: /[\/]popup\.spec\.ts/, fullyParallel: true },
     { name: 'layout', use: desktop, testMatch: /[\/]layout\.spec\.ts/ },
   ],
 })

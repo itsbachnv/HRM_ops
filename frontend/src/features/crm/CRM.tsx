@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Form, Input, InputNumber, message, Modal, Segmented, Select, Space, Tag } from 'antd'
+import { Button, Form, Input, message, Modal, Segmented, Select, Space, Tag } from 'antd'
+import { NumInput } from '../../components/NumInput'
 import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
@@ -216,10 +217,10 @@ export function SalesPipelinePage() {
           <Form.Item name="title" label="Tên cơ hội" rules={[{ required: true }]}><Input maxLength={200} /></Form.Item>
           <Space style={{ display: 'flex' }} align="start">
             <Form.Item name="stage" label="Giai đoạn"><Select options={Object.entries(STAGES).filter(([k]) => k !== 'LOST').map(([value, x]) => ({ value, label: x.title }))} /></Form.Item>
-            <Form.Item name="probability" label="Xác suất (%)"><InputNumber min={0} max={100} style={{ width: '100%' }} /></Form.Item>
+            <Form.Item name="probability" label="Xác suất (%)"><NumInput min={0} max={100} style={{ width: '100%' }} /></Form.Item>
           </Space>
           <Space style={{ display: 'flex' }} align="start">
-            <Form.Item name="expected_value" label="Giá trị dự kiến"><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+            <Form.Item name="expected_value" label="Giá trị dự kiến"><NumInput money min={0} style={{ width: '100%' }} /></Form.Item>
             <Form.Item name="expected_close_date" label="Ngày dự kiến chốt"><Input type="date" /></Form.Item>
           </Space>
           <Form.Item name="notes" label="Ghi chú"><Input.TextArea rows={2} /></Form.Item>

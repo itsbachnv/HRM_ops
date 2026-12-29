@@ -62,9 +62,9 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
         dept_id: { pick: dept }, position_id: { pick: pos }, emp_type: { pick: type }, salary_type: { pick: sal },
         join_date: { date: '01/06/2026' }, id_number: `0790${String(i).padStart(8, '0')}`, base_salary: base, insurance_salary: ins,
       })
-      // Tài khoản tự tạo cùng hồ sơ, tên đăng nhập = mã NV
+      // Tài khoản tự tạo cùng hồ sơ, tên đăng nhập viết tắt từ họ tên
       const acc = page.locator('.ant-modal').filter({ hasText: 'Đã tạo tài khoản' })
-      await expect(acc).toContainText(`nv000${i}`)
+      await expect(acc).toContainText(['quantv', 'kelt', 'dieupv', 'annv', 'bochv', 'xepdv', 'hangvv'][i - 1])
       tempPw = (await acc.getByTestId('acc-password').textContent()) ?? ''
       await acc.getByTestId('acc-close').click()
       await expect(acc).toBeHidden()
@@ -80,7 +80,7 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
   })
 
   test('nhân viên mới đăng nhập bằng mật khẩu tạm, bị bắt đổi, chỉ có quyền nhân viên', async ({ page }) => {
-    await login(page, 'nv0007', USER_PW, { firstPassword: tempPw })
+    await login(page, 'hangvv', USER_PW, { firstPassword: tempPw })
     await expect(page.locator('.side')).toBeVisible()
     await page.goto('/f/1201')
     await expect(page.getByText('Không có quyền').first()).toBeVisible()
@@ -113,7 +113,7 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
     for (const [u, emp, role] of users) {
       await page.locator('.ant-table-row').filter({ hasText: emp }).first().click()
       await expect(page.getByTestId('crud-form')).toBeVisible()
-      await expect(page.getByTestId('fld-username')).toHaveValue(/^nv000\d$/)
+      await expect(page.getByTestId('fld-username')).toHaveValue(/^(quantv|kelt|dieupv|annv|bochv)$/)
       await fillCrud(page, { username: u, password: USER_PW, ...(role === 'Nhân viên' ? {} : { role_codes: { picks: [role] } }), must_change_pw: false })
       await page.getByTestId('crud-save').click()
       await expect(page.getByTestId('crud-form')).toBeHidden()

@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Empty, Input, InputNumber, Modal, Segmented, Select, Space, Spin, Table, Tag, Tooltip, Upload } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Input, Modal, Segmented, Select, Space, Spin, Table, Tag, Tooltip, Upload } from 'antd'
+import { NumInput } from '../../../components/NumInput'
 import { DataTable } from '../../../components/DataTable'
 import { CameraOutlined, CheckOutlined, DownloadOutlined, InboxOutlined, ReloadOutlined, RotateRightOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +13,7 @@ import { StatusTag } from '../../../components/common'
 import { CameraCapture, canLiveCamera } from '../../../components/CameraCapture'
 import { PartnerLoBox } from './Settle'
 import { PageHeader } from '../../../components/PageHeader'
-import { fdatetime, fmtNumInput, iso, money, num, parseNumVN, VT_STATUS } from '../../../utils/format'
+import { fdatetime, iso, money, num, VT_STATUS } from '../../../utils/format'
 import { TripForm, type TripPrefill } from '../loading/TripForm'
 import { sg, SuggestInput } from '../../../components/Suggest'
 
@@ -74,7 +75,7 @@ export function UploadPage() {
   const loField = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
       <b className="small" style={{ whiteSpace: 'nowrap' }}>Số lồ trên xe</b>
-      <InputNumber min={0} value={loCount} onChange={(v) => setLoCount(v as number | null)} placeholder="nếu có" inputMode="numeric" style={{ width: mobile ? undefined : 110, flex: mobile ? 1 : undefined }} data-testid="vt-lo-count" />
+      <NumInput min={0} value={loCount} onChange={(v) => setLoCount(v as number | null)} placeholder="nếu có" inputMode="numeric" style={{ width: mobile ? undefined : 110, flex: mobile ? 1 : undefined }} data-testid="vt-lo-count" />
       {!mobile && <span className="small muted">áp cho ảnh gửi tiếp theo</span>}
     </div>
   )
@@ -150,7 +151,7 @@ export function UploadPage() {
           <>
             <img src={fileUrl(edit.file_id)} alt="" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', background: 'var(--panel)', borderRadius: 8, marginBottom: 12 }} />
             <div className="fld"><b className="small">Số lồ</b>
-              <InputNumber min={0} value={edit.lo_count} onChange={(v) => setEdit({ ...edit, lo_count: v })} style={{ width: '100%' }} inputMode="numeric" data-testid="vt-driver-lo" />
+              <NumInput min={0} value={edit.lo_count} onChange={(v) => setEdit({ ...edit, lo_count: v })} style={{ width: '100%' }} inputMode="numeric" data-testid="vt-driver-lo" />
             </div>
             <div className="fld"><b className="small">Ghi chú cho người duyệt</b>
               <Input.TextArea rows={2} value={edit.driver_note ?? ''} onChange={(e) => setEdit({ ...edit, driver_note: e.target.value })} placeholder="vd: lồ to, 2 lồ hỏng…" />
@@ -278,8 +279,8 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
   const hard = (t.issues ?? []).filter((i: any) => i.hard)
   const fieldInput = (f: string) => {
     if (f === 'weigh_time') return <DatePicker showTime format="DD/MM/YYYY HH:mm" value={v.weigh_time} onChange={(d) => set(f, d)} disabled={!editable} style={{ width: '100%' }} inputReadOnly={mobile} data-testid={`vt-${f}`} />
-    if (NUM_FIELDS.has(f)) return <InputNumber value={v[f]} onChange={(x) => set(f, x)} disabled={!editable} style={{ width: '100%' }} inputMode="decimal" data-testid={`vt-${f}`}
-      formatter={(x) => fmtNumInput(x as any)} parser={(x) => parseNumVN(x) as any}
+    if (NUM_FIELDS.has(f)) return <NumInput value={v[f]} onChange={(x) => set(f, x)} disabled={!editable} style={{ width: '100%' }} inputMode="decimal" data-testid={`vt-${f}`}
+      money={f === 'unit_price' || f === 'amount'}
       addonAfter={f === 'unit_price' ? <Select value={v.price_unit ?? 'TON'} onChange={(u) => set('price_unit', u)} disabled={!editable} options={[{ value: 'TON', label: 'đ/tấn' }, { value: 'KG', label: 'đ/kg' }]} style={{ width: 86 }} /> : undefined} />
     const key = ({ customer: 'vt.customer', goods_name: 'vt.goods', driver_name: 'vt.driver' } as Record<string, string>)[f]
     return <SuggestInput source={key ? sg.key(key) : null} value={v[f] ?? ''} onChange={(x) => set(f, x)} disabled={!editable} data-testid={`vt-${f}`} />

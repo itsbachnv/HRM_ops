@@ -80,6 +80,28 @@ export function parseNumVN(s: string | undefined | null): string {
   return v
 }
 
+const GROUPED = /^-?\d{1,3}(\.\d{3})+(,\d*)?\.?$/
+
+/**
+ * Đọc chữ trong ô sau một lần gõ / xóa, biết chữ ngay trước đó: ô đang hiện "2.000", gõ thêm 0 thành "2.0000" là 20000;
+ * xóa một số của "25.000" thành "25.00" là 2500. Dán cả số thì đọc như parseNumVN.
+ */
+export function typedNumVN(prev: string, text: string, money = false): string {
+  let a = 0
+  while (a < prev.length && a < text.length && prev[a] === text[a]) a++
+  let b = 0
+  while (b < prev.length - a && b < text.length - a && prev[prev.length - 1 - b] === text[text.length - 1 - b]) b++
+  // Gõ thêm một phím, hoặc chỉ xóa bớt
+  const typed = a + b === prev.length ? text.length - prev.length <= 1 : a + b === text.length
+  if (!typed || !text.includes('.')) return parseNumVN(text)
+  const clean = (s: string) => s.replace(/[\s₫đ.]/g, '').replace(',', '.')
+  if (money) return clean(text)
+  if (!GROUPED.test(prev)) return parseNumVN(text)
+  // Gõ dấu chấm sau "2.000": bàn phím không có dấu phẩy thì chấm này là phần lẻ
+  if (prev.endsWith('.') && text.startsWith(prev)) return clean(prev) + '.' + clean(text.slice(prev.length))
+  return clean(text)
+}
+
 /** Hiển thị số trong ô nhập: nhóm nghìn bằng ".", phần lẻ bằng ",". */
 export function fmtNumInput(v: string | number | undefined | null): string {
   if (v === undefined || v === null || v === '') return ''

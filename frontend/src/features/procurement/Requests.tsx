@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Form, Input, InputNumber, message, Modal, Space, Tag } from 'antd'
+import { Button, Form, Input, message, Modal, Space, Tag } from 'antd'
+import { NumInput } from '../../components/NumInput'
 import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'
@@ -96,9 +97,9 @@ export function PurchaseRequestsPage() {
                 {fields.map(({ key, name, ...rest }) => (
                   <Space key={key} align="baseline" style={{ display: 'flex' }}>
                     <Form.Item {...rest} name={[name, 'description']} rules={[{ required: true }]}><Input placeholder="Tên hàng hóa / dịch vụ" style={{ width: 235 }} /></Form.Item>
-                    <Form.Item {...rest} name={[name, 'quantity']} rules={[{ required: true }]}><InputNumber min={0.001} precision={3} placeholder="SL" /></Form.Item>
+                    <Form.Item {...rest} name={[name, 'quantity']} rules={[{ required: true }]}><NumInput min={0.001} precision={3} placeholder="SL" /></Form.Item>
                     <Form.Item {...rest} name={[name, 'unit']} rules={[{ required: true }]}><Input placeholder="Đơn vị" style={{ width: 90 }} /></Form.Item>
-                    <Form.Item {...rest} name={[name, 'estimated_unit_price']} rules={[{ required: true }]}><InputNumber min={0} precision={2} placeholder="Đơn giá" /></Form.Item>
+                    <Form.Item {...rest} name={[name, 'estimated_unit_price']} rules={[{ required: true }]}><NumInput money min={0} precision={2} placeholder="Đơn giá" /></Form.Item>
                     <Button danger type="text" disabled={fields.length < 2} onClick={() => remove(name)}>Xóa</Button>
                   </Space>
                 ))}
