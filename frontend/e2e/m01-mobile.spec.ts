@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, toast, USER_PW } from './helpers'
+import { ADMIN_PW, ADMIN_USER, login, toast, USER_PW } from './helpers'
 
 // Giao diện điện thoại (≤760px): tab bar, nút chấm công lớn, bottom sheet.
 test.describe.serial('m01 · Mobile', () => {
@@ -32,5 +32,18 @@ test.describe.serial('m01 · Mobile', () => {
     await expect(page.getByText('1102')).toBeVisible()
     await expect(page.getByText('1201')).toHaveCount(0)
     await page.screenshot({ path: 'e2e-shots/m01-more.png' })
+  })
+
+  test('đang ở màn mở từ “Thêm”, bấm lại “Thêm” vẫn mở được menu', async ({ page }) => {
+    await login(page, ADMIN_USER, ADMIN_PW)
+    const more = page.locator('.m-tabbar').getByText('Thêm')
+    const menu = page.locator('.m-more')
+    for (const name of ['Hồ sơ nhân sự', 'Phòng ban', 'Chức vụ']) {
+      await more.click()
+      await expect(menu).toBeVisible()
+      await menu.getByText(name, { exact: true }).click()
+      await expect(menu).toBeHidden()
+      await expect(page.locator('.m-top')).toContainText(name)
+    }
   })
 })

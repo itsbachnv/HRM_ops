@@ -49,12 +49,13 @@ export function MobileShell({ children }: { children: ReactNode }) {
       </header>
       <main className="m-page">{children}</main>
       <div className="m-tabbar">
-        <TabBar activeKey={active} onChange={(k) => { if (k === 'more') setMore(true); else { setMore(false); nav(k) } }}>
+        <TabBar activeKey={active} onChange={(k) => { if (k !== 'more') { setMore(false); nav(k) } }}>
           <TabBar.Item key="/" icon={(on: boolean) => (on ? <HomeFilled /> : <HomeOutlined />)} title="Trang chủ" />
           {tabs.map((t) => (
             <TabBar.Item key={t.key} icon={(on: boolean) => (on ? t.on : t.icon)} title={t.title} badge={badges[t.code] ? badges[t.code] : undefined} />
           ))}
-          <TabBar.Item key="more" icon={(on: boolean) => (on ? <AppstoreFilled /> : <AppstoreOutlined />)} title="Thêm" />
+          {/* onClick, không dùng onChange: ở màn mở từ “Thêm” thì tab này đang chọn sẵn, onChange không chạy khi bấm lại */}
+          <TabBar.Item key="more" onClick={() => setMore(true)} icon={(on: boolean) => (on ? <AppstoreFilled /> : <AppstoreOutlined />)} title="Thêm" />
         </TabBar>
       </div>
       <Popup visible={more} onMaskClick={() => setMore(false)} className="m-sheet" bodyClassName="m-more" bodyStyle={{ maxHeight: '86vh', overflowY: 'auto', padding: '8px 12px calc(24px + env(safe-area-inset-bottom))' }}>
