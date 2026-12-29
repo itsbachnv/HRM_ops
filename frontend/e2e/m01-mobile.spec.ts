@@ -16,7 +16,7 @@ test.describe.serial('m01 · Mobile', () => {
 
   test('xem lịch và hoàn thành việc trên điện thoại', async ({ page }) => {
     await login(page, 'bx.boc', USER_PW)
-    await page.locator('.m-tabbar').getByText('Lịch').click()
+    await page.getByRole('navigation', { name: 'Mở nhanh' }).getByText('Lịch làm việc').click()
     await expect(page.locator('.mcal')).toBeVisible()
     await page.screenshot({ path: 'e2e-shots/m01-calendar.png' })
     await page.locator('.m-tabbar').getByText('Công việc').click()

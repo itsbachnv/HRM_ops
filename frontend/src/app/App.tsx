@@ -10,6 +10,7 @@ import { ChangePasswordForm } from '../features/system/ChangePassword'
 import { HomePage } from '../features/home/Home'
 import { CrudPage } from '../components/CrudView/CrudView'
 import { CUSTOM_SCREENS } from './routes'
+import { useChatSocket } from '../features/chat/socket'
 
 function FeatureRoute() {
   const { code = '' } = useParams()
@@ -27,6 +28,7 @@ function FeatureRoute() {
 export function App() {
   const { me, loading, logout } = useAuth()
   const mobile = useMobile()
+  useChatSocket()
   if (loading) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}><Spin size="large" /></div>
   if (!me) return <LoginPage />
   if (me.must_change_pw)

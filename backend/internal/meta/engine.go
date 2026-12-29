@@ -328,6 +328,10 @@ func (e *Engine) QueryRO(ctx context.Context, sql string, args ...any) ([]map[st
 
 // TableColumns trả cột của bảng gốc (tên -> kiểu) để kiểm tra & ép kiểu khi ghi.
 func (e *Engine) TableColumns(ctx context.Context, table string) (map[string]string, error) {
+	// Tin nhắn riêng tư: không khai làm bảng ghi được, vì khi sửa / xóa nội dung cũ sẽ lọt vào nhật ký
+	if strings.HasPrefix(strings.ToLower(table), "chat_") {
+		return nil, platform.BadRequest("Bảng %s là dữ liệu tin nhắn, không khai báo ở đây được", table)
+	}
 	e.colsMu.Lock()
 	defer e.colsMu.Unlock()
 	if c, ok := e.cols[table]; ok {

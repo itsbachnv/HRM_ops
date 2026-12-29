@@ -1,0 +1,145 @@
+package chat
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"hrm-ops/internal/rbac"
+)
+
+// Event chỉ báo "có gì đó đổi ở phòng này"; nội dung máy khách lấy qua API nên luôn được kiểm tra quyền lại.
+type Event struct {
+	T    string `json:"t"` // room: có tin / đổi tin; read: có người đọc; list: danh sách phòng đổi
+	Room int64  `json:"room,omitempty"`
+}
+
+type conn struct{ ch chan []byte }
+
+// Hub giữ các kết nối đang mở theo người dùng (một tiến trình; chạy nhiều máy chủ thì cần thêm kênh chung).
+type Hub struct {
+	mu    sync.Mutex
+	users map[int64]map[*conn]bool
+}
+
+func NewHub() *Hub { return &Hub{users: map[int64]map[*conn]bool{}} }
+
+func (h *Hub) add(uid int64) *conn {
+	c := &conn{ch: make(chan []byte, 64)}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.users[uid] == nil {
+		h.users[uid] = map[*conn]bool{}
+	}
+	h.users[uid][c] = true
+	return c
+}
+
+func (h *Hub) remove(uid int64, c *conn) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.users[uid][c] {
+		delete(h.users[uid], c)
+		close(c.ch)
+	}
+	if len(h.users[uid]) == 0 {
+		delete(h.users, uid)
+	}
+}
+
+func (h *Hub) Online(uid int64) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.users[uid]) > 0
+}
+
+// Send không bao giờ chặn: kết nối quá chậm thì bị ngắt, máy khách nối lại và tự lấy phần thiếu.
+func (h *Hub) Send(uids []int64, e Event) {
+	b, _ := json.Marshal(e)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, u := range uids {
+		for c := range h.users[u] {
+			select {
+			case c.ch <- b:
+			default:
+				delete(h.users[u], c)
+				close(c.ch)
+			}
+		}
+	}
+}
+
+// WS: GET /api/chat/ws. Tin đầu tiên máy khách gửi là access token (không để trên URL cho khỏi lọt vào nhật ký).
+func (s *Service) WS(w http.ResponseWriter, r *http.Request) {
+	// Xác thực bằng token gửi trong kết nối, không dùng cookie, nên không cần chặn theo Origin
+	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
+	if err != nil {
+		return
+	}
+	defer ws.CloseNow()
+	ws.SetReadLimit(4096)
+	ctx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
+	defer cancel()
+
+	first, stop := context.WithTimeout(ctx, 10*time.Second)
+	_, tok, err := ws.Read(first)
+	stop()
+	if err != nil {
+		return
+	}
+	p, err := s.Verify(ctx, string(tok))
+	if err != nil || !allowed(p) {
+		ws.Close(4401, "unauthorized")
+		return
+	}
+	uid, ver := p.UserID, p.TokenVersion
+	c := s.Hub.add(uid)
+	defer s.Hub.remove(uid, c)
+	ctx = ws.CloseRead(ctx)
+	if ws.Write(ctx, websocket.MessageText, []byte(`{"t":"ready"}`)) != nil {
+		return
+	}
+	tick := time.NewTicker(25 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.Stop:
+			ws.Close(websocket.StatusGoingAway, "restart")
+			return
+		case b, ok := <-c.ch:
+			if !ok {
+				return
+			}
+			wc, done := context.WithTimeout(ctx, 10*time.Second)
+			err := ws.Write(wc, websocket.MessageText, b)
+			done()
+			if err != nil {
+				return
+			}
+		case <-tick.C:
+			// Khóa tài khoản, đổi mật khẩu, tắt phân hệ → ngắt kết nối
+			p, err := rbac.Load(ctx, s.DB, uid)
+			if err != nil || p.TokenVersion != ver || !allowed(p) {
+				ws.Close(4401, "revoked")
+				return
+			}
+			pc, done := context.WithTimeout(ctx, 10*time.Second)
+			err = ws.Ping(pc)
+			done()
+			if err != nil {
+				return
+			}
+		}
+	}
+}
+
+func allowed(p *rbac.Principal) bool {
+	return !p.MustChangePW && p.ModuleOn("21") && p.Can("2101", rbac.View)
+}

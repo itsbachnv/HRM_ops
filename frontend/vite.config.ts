@@ -39,8 +39,8 @@ export default defineConfig({
     port: 5200,
     strictPort: true,
     host: true,
-    proxy: { '/api': 'http://localhost:5100' },
+    proxy: { '/api': { target: 'http://localhost:5100', ws: true } },
   },
-  preview: { port: 5200, strictPort: true, proxy: { '/api': 'http://localhost:5100' } },
+  preview: { port: 5200, strictPort: true, proxy: { '/api': { target: 'http://localhost:5100', ws: true } } },
   build: { outDir: 'dist', chunkSizeWarningLimit: 2500 },
 })

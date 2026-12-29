@@ -1,5 +1,5 @@
 import { TabBar, Popup } from 'antd-mobile'
-import { CalendarOutlined, CheckSquareOutlined, ClockCircleOutlined, CarOutlined, AppstoreOutlined, AppstoreFilled, CalendarFilled, CheckSquareFilled, ClockCircleFilled, CarFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined } from '@ant-design/icons'
+import { MessageOutlined, CheckSquareOutlined, ClockCircleOutlined, CarOutlined, AppstoreOutlined, AppstoreFilled, MessageFilled, CheckSquareFilled, ClockCircleFilled, CarFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined } from '@ant-design/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth'
@@ -11,7 +11,7 @@ import { useBadges, initials } from './DesktopShell'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
 
 const TABS = [
-  { key: '/f/1301', code: '1301', title: 'Lịch', icon: <CalendarOutlined />, on: <CalendarFilled /> },
+  { key: '/f/2101', code: '2101', title: 'Tin nhắn', icon: <MessageOutlined />, on: <MessageFilled /> },
   { key: '/f/1303', code: '1303', title: 'Công việc', icon: <CheckSquareOutlined />, on: <CheckSquareFilled /> },
   { key: '/f/1101', code: '1101', title: 'Chấm công', icon: <ClockCircleOutlined />, on: <ClockCircleFilled /> },
   { key: '/f/1501', code: '1501', title: 'Xe hàng', icon: <CarOutlined />, on: <CarFilled /> },

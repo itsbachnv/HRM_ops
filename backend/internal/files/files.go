@@ -36,6 +36,12 @@ type Stored struct {
 var allowed = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".webp": true, ".gif": true, ".heic": true,
 	".pdf": true, ".doc": true, ".docx": true, ".xls": true, ".xlsx": true, ".txt": true}
 
+// contentType khi trả tệp: theo đuôi tệp, không theo loại do người tải lên khai (khai text/html là chạy được mã trong app).
+var contentType = map[string]string{".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif",
+	".heic": "image/heic", ".pdf": "application/pdf", ".txt": "text/plain; charset=utf-8", ".doc": "application/msword",
+	".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".xls": "application/vnd.ms-excel",
+	".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+
 func (s *Service) Routes(r chi.Router) {
 	r.Post("/files", platform.H(s.upload))
 	r.Get("/files/{id}", platform.H(s.download))
@@ -117,6 +123,13 @@ func (s *Service) canRead(ctx context.Context, p *rbac.Principal, id int64, uplo
 	if uploadedBy != nil && *uploadedBy == p.UserID {
 		return true
 	}
+	if p.Can("2101", rbac.View) { // tệp trong tin nhắn: đúng người trong cuộc trò chuyện
+		var ok bool
+		if s.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM chat_message_file f JOIN chat_message m ON m.id = f.message_id
+			JOIN v_chat_room_user v ON v.room_id = m.room_id WHERE f.file_id = $1 AND v.user_id = $2)`, id, p.UserID).Scan(&ok) == nil && ok {
+			return true
+		}
+	}
 	checks := []struct{ sql, feature string }{
 		{`SELECT EXISTS (SELECT 1 FROM hr_contract WHERE file_id = $1)`, "1202"},
 		{`SELECT EXISTS (SELECT 1 FROM hr_document WHERE file_id = $1)`, "1206"},
@@ -155,9 +168,10 @@ func (s *Service) download(w http.ResponseWriter, r *http.Request) error {
 		return platform.Forbidden("Không có quyền xem file này")
 	}
 	full := filepath.Join(s.Dir, filepath.Clean("/"+path))
-	if mime != "" {
-		w.Header().Set("Content-Type", mime)
+	if mime = contentType[strings.ToLower(filepath.Ext(path))]; mime == "" {
+		mime = "application/octet-stream"
 	}
+	w.Header().Set("Content-Type", mime)
 	w.Header().Set("Cache-Control", "private, max-age=86400")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`inline; filename="%s"`, strings.ReplaceAll(name, `"`, "")))
 	http.ServeFile(w, r, full)

@@ -17,6 +17,7 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"hrm-ops/internal/auth"
+	"hrm-ops/internal/chat"
 	"hrm-ops/internal/config"
 	"hrm-ops/internal/crm"
 	"hrm-ops/internal/files"
@@ -111,7 +112,9 @@ func main() {
 	// Phân hệ bật / tắt được ở màn 1008. Lõi (auth, meta, files, system, suggest) luôn chạy.
 	sched := &schedule.Service{DB: db}
 	att := &attendance.Service{DB: db}
+	chatSvc := &chat.Service{DB: db, Hub: chat.NewHub(), Verify: authSvc.Verify, Stop: ctx.Done()}
 	mods := []module.Module{
+		chatSvc.Module(),
 		// Khối HRM
 		att.Module(),
 		(&seasonal.Service{DB: db, Editable: att.Editable}).Module(),
@@ -149,6 +152,8 @@ func main() {
 		})
 	})
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
+	// Ngoài nhóm /api: kết nối giữ lâu, không chịu giới hạn 120 giây
+	r.Get("/api/chat/ws", chatSvc.WS)
 	r.Route("/api", func(api chi.Router) {
 		api.Use(middleware.Timeout(120 * time.Second))
 		api.Get("/zalo/webhook", vehSvc.ZaloWebhook)

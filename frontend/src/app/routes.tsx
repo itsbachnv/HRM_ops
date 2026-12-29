@@ -21,6 +21,8 @@ export const CUSTOM_SCREENS: Screens = {
   '1903': lazy(() => import('../features/procurement/Quotes').then((m) => ({ default: m.SupplierQuotesPage }))),
   '1904': lazy(() => import('../features/procurement/Suppliers').then((m) => ({ default: m.SuppliersPage }))),
   '1905': lazy(() => import('../features/procurement/Invoices').then((m) => ({ default: m.SupplierInvoicesPage }))),
+  '2101': lazy(() => import('../features/chat/Chat').then((m) => ({ default: m.ChatPage }))),
+  '2102': lazy(() => import('../features/chat/Teams').then((m) => ({ default: m.TeamsPage }))),
   ...HRM_SCREENS,
   ...KHO_SCREENS,
 }

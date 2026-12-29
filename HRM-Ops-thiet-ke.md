@@ -657,7 +657,7 @@ THỰC LĨNH (nháp)  = Lương theo công + OT + Phụ cấp + Bốc xếp − 
 | Thành phần | Thiết kế |
 |---|---|
 | Thanh trên | Tiêu đề màn + mã tính năng, nút quay lại khi ở màn con, nút tìm theo mã, avatar |
-| Thanh tab dưới | 5 tab: **Lịch** (13xx) · **Công việc** (1302/1303) · **Chấm công** (11xx) · **Xe hàng** (14xx, 15xx) · **Thêm** (toàn bộ tính năng, dạng dropdown theo phân hệ). Có badge số việc chờ |
+| Thanh tab dưới | Trang chủ · **Tin nhắn** (2101) · **Công việc** (1302/1303) · **Chấm công** (11xx) · **Xe hàng** (14xx, 15xx) · **Thêm** (toàn bộ tính năng, dạng dropdown theo phân hệ). Có badge số việc chờ |
 | Thao tác chính | Nút nổi (FAB) góc phải: giao việc, thêm bản ghi, khai báo bù… |
 | Hành động cuối màn | Thanh cố định phía trên tab: Lưu điểm danh, Xác nhận phiếu, Khóa bảng lương… (ngón cái với tới) |
 | Form | Bottom sheet cao 94% màn hình, nút Hủy / Lưu ở đáy |
@@ -1382,6 +1382,18 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 - Mật khẩu tạm ngẫu nhiên chỉ hiện một lần, không ghi vào DB hay nhật ký. Mất thì đặt lại ở 1001.
 - Loại NV “Thời vụ” không tự tạo. Nút **Tạo tài khoản** ở 1201 tạo cho hồ sơ cũ và người thời vụ (`GET /api/hr/accounts/missing`, `POST /api/hr/accounts`).
 - Chuyển “Nghỉ việc” hoặc xóa hồ sơ thì tài khoản bị khóa và đăng xuất ngay, trừ tài khoản có vai trò ADMIN. Đi làm lại thì mở khóa ở 1001.
+
+## 24. Tin nhắn (phân hệ 21)
+
+- **2101 Tin nhắn** (mọi vai trò), **2102 Đội trong tin nhắn** (mặc định chỉ ADMIN). Code: `backend/internal/chat`, `frontend/src/features/chat`, bảng `chat_*` (migration 31).
+- Ba loại phòng: `TEAM` nội bộ đội; `ASK` một người hỏi một đội, cả đội cùng thấy và một người **Nhận trả lời** (`NEW → DOING → DONE`, hỏi tiếp thì về `NEW`); `DM` hai người.
+- Thành viên đội = theo vai trò, theo phòng ban (gồm phòng con), hoặc thêm tay. Đội có sẵn: Toàn công ty (chỉ trưởng đội / quản trị gửi), Đội xe (**phải tự thêm người**), Kế toán, Nhân sự, Kho, Admin. Người mới vào đội xem được tin cũ của đội.
+- **Quyền đọc chỉ có một nguồn: view `v_chat_room_user`.** ADMIN không đọc được phòng mình không thuộc về; tự thêm mình vào đội thì đội thấy một dòng thông báo và có nhật ký. User `hrm_ro` (SQL ở 1004) không đọc được bảng `chat_*`, và 1004 không nhận bảng `chat_*` làm bảng ghi. Tệp đính kèm chỉ mở được bởi người trong phòng.
+- Nội dung lưu dạng thường trong DB (không mã hóa đầu cuối): người có quyền vào DB hoặc bản sao lưu đọc được.
+- Gửi qua API thường kèm `client_key` chống trùng; máy chủ ghi DB xong mới báo qua WebSocket `/api/chat/ws` (token gửi ở tin đầu, không nằm trên URL). WebSocket chỉ báo "phòng này có thay đổi"; máy khách lấy phần thiếu theo `after_rev`, nên mất mạng rồi nối lại không sót tin. Mất WebSocket thì tự hỏi lại mỗi 8 giây.
+- Hub nằm trong bộ nhớ một tiến trình. Chạy nhiều bản app thì phải thêm kênh chung (vd PostgreSQL `LISTEN/NOTIFY`).
+- Thu hồi trong 24 giờ, xóa hẳn nội dung. Tìm kiếm không dấu bằng `f_unaccent` + `pg_trgm`.
+- Đợt 2: thông báo đẩy khi đóng app, giao việc từ tin nhắn, đưa ảnh phiếu cân vào soát phiếu, thẻ chuyến hàng / phiếu tạm ứng, thời hạn giữ ảnh.
 
 ---
 

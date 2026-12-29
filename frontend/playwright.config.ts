@@ -26,6 +26,7 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /[\/]m01-.*\.spec\.ts/, dependencies: ['ops'] },
     { name: 'close', use: desktop, testMatch: /[\/]03-.*\.spec\.ts/, dependencies: ['mobile'] },
     { name: 'modules', use: desktop, testMatch: /[\/]04-.*\.spec\.ts/, dependencies: ['close'] },
+    { name: 'chat', use: desktop, testMatch: /[\/]05-.*\.spec\.ts/, dependencies: ['setup'] },
     // Rà bố cục mọi màn ở 4 độ rộng (chạy riêng, cần dữ liệu từ setup): npx playwright test --project=layout
     { name: 'layout', use: desktop, testMatch: /[\/]layout\.spec\.ts/ },
   ],

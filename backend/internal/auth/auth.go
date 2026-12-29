@@ -209,22 +209,29 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			platform.Fail(w, r, platform.Err(401, "UNAUTHORIZED", "Chưa đăng nhập"))
 			return
 		}
-		id, ver, err := s.parse(tok, "access")
+		p, err := s.Verify(r.Context(), tok)
 		if err != nil {
 			platform.Fail(w, r, err)
-			return
-		}
-		p, err := rbac.Load(r.Context(), s.DB, id)
-		if err != nil {
-			platform.Fail(w, r, err)
-			return
-		}
-		if p.TokenVersion != ver {
-			platform.Fail(w, r, platform.Err(401, "UNAUTHORIZED", "Phiên đăng nhập đã bị thu hồi"))
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(rbac.With(r.Context(), p)))
 	})
+}
+
+// Verify kiểm tra access token ngoài middleware (kết nối WebSocket của chat).
+func (s *Service) Verify(ctx context.Context, tok string) (*rbac.Principal, error) {
+	id, ver, err := s.parse(tok, "access")
+	if err != nil {
+		return nil, err
+	}
+	p, err := rbac.Load(ctx, s.DB, id)
+	if err != nil {
+		return nil, err
+	}
+	if p.TokenVersion != ver {
+		return nil, platform.Err(401, "UNAUTHORIZED", "Phiên đăng nhập đã bị thu hồi")
+	}
+	return p, nil
 }
 
 // ProtectedRoutes: các API cần đăng nhập thuộc auth.
