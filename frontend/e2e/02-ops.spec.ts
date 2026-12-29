@@ -179,11 +179,24 @@ test.describe.serial('02 · Nghiệp vụ hằng ngày', () => {
   test('điều phối tải phiếu cân (1501), soát & xác nhận (1502), tạo chuyến từ phiếu', async ({ page }) => {
     await login(page, 'dieuphoi', USER_PW)
     await openCode(page, '1501')
+    // Mất mạng lúc gửi: ảnh vẫn giữ trên máy, bấm gửi lại là được
+    const cut = (r: any) => (r.request().method() === 'POST' ? r.abort() : r.fallback())
+    await page.route('**/api/vehicle/uploads', cut)
     await page.locator('input[type=file]').first().setInputFiles('e2e/fixtures/phieu-can.jpg')
-    await toast(page, /Đã tải 1 ảnh/)
-    await expect(page.locator('.ant-table-row').first()).toContainText(/Chờ soát|Lỗi|Xong/, { timeout: 20_000 })
+    await expect(page.getByTestId('vt-unsent')).toContainText('1 ảnh chưa gửi được')
+    await page.unroute('**/api/vehicle/uploads', cut)
+    await page.getByRole('button', { name: 'Gửi lại' }).click()
+    await toast(page, /Đã lưu 1 ảnh/)
+    await expect(page.getByTestId('vt-unsent')).toBeHidden()
+    // AI tắt: ảnh để chờ, có phiếu để nhập tay
+    await expect(page.locator('.ant-table-row').first()).toContainText('Chưa bóc tách', { timeout: 20_000 })
+    await expect(page.getByTestId('vt-waiting')).toContainText('1 ảnh đã lưu')
+    await openCode(page, '1505') // cuối ngày: phiếu chưa có số liệu vẫn hiện để khỏi sót
+    await expect(page.getByTestId('vt-daily-waiting')).toContainText('1 phiếu mới có ảnh')
+    await openCode(page, '1501')
     await page.locator('.ant-table-row').first().getByRole('button', { name: 'Mở phiếu' }).click()
     await expect(page).toHaveURL(/1502\?id=/)
+    await expect(page.getByTestId('vt-wait')).toContainText('chưa bóc tách')
     const fill = async (f: string, v: string) => { const el = page.getByTestId(`vt-${f}`); await el.fill(v); if (f === 'weigh_time') await el.press('Enter') }
     await fill('ticket_no', 'PC-261222-001')
     await fill('weigh_time', `${dd(today)} 08:30`)
@@ -198,6 +211,7 @@ test.describe.serial('02 · Nghiệp vụ hằng ngày', () => {
     await fill('amount', '3000000')
     await page.getByTestId('vt-save').click()
     await toast(page, /Đã lưu/)
+    await expect(page.getByTestId('vt-wait')).toBeHidden() // đã nhập tay thì thôi chờ
     await expect(page.getByTestId('vt-vehicle_plate')).toHaveValue('29C-123.45') // chuẩn hóa biển số
     await page.screenshot({ path: 'e2e-shots/02-review.png', fullPage: true })
     await page.getByTestId('vt-confirm').click()

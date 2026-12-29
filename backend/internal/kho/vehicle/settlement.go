@@ -155,6 +155,8 @@ type dayRow struct {
 	ConfirmedBy    *string    `json:"confirmed_by"`
 	ConfirmedAt    *time.Time `json:"confirmed_at"`
 	CreatedAt      time.Time  `json:"created_at"`
+	Waiting        bool       `json:"waiting"` // ảnh chưa bóc tách, chưa ai nhập
+	CanExtract     bool       `json:"can_extract"`
 }
 
 type ticketFilter struct {
@@ -188,7 +190,7 @@ func (s *Service) queryRows(ctx context.Context, f ticketFilter) ([]dayRow, erro
 		t.gross_kg::float8, t.tare_kg::float8, t.net_kg::float8, t.unit_price::float8, COALESCE(t.price_unit,'TON'), t.amount::float8,
 		t.partner_id, t.lo_count::float8, t.lo_kg_each::float8, t.lo_kg::float8, t.net_after_kg::float8, t.lo_amount::float8, t.amount_after::float8,
 		pt.name, COALESCE(t.issues,'[]'), COALESCE(t.confidence,'{}'), COALESCE(t.touched,'[]'), us.username, u.driver_note, t.note, st.code,
-		cu.username, t.confirmed_at, t.created_at
+		cu.username, t.confirmed_at, t.created_at, COALESCE(`+waitingSQL+`, false)
 		FROM vt_ticket t LEFT JOIN vt_upload u ON u.id = t.upload_id LEFT JOIN vt_partner pt ON pt.id = t.partner_id
 		LEFT JOIN sys_user us ON us.id = u.uploaded_by LEFT JOIN sys_user cu ON cu.id = t.confirmed_by
 		LEFT JOIN vt_settlement st ON st.id = t.settlement_id
@@ -207,9 +209,10 @@ func (s *Service) queryRows(ctx context.Context, f ticketFilter) ([]dayRow, erro
 			&d.GrossKg, &d.TareKg, &d.NetKg, &d.UnitPrice, &d.PriceUnit, &d.Amount,
 			&d.PartnerID, &d.LoCount, &d.LoKgEach, &d.LoKg, &d.NetAfterKg, &d.LoAmount, &d.AmountAfter,
 			&d.PartnerName, &issues, &conf, &touched, &d.UploadedBy, &d.DriverNote, &d.Note, &d.SettlementCode,
-			&d.ConfirmedBy, &d.ConfirmedAt, &d.CreatedAt); err != nil {
+			&d.ConfirmedBy, &d.ConfirmedAt, &d.CreatedAt, &d.Waiting); err != nil {
 			return nil, err
 		}
+		d.CanExtract = d.Waiting && s.aiOn()
 		_ = json.Unmarshal(issues, &d.Issues)
 		var cm map[string]float64
 		var tl []string
@@ -490,6 +493,10 @@ func (s *Service) bulkApprove(w http.ResponseWriter, r *http.Request) error {
 			continue
 		}
 		no := deref(t.TicketNo)
+		if t.Waiting {
+			skipped = append(skipped, skip{ID: id, Reason: "Ảnh chưa bóc tách, chưa nhập số liệu"})
+			continue
+		}
 		if t.Status != "REVIEW" {
 			continue // đã duyệt / từ chối rồi
 		}

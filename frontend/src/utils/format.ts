@@ -55,6 +55,7 @@ export const VT_STATUS: Record<string, { t: string; c: string }> = {
   EXTRACTING: { t: 'Đang bóc tách', c: 'processing' },
   REVIEW: { t: 'Chờ soát', c: 'gold' },
   DONE: { t: 'Xong', c: 'green' },
+  WAITING: { t: 'Chưa bóc tách', c: 'orange' },
   FAILED: { t: 'Lỗi – nhập tay', c: 'red' },
   CONFIRMED: { t: 'Đã xác nhận', c: 'green' },
   REJECTED: { t: 'Từ chối', c: 'red' },

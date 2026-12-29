@@ -141,6 +141,12 @@ export function DailyApprovePage() {
     },
     onError: (e: any) => message.error(e.message),
   })
+  const extract = useMutation({
+    mutationFn: () => api.post<{ count: number }>('/vehicle/uploads/extract'),
+    onSuccess: (r) => { message.success(`Đang bóc tách ${r.count} ảnh`); refresh() },
+    onError: (e: any) => message.error(e.message),
+  })
+  const waiting = rows.filter((r) => r.waiting)
   const review = rows.filter((r) => r.status === 'REVIEW')
   const confirmed = rows.filter((r) => r.status === 'CONFIRMED')
   const ready = (r: any) => r.status === 'REVIEW' && !r.issues.some((i: any) => i.hard) && r.partner_id && r.net_kg != null && (r.amount != null || r.unit_price != null)
@@ -168,13 +174,13 @@ export function DailyApprovePage() {
     { m: 'more', title: 'Tiền gốc', dataIndex: 'amount', width: 115, align: 'right', render: money },
     { m: 'more', title: 'Tiền lồ', dataIndex: 'lo_amount', width: 100, align: 'right', render: money },
     { m: 'right', title: 'Sau trừ lồ', dataIndex: 'amount_after', width: 125, align: 'right', render: (v: number) => <b>{money(v)}</b> },
-    { title: 'Kiểm tra', m: 'wide', width: 210, mRender: (_: any, r: any) => (r.status === 'REVIEW' && r.issues.length) || r.low_conf.length || r.driver_note ? (
+    { title: 'Kiểm tra', m: 'wide', width: 210, mRender: (_: any, r: any) => r.waiting ? null : (r.status === 'REVIEW' && r.issues.length) || r.low_conf.length || r.driver_note ? (
       <div className="small">
         {r.status === 'REVIEW' && r.issues.map((i: any, k: number) => <div key={k} style={{ color: i.hard ? 'var(--bad)' : 'var(--warn)' }}>• {i.message}</div>)}
         {r.low_conf.length > 0 && <div style={{ color: 'var(--warn)' }}>• AI đọc kém: {r.low_conf.join(', ')} — mở phiếu để đối chiếu ảnh</div>}
         {r.driver_note && <div>Ghi chú: {r.driver_note}</div>}
       </div>
-    ) : null, render: (_: any, r: any) => (
+    ) : null, render: (_: any, r: any) => r.waiting ? null : (
       <Space size={2} wrap>
         {r.status === 'REVIEW' && (() => {
           const hard = r.issues.filter((i: any) => i.hard), soft = r.issues.filter((i: any) => !i.hard)
@@ -190,7 +196,7 @@ export function DailyApprovePage() {
       </Space>
     ) },
     { m: 'more', title: 'Người gửi', dataIndex: 'uploaded_by', width: 100 },
-    { m: 'tag', title: 'Trạng thái', dataIndex: 'status', width: 110, render: (v: string, r: any) => <span><StatusTag map={VT_STATUS} v={v} />{r.settlement_code && <Tag icon={<LockOutlined />}>{r.settlement_code}</Tag>}</span> },
+    { m: 'tag', title: 'Trạng thái', dataIndex: 'status', width: 110, render: (v: string, r: any) => <span><StatusTag map={VT_STATUS} v={r.waiting ? 'WAITING' : v} />{r.settlement_code && <Tag icon={<LockOutlined />}>{r.settlement_code}</Tag>}</span> },
   ]
 
   return (
@@ -205,6 +211,9 @@ export function DailyApprovePage() {
           action={<Button size="small" onClick={() => { setRange([dayjs().subtract(60, 'day'), range[1]]); setStatus('REVIEW') }}>Xem tất cả</Button>} />
       )}
       {b && b.pending > 0 && <Alert type="info" showIcon style={{ marginBottom: 12 }} message={`${b.pending} ảnh đang được bóc tách — sẽ hiện ở đây khi xong`} />}
+      {waiting.length > 0 && <Alert type="warning" showIcon style={{ marginBottom: 12 }} data-testid="vt-daily-waiting" message={`${waiting.length} phiếu mới có ảnh, chưa có số liệu`}
+        description={<><div>{waiting.some((r) => r.can_extract) ? 'Bóc tách bằng AI, hoặc mở từng phiếu để nhập tay rồi duyệt.' : 'AI bóc tách đang tắt. Mở từng phiếu để nhập tay rồi duyệt.'}</div>
+          {waiting.some((r) => r.can_extract) && (can('1501', 'A') || can('1502', 'E')) && <Button type="primary" style={{ marginTop: 8 }} loading={extract.isPending} onClick={() => extract.mutate()}>Bóc tách bằng AI</Button>}</>} />}
       <div className="grid-stats" style={{ marginBottom: 14 }}>
         <div className="stat"><div className="l">Chờ duyệt</div><div className="v">{status === 'CONFIRMED' ? '—' : review.length}</div></div>
         <div className="stat"><div className="l">Sẵn sàng duyệt</div><div className="v">{review.filter(ready).length}</div></div>

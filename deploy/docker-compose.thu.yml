@@ -39,7 +39,9 @@ services:
       ADMIN_MUST_CHANGE_PW: "true"
       ADMIN_SYNC: "false"
       COOKIE_SECURE: "true"
-      EXTRACTOR: none
+      # AI đọc phiếu cân: thêm biến bí mật THU_LLM_API_KEY trên Phà rồi deploy lại là bật; bỏ biến là tắt
+      EXTRACTOR: auto
+      LLM_API_KEY: ${THU_LLM_API_KEY:-}
       FILE_DIR: /data/files
       TZ: Asia/Ho_Chi_Minh
     volumes:

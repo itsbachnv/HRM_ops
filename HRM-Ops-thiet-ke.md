@@ -602,6 +602,8 @@ sequenceDiagram
   - Giai đoạn 1: web kéo thả nhiều ảnh; mobile web chụp trực tiếp (`<input type="file" accept="image/*" capture="environment">`).
   - **Zalo OA** — lái xe gửi ảnh vào Official Account, webhook xác thực chữ ký OA, khử trùng SHA-256 và tạo `vt_upload` (`source = ZALO`) để worker hiện tại bóc tách; cấu hình `ZALO_APP_ID` và `ZALO_OA_SECRET_KEY`.
 
+**Ảnh luôn được giữ:** ảnh lưu xong mới gọi AI. AI tắt hoặc lỗi thì ảnh ở trạng thái “Chưa bóc tách” kèm một phiếu trống: nhập tay ở 1502, hoặc bóc tách sau từng ảnh (`POST /vehicle/uploads/{id}/retry`) hay tất cả (`POST /vehicle/uploads/extract`) khi AI bật. Kết quả AI điền vào đúng phiếu trống đó; phiếu đã có người nhập thì AI không ghi đè. Gửi hỏng vì mất mạng thì ảnh giữ trên máy (tới khi đóng app) để bấm gửi lại.
+
 **Lưu ý:** ảnh phiếu được gửi ra dịch vụ AI bên ngoài → cần khách đồng ý. Phương án dự phòng: chạy OCR nội bộ (PaddleOCR) + luật bóc tách theo mẫu phiếu, độ chính xác thấp hơn với ảnh xấu.
 
 **Báo cáo (1504):** theo ngày / khách / loại hàng: số xe, tổng tấn, tổng tiền; danh sách phiếu chưa nối chuyến bốc xếp.
@@ -1135,7 +1137,7 @@ JWT_SECRET=change-me
 FILE_DIR=./data/files
 TZ=Asia/Ho_Chi_Minh
 ADMIN_PASSWORD=admin123
-EXTRACTOR=none                # llm | none
+EXTRACTOR=none                # llm | none | auto (có LLM_API_KEY thì bật)
 LLM_API_KEY=
 LLM_MODEL=claude-opus-5-6
 EXTRACT_WORKERS=2

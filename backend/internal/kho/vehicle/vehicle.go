@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -39,6 +40,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.Post("/vehicle/uploads", platform.H(s.upload))
 	r.Get("/vehicle/uploads", platform.H(s.uploads))
 	r.Post("/vehicle/uploads/{id}/retry", platform.H(s.retry))
+	r.Post("/vehicle/uploads/extract", platform.H(s.extractWaiting))
 	r.Get("/vehicle/tickets", platform.H(s.tickets))
 	r.Get("/vehicle/tickets/{id}", platform.H(s.ticket))
 	r.Put("/vehicle/tickets/{id}", platform.H(s.save))
@@ -97,6 +99,17 @@ func (s *Service) loop(ctx context.Context) {
 
 const maxAttempts = 3
 
+// blankSQL: phiếu (t) còn chờ soát và chưa ai nhập gì, AI được phép điền vào.
+const blankSQL = `(t.deleted_at IS NULL AND t.status = 'REVIEW' AND t.partner_id IS NULL AND COALESCE(t.wms_doc_no,'') = ''
+	AND concat(t.ticket_no, t.vehicle_plate, t.driver_name, t.customer, t.goods_name) = '' AND t.weigh_time IS NULL
+	AND COALESCE(t.gross_kg, t.tare_kg, t.net_kg, t.unit_price, t.amount) IS NULL)`
+
+// waitingSQL: ảnh (u) đã lưu nhưng chưa bóc tách (lúc gửi AI tắt hoặc lỗi) và cũng chưa ai nhập tay.
+const waitingSQL = `((u.status = 'FAILED' OR (u.status = 'REVIEW' AND COALESCE(u.model,'none') = 'none'))
+	AND NOT EXISTS (SELECT 1 FROM vt_ticket t WHERE t.upload_id = u.id AND NOT ` + blankSQL + `))`
+
+func (s *Service) aiOn() bool { return s.Extractor.Name() != "none" }
+
 // processOne bóc tách một ảnh. Phân hệ 15 tắt thì không lấy việc; ảnh đang chờ được xử lý tiếp khi bật lại.
 func (s *Service) processOne(ctx context.Context) bool {
 	var id, fileID int64
@@ -111,33 +124,56 @@ func (s *Service) processOne(ctx context.Context) bool {
 	img, mime, err := s.Files.Read(ctx, fileID)
 	var ex *TicketExtract
 	if err == nil {
-		cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-		ex, err = s.Extractor.Extract(cctx, img, mime)
-		cancel()
+		ex, err = s.extract(ctx, img, mime)
 	}
 	if err != nil {
 		slog.Warn("bóc tách lỗi", "upload", id, "attempt", attempts, "err", err)
 		if attempts < maxAttempts {
-			_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'QUEUED', error = $2 WHERE id = $1`, id, err.Error())
+			_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'QUEUED', error = $2 WHERE id = $1 AND status = 'EXTRACTING'`, id, err.Error())
 			return true
 		}
 		// Hết lượt thử: FAILED + tạo phiếu trống để nhập tay
-		_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'FAILED', error = $2, processed_at = now() WHERE id = $1`, id, err.Error())
-		_ = s.createTicket(ctx, id, &TicketExtract{Fields: map[string]FieldValue{}, PriceUnit: "TON"})
+		_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'FAILED', error = $2, processed_at = now() WHERE id = $1 AND status = 'EXTRACTING'`, id, err.Error())
+		s.blankTicket(ctx, id)
 		return true
 	}
 	if err := s.createTicket(ctx, id, ex); err != nil {
+		// vd AI đọc ra số quá lớn, không ghi được: vẫn phải có phiếu kèm ảnh để nhập tay
 		slog.Error("tạo phiếu lỗi", "upload", id, "err", err)
-		_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'FAILED', error = $2, processed_at = now() WHERE id = $1`, id, err.Error())
+		s.blankTicket(ctx, id)
+		_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'FAILED', error = $2, processed_at = now() WHERE id = $1 AND status = 'EXTRACTING'`, id, err.Error())
 		return true
 	}
 	var rawJSON any
 	if len(ex.Raw) > 0 {
 		rawJSON = string(ex.Raw)
 	}
-	_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'REVIEW', model = $2, raw_json = $3::jsonb, error = NULL, processed_at = now() WHERE id = $1`,
+	_, _ = s.DB.Exec(ctx, `UPDATE vt_upload SET status = 'REVIEW', model = $2, raw_json = $3::jsonb, error = NULL, processed_at = now() WHERE id = $1 AND status = 'EXTRACTING'`,
 		id, ex.Model, rawJSON)
 	return true
+}
+
+// extract gọi bộ bóc tách; bộ này sập thì coi là một lần lỗi, không kéo sập cả app.
+func (s *Service) extract(ctx context.Context, img []byte, mime string) (ex *TicketExtract, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			ex, err = nil, fmt.Errorf("bộ bóc tách sập: %v", p)
+		}
+	}()
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
+	ex, err = s.Extractor.Extract(ctx, img, mime)
+	if err == nil && ex == nil {
+		err = fmt.Errorf("bộ bóc tách không trả kết quả")
+	}
+	return ex, err
+}
+
+// blankTicket: phiếu trống kèm ảnh để người soát nhập tay.
+func (s *Service) blankTicket(ctx context.Context, uploadID int64) {
+	if err := s.createTicket(ctx, uploadID, &TicketExtract{Fields: map[string]FieldValue{}, PriceUnit: "TON"}); err != nil {
+		slog.Error("tạo phiếu trống lỗi", "upload", uploadID, "err", err)
+	}
 }
 
 func (s *Service) createTicket(ctx context.Context, uploadID int64, ex *TicketExtract) error {
@@ -153,19 +189,36 @@ func (s *Service) createTicket(ctx context.Context, uploadID int64, ex *TicketEx
 		if err := tx.QueryRow(ctx, `SELECT driver_lo_count::float8 FROM vt_upload WHERE id = $1 FOR UPDATE`, uploadID).Scan(&drvLo); err != nil {
 			return err
 		}
+		// Ảnh từng để chờ thì đã có phiếu trống: điền vào phiếu đó. Phiếu đã có người nhập thì giữ nguyên.
+		var tid int64
+		var blank bool
+		var curLo *float64
+		err := tx.QueryRow(ctx, `SELECT t.id, t.lo_count::float8, `+blankSQL+` FROM vt_ticket t WHERE t.upload_id = $1 ORDER BY t.id LIMIT 1 FOR UPDATE`, uploadID).Scan(&tid, &curLo, &blank)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if tid != 0 && (!blank || len(ex.Fields) == 0) {
+			return nil
+		}
+		if curLo != nil {
+			t.LoCount = curLo
+		}
 		if drvLo != nil { // số lồ lái xe khai được ưu tiên hơn số AI đọc
 			t.LoCount = drvLo
 		}
 		Compute(t)
-		issues := s.issues(ctx, 0, t)
 		cj, _ := json.Marshal(conf)
-		ij, _ := json.Marshal(issues)
-		_, err := tx.Exec(ctx, `INSERT INTO vt_ticket (upload_id, ticket_no, weigh_time, vehicle_plate, driver_name, customer, goods_name,
-		gross_kg, tare_kg, net_kg, unit_price, price_unit, amount, confidence, issues, touched,
-		partner_id, lo_count, lo_kg_each, lo_kg, net_after_kg, lo_amount, amount_after, note)
-		SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,'[]'::jsonb,$16,$17,$18,$19,$20,$21,$22,NULLIF($23,'')
-		WHERE NOT EXISTS (SELECT 1 FROM vt_ticket WHERE upload_id = $1)`,
-			uploadID, t.TicketNo, t.WeighTime, t.VehiclePlate, t.DriverName, t.Customer, t.GoodsName,
+		ij, _ := json.Marshal(s.issues(ctx, tid, t))
+		if tid == 0 {
+			if err := tx.QueryRow(ctx, `INSERT INTO vt_ticket (upload_id) VALUES ($1) RETURNING id`, uploadID).Scan(&tid); err != nil {
+				return err
+			}
+		}
+		_, err = tx.Exec(ctx, `UPDATE vt_ticket SET ticket_no=$2, weigh_time=$3, vehicle_plate=$4, driver_name=$5, customer=$6, goods_name=$7,
+			gross_kg=$8, tare_kg=$9, net_kg=$10, unit_price=$11, price_unit=$12, amount=$13, confidence=$14::jsonb, issues=$15::jsonb, touched='[]'::jsonb,
+			partner_id=$16, lo_count=$17, lo_kg_each=$18, lo_kg=$19, net_after_kg=$20, lo_amount=$21, amount_after=$22, note=COALESCE(NULLIF(note,''), NULLIF($23,''))
+			WHERE id = $1`,
+			tid, t.TicketNo, t.WeighTime, t.VehiclePlate, t.DriverName, t.Customer, t.GoodsName,
 			t.GrossKg, t.TareKg, t.NetKg, t.UnitPrice, t.PriceUnit, t.Amount, string(cj), string(ij),
 			t.PartnerID, t.LoCount, t.LoKgEach, t.LoKg, t.NetAfterKg, t.LoAmount, t.AmountAfter, handNote(ex.Note))
 		return err
@@ -265,6 +318,7 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) error {
 	note := strings.TrimSpace(r.FormValue("note"))
 	out := []map[string]any{}
 	dups := []map[string]any{}
+	bad := []map[string]any{} // tệp không phải ảnh: bỏ riêng tệp đó, vẫn nhận các ảnh còn lại
 	seen := map[string]string{}
 	total := 0
 	for _, fhs := range r.MultipartForm.File {
@@ -285,12 +339,13 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) error {
 				dups = append(dups, d)
 				continue
 			}
+			if !files.IsImage(fh) {
+				bad = append(bad, map[string]any{"name": fh.Filename, "message": "Tệp này không phải ảnh nên không nhận"})
+				continue
+			}
 			st, _, err := s.Files.Save(ctx, fh, p.UserID)
 			if err != nil {
 				return err
-			}
-			if !strings.HasPrefix(st.Mime, "image/") {
-				return platform.BadRequest("File %s không phải ảnh", fh.Filename)
 			}
 			var id int64
 			if err := s.DB.QueryRow(ctx, `INSERT INTO vt_upload (file_id, source, uploaded_by, driver_lo_count, driver_note) VALUES ($1,$2,$3,$4,NULLIF($5,'')) RETURNING id`,
@@ -303,6 +358,9 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) error {
 	if total == 0 {
 		return platform.BadRequest("Chưa chọn ảnh")
 	}
+	if len(out) == 0 && len(dups) == 0 {
+		return platform.BadRequest("%s: %s", bad[0]["name"], bad[0]["message"])
+	}
 	if len(out) == 0 {
 		msg := "Ảnh đã được gửi trước đó"
 		if len(dups) > 0 {
@@ -312,7 +370,7 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) error {
 	}
 	s.Wake()
 	platform.Audit(ctx, s.DB, p.UserID, "1501", "UPLOAD", "vt_upload", "", nil, map[string]any{"count": len(out), "duplicates": len(dups)}, platform.ClientIP(r))
-	platform.JSON(w, 201, map[string]any{"created": out, "duplicates": dups})
+	platform.JSON(w, 201, map[string]any{"created": out, "duplicates": append(dups, bad...), "extract": s.aiOn()})
 	return nil
 }
 
@@ -377,7 +435,7 @@ func (s *Service) uploads(w http.ResponseWriter, r *http.Request) error {
 	rows, err := s.DB.Query(r.Context(), `SELECT u.id, u.file_id, f.name, u.source, u.status, u.attempts, COALESCE(u.model,''), COALESCE(u.error,''),
 		u.created_at, u.processed_at, COALESCE(us.username,''), t.id, t.status, t.ticket_no,
 		COALESCE(t.lo_count, u.driver_lo_count)::float8, u.driver_note, p.name,
-		COALESCE(t.issues @> '[{"rule":"DUPLICATE"}]'::jsonb, false), COALESCE(u.uploaded_by = $`+fmt.Sprint(len(args)+1)+`, false)
+		COALESCE(t.issues @> '[{"rule":"DUPLICATE"}]'::jsonb, false), COALESCE(u.uploaded_by = $`+fmt.Sprint(len(args)+1)+`, false), `+waitingSQL+`
 		FROM vt_upload u JOIN sys_file f ON f.id = u.file_id LEFT JOIN sys_user us ON us.id = u.uploaded_by
 		LEFT JOIN vt_ticket t ON t.upload_id = u.id AND t.deleted_at IS NULL
 		LEFT JOIN vt_partner p ON p.id = t.partner_id
@@ -397,8 +455,8 @@ func (s *Service) uploads(w http.ResponseWriter, r *http.Request) error {
 		var tst, tno *string
 		var nm, dnote, pname *string
 		var lo *float64
-		var dup, mine bool
-		if err := rows.Scan(&id, &fid, &nm, &src, &st, &att, &model, &er, &created, &processed, &by, &tid, &tst, &tno, &lo, &dnote, &pname, &dup, &mine); err != nil {
+		var dup, mine, waiting bool
+		if err := rows.Scan(&id, &fid, &nm, &src, &st, &att, &model, &er, &created, &processed, &by, &tid, &tst, &tno, &lo, &dnote, &pname, &dup, &mine, &waiting); err != nil {
 			return err
 		}
 		if nm != nil {
@@ -406,32 +464,56 @@ func (s *Service) uploads(w http.ResponseWriter, r *http.Request) error {
 		}
 		out = append(out, map[string]any{"id": id, "file_id": fid, "name": name, "source": src, "status": st, "attempts": att, "model": model,
 			"error": er, "created_at": created, "processed_at": processed, "uploaded_by": by, "ticket_id": tid, "ticket_status": tst, "ticket_no": tno,
-			"lo_count": lo, "driver_note": dnote, "partner_name": pname, "duplicate": dup, "mine": mine})
+			"lo_count": lo, "driver_note": dnote, "partner_name": pname, "duplicate": dup, "mine": mine, "waiting": waiting, "can_extract": waiting && s.aiOn()})
 	}
 	platform.OK(w, out)
 	return nil
 }
 
-func (s *Service) retry(w http.ResponseWriter, r *http.Request) error {
+// requeue đưa ảnh chưa bóc tách vào hàng đợi AI; id = 0 là mọi ảnh đang chờ trong phạm vi người bấm.
+func (s *Service) requeue(r *http.Request, id int64) (int64, error) {
 	p := rbac.From(r.Context())
-	if err := p.Require("1501", rbac.Add); err != nil {
-		return err
+	if !p.Can("1501", rbac.Add) && !p.Can("1502", rbac.Edit) {
+		return 0, platform.Forbidden("Bạn không có quyền bóc tách ảnh phiếu")
 	}
+	if !s.aiOn() {
+		return 0, platform.BadRequest("AI bóc tách đang tắt. Ảnh vẫn được giữ, có thể nhập tay")
+	}
+	// Lái xe (phạm vi SELF) chỉ bóc tách ảnh mình gửi
+	self := !p.Can("1502", rbac.Edit) && p.Scope("1501") == "SELF"
+	ct, err := s.DB.Exec(r.Context(), `UPDATE vt_upload u SET status = 'QUEUED', attempts = 0, error = NULL
+		WHERE ($1 = 0 OR u.id = $1) AND (NOT $2 OR u.uploaded_by = $3) AND `+waitingSQL, id, self, p.UserID)
+	if err != nil {
+		return 0, err
+	}
+	if ct.RowsAffected() > 0 {
+		s.Wake()
+	}
+	return ct.RowsAffected(), nil
+}
+
+func (s *Service) retry(w http.ResponseWriter, r *http.Request) error {
 	id, err := platform.PathInt(r, "id")
 	if err != nil {
 		return err
 	}
-	ct, err := s.DB.Exec(r.Context(), `UPDATE vt_upload u SET status = 'QUEUED', attempts = 0, error = NULL WHERE id = $1 AND status = 'FAILED'
-		AND NOT EXISTS (SELECT 1 FROM vt_ticket t WHERE t.upload_id = u.id AND t.status <> 'REVIEW')`, id)
+	n, err := s.requeue(r, id)
 	if err != nil {
 		return err
 	}
-	if ct.RowsAffected() == 0 {
-		return platform.BadRequest("Chỉ thử lại được ảnh bóc tách lỗi")
+	if n == 0 {
+		return platform.BadRequest("Ảnh này đã bóc tách hoặc đã có người nhập tay")
 	}
-	_, _ = s.DB.Exec(r.Context(), `DELETE FROM vt_ticket WHERE upload_id = $1 AND status = 'REVIEW'`, id)
-	s.Wake()
 	platform.OK(w, map[string]any{"ok": true})
+	return nil
+}
+
+func (s *Service) extractWaiting(w http.ResponseWriter, r *http.Request) error {
+	n, err := s.requeue(r, 0)
+	if err != nil {
+		return err
+	}
+	platform.OK(w, map[string]any{"count": n})
 	return nil
 }
 
@@ -445,7 +527,7 @@ func (s *Service) tickets(w http.ResponseWriter, r *http.Request) error {
 		st = "REVIEW"
 	}
 	rows, err := s.DB.Query(r.Context(), `SELECT t.id, COALESCE(t.ticket_no,''), COALESCE(t.vehicle_plate,''), t.weigh_time, t.status, t.created_at,
-		jsonb_array_length(COALESCE(t.issues,'[]'::jsonb)), u.status
+		jsonb_array_length(COALESCE(t.issues,'[]'::jsonb)), u.status, COALESCE(`+waitingSQL+`, false)
 		FROM vt_ticket t LEFT JOIN vt_upload u ON u.id = t.upload_id
 		WHERE t.deleted_at IS NULL AND t.status = ANY($1) ORDER BY t.id DESC LIMIT 300`, strings.Split(st, ","))
 	if err != nil {
@@ -460,11 +542,12 @@ func (s *Service) tickets(w http.ResponseWriter, r *http.Request) error {
 		var created time.Time
 		var nIssues int
 		var ust *string
-		if err := rows.Scan(&id, &no, &plate, &wt, &status, &created, &nIssues, &ust); err != nil {
+		var waiting bool
+		if err := rows.Scan(&id, &no, &plate, &wt, &status, &created, &nIssues, &ust, &waiting); err != nil {
 			return err
 		}
 		out = append(out, map[string]any{"id": id, "ticket_no": no, "vehicle_plate": plate, "weigh_time": wt, "status": status,
-			"created_at": created, "issue_count": nIssues, "upload_status": ust})
+			"created_at": created, "issue_count": nIssues, "upload_status": ust, "waiting": waiting})
 	}
 	platform.OK(w, out)
 	return nil
@@ -493,6 +576,9 @@ type ticketRow struct {
 	UploadedBy     *string  `json:"uploaded_by"`
 	SettlementID   *int64   `json:"settlement_id"`
 	SettlementCode *string  `json:"settlement_code"`
+	UploadStatus   *string  `json:"upload_status"`
+	Waiting        bool     `json:"waiting"`     // ảnh chưa bóc tách, chưa ai nhập
+	CanExtract     bool     `json:"can_extract"` // đang chờ và AI đang bật
 }
 
 func (s *Service) loadTicket(ctx context.Context, id int64) (*ticketRow, error) {
@@ -502,7 +588,7 @@ func (s *Service) loadTicket(ctx context.Context, id int64) (*ticketRow, error) 
 		t.gross_kg::float8, t.tare_kg::float8, t.net_kg::float8, t.unit_price::float8, COALESCE(t.price_unit,'TON'), t.amount::float8,
 		COALESCE(t.confidence,'{}'), COALESCE(t.issues,'[]'), COALESCE(t.touched,'[]'), t.status, t.ld_trip_id, l.trip_no, t.wms_doc_no, t.note, u.model, u.error,
 		t.partner_id, t.lo_count::float8, t.lo_kg_each::float8, t.lo_kg::float8, t.net_after_kg::float8, t.lo_amount::float8, t.amount_after::float8,
-		pt.name, u.driver_lo_count::float8, u.driver_note, us.username, t.settlement_id, st.code
+		pt.name, u.driver_lo_count::float8, u.driver_note, us.username, t.settlement_id, st.code, u.status, COALESCE(`+waitingSQL+`, false)
 		FROM vt_ticket t LEFT JOIN vt_upload u ON u.id = t.upload_id LEFT JOIN ld_trip l ON l.id = t.ld_trip_id
 		LEFT JOIN vt_partner pt ON pt.id = t.partner_id LEFT JOIN sys_user us ON us.id = u.uploaded_by
 		LEFT JOIN vt_settlement st ON st.id = t.settlement_id
@@ -510,10 +596,11 @@ func (s *Service) loadTicket(ctx context.Context, id int64) (*ticketRow, error) 
 		&t.Customer, &t.GoodsName, &t.GrossKg, &t.TareKg, &t.NetKg, &t.UnitPrice, &t.PriceUnit, &t.Amount, &conf, &issues, &touched,
 		&t.Status, &t.LdTripID, &t.TripNo, &t.WMSDocNo, &t.Note, &t.Model, &t.UploadErr,
 		&t.PartnerID, &t.LoCount, &t.LoKgEach, &t.LoKg, &t.NetAfterKg, &t.LoAmount, &t.AmountAfter,
-		&t.PartnerName, &t.DriverLoCount, &t.DriverNote, &t.UploadedBy, &t.SettlementID, &t.SettlementCode)
+		&t.PartnerName, &t.DriverLoCount, &t.DriverNote, &t.UploadedBy, &t.SettlementID, &t.SettlementCode, &t.UploadStatus, &t.Waiting)
 	if err != nil {
 		return nil, err
 	}
+	t.CanExtract = t.Waiting && s.aiOn()
 	_ = json.Unmarshal(conf, &t.Confidence)
 	_ = json.Unmarshal(issues, &t.Issues)
 	_ = json.Unmarshal(touched, &t.Touched)
@@ -625,6 +712,13 @@ func (s *Service) applySave(ctx context.Context, tx pgx.Tx, p *rbac.Principal, i
 	}
 	cur.Issues = issues
 	cur.Touched = tl
+	cur.Waiting = false // nhập tay rồi thì hết chờ; chỉ mới ghi số lồ thì vẫn chờ
+	if cur.UploadID != nil {
+		if err := tx.QueryRow(ctx, `SELECT `+waitingSQL+` FROM vt_upload u WHERE u.id = $1`, *cur.UploadID).Scan(&cur.Waiting); err != nil {
+			return nil, err
+		}
+	}
+	cur.CanExtract = cur.Waiting && s.aiOn()
 	return cur, nil
 }
 

@@ -80,6 +80,13 @@ func Load() Config {
 	if w <= 0 {
 		w = 2
 	}
+	// auto: có khóa API thì bật AI, không có thì tắt
+	ext, key := get("EXTRACTOR", "llm"), get("LLM_API_KEY", "")
+	if ext == "auto" {
+		if ext = "none"; key != "" {
+			ext = "llm"
+		}
+	}
 	return Config{
 		AppPort:         get("APP_PORT", "5100"),
 		DBURL:           get("DB_URL", "postgres://hrm:hrm@localhost:5300/hrm?sslmode=disable"),
@@ -87,8 +94,8 @@ func Load() Config {
 		JWTSecret:       get("JWT_SECRET", "change-me"),
 		FileDir:         get("FILE_DIR", "./data/files"),
 		TZ:              get("TZ", "Asia/Ho_Chi_Minh"),
-		Extractor:       get("EXTRACTOR", "llm"),
-		LLMAPIKey:       get("LLM_API_KEY", ""),
+		Extractor:       ext,
+		LLMAPIKey:       key,
 		LLMModel:        get("LLM_MODEL", "claude-opus-5-6"),
 		ExtractWorkers:  w,
 		WMSURL:          get("WMS_URL", ""),

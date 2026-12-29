@@ -24,6 +24,7 @@ export function UploadPage() {
   const nav = useNavigate()
   const qc = useQueryClient()
   const { can } = useAuth()
+  const [unsent, setUnsent] = useState<File[]>([]) // ảnh gửi hỏng (mất mạng, máy chủ lỗi): giữ lại để gửi lại, không bắt chụp lại
   const [busy, setBusy] = useState(false)
   const camRef = useRef<HTMLInputElement>(null)
   const [camOpen, setCamOpen] = useState(false)
@@ -49,20 +50,31 @@ export function UploadPage() {
       files.forEach((f) => fd.append('files', f))
       fd.append('source', mobile ? 'MOBILE' : 'WEB')
       if (loCount !== null) fd.append('lo_count', String(loCount))
-      const r = await api.post<{ created: any[]; duplicates: any[] }>('/vehicle/uploads', fd)
-      message.success(`Đã tải ${r.created.length} ảnh — đang bóc tách`)
+      const r = await api.post<{ created: any[]; duplicates: any[]; extract: boolean }>('/vehicle/uploads', fd)
+      if (r.created.length) message.success(`Đã lưu ${r.created.length} ảnh${r.extract ? ', đang bóc tách' : ''}`)
+      setUnsent((o) => o.filter((f) => !files.includes(f)))
       if (r.duplicates?.length) showDups(r.duplicates)
       setLoCount(null)
       q.refetch()
       qc.invalidateQueries({ queryKey: ['badges'] })
     } catch (e: any) {
-      if (e.code === 'DUPLICATE_IMAGE') modal.error({ title: 'Ảnh bị trùng, không gửi', content: e.message })
-      else message.error(e.message)
+      if (e.code === 'DUPLICATE_IMAGE') {
+        setUnsent((o) => o.filter((f) => !files.includes(f)))
+        modal.error({ title: 'Ảnh bị trùng, không gửi', content: e.message })
+      } else {
+        setUnsent((o) => [...o.filter((f) => !files.includes(f)), ...files])
+        message.error(e.message)
+      }
     } finally {
       setBusy(false)
     }
   }
   const retry = useMutation({ mutationFn: (id: number) => api.post(`/vehicle/uploads/${id}/retry`), onSuccess: () => q.refetch(), onError: (e: any) => message.error(e.message) })
+  const extractAll = useMutation({
+    mutationFn: () => api.post<{ count: number }>('/vehicle/uploads/extract'),
+    onSuccess: (r) => { message.success(`Đang bóc tách ${r.count} ảnh`); q.refetch() },
+    onError: (e: any) => message.error(e.message),
+  })
   const saveDriver = useMutation({
     mutationFn: (x: any) => api.put(`/vehicle/uploads/${x.id}/driver`, { lo_count: x.lo_count ?? null, note: x.driver_note ?? '' }),
     onSuccess: () => { message.success('Đã lưu'); setEdit(null); q.refetch() },
@@ -79,6 +91,19 @@ export function UploadPage() {
       {!mobile && <span className="small muted">áp cho ảnh gửi tiếp theo</span>}
     </div>
   )
+  const waiting = rows.filter((u) => u.waiting)
+  const canExtract = waiting.some((u) => u.can_extract) && (can('1501', 'A') || can('1502', 'E'))
+  const notes = (
+    <>
+      {unsent.length > 0 && <Alert type="error" showIcon style={{ marginBottom: 12 }} data-testid="vt-unsent" message={`${unsent.length} ảnh chưa gửi được`}
+        description={<><div style={{ marginBottom: 8 }}>Ảnh đang giữ trên máy này. Đừng đóng app trước khi gửi lại.</div>
+          <Space><Button type="primary" loading={busy} onClick={() => send(unsent)}>Gửi lại</Button><Button disabled={busy} onClick={() => setUnsent([])}>Bỏ</Button></Space></>} />}
+      {waiting.length > 0 && <Alert type="info" showIcon style={{ marginBottom: 12 }} data-testid="vt-waiting" message={`${waiting.length} ảnh đã lưu, chưa bóc tách`}
+        description={<><div>{canExtract ? 'Bóc tách bằng AI, hoặc mở từng phiếu để nhập tay.' : 'AI bóc tách đang tắt. Mở từng phiếu để nhập tay, hoặc để đó chờ bật AI.'}</div>
+          {canExtract && <Button type="primary" style={{ marginTop: 8 }} loading={extractAll.isPending} onClick={() => extractAll.mutate()} data-testid="vt-extract-all">Bóc tách {waiting.length} ảnh</Button>}</>} />}
+    </>
+  )
+  const upStatus = (u: any) => (u.waiting ? 'WAITING' : u.status)
   const badges = (u: any) => (
     <>
       {u.source === 'CHAT' && <Tag color="blue">Tin nhắn</Tag>}
@@ -119,12 +144,13 @@ export function UploadPage() {
           <CameraCapture open={camOpen} title="Chụp phiếu cân" onClose={() => setCamOpen(false)} onDone={(fs) => { setCamOpen(false); send(fs) }} />
         </>
       )}
+      {notes}
       <div className={mobile ? 'm-card' : 'card'}>
         {mobile ? rows.map((u) => (
           <button key={u.id} className="m-row" onClick={() => open(u)}>
             <img src={fileUrl(u.file_id)} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 8 }} />
             <div className="mid"><div className="tt">{u.ticket_no || u.name}</div><div className="st">{fdatetime(u.created_at)} · {u.uploaded_by} {badges(u)}</div></div>
-            <div className="rt"><StatusTag map={VT_STATUS} v={u.ticket_status === 'CONFIRMED' || u.ticket_status === 'REJECTED' ? u.ticket_status : u.status} /></div>
+            <div className="rt"><StatusTag map={VT_STATUS} v={u.ticket_status === 'CONFIRMED' || u.ticket_status === 'REJECTED' ? u.ticket_status : upStatus(u)} /></div>
           </button>
         )) : (
           <Table rowKey="id" size="middle" dataSource={rows} loading={q.isLoading} columns={[
@@ -132,14 +158,14 @@ export function UploadPage() {
             { title: 'Tệp', dataIndex: 'name', render: (v, u) => <span>{v} {badges(u)}</span> },
             { title: 'Tải lúc', dataIndex: 'created_at', render: fdatetime },
             { title: 'Người tải', dataIndex: 'uploaded_by' },
-            { title: 'Bóc tách', render: (_, u) => <span><StatusTag map={VT_STATUS} v={u.status} />{u.model && <span className="small muted">{u.model}</span>}{u.error && <Tooltip title={u.error}><Tag color="red">lỗi</Tag></Tooltip>}</span> },
+            { title: 'Bóc tách', render: (_, u) => <span><StatusTag map={VT_STATUS} v={upStatus(u)} />{u.model && u.model !== 'none' && <span className="small muted">{u.model}</span>}{u.error && <Tooltip title={u.error}><Tag color="red">lỗi</Tag></Tooltip>}</span> },
             { title: 'Phiếu', render: (_, u) => u.ticket_id && (canReview
               ? <Button size="small" onClick={() => nav(`/f/1502?id=${u.ticket_id}`)}>{u.ticket_no || 'Mở phiếu'} · <StatusTag map={VT_STATUS} v={u.ticket_status} /></Button>
               : <StatusTag map={VT_STATUS} v={u.ticket_status} />) },
             { title: '', render: (_, u) => (
               <Space size={4}>
                 {editable(u) && <Button size="small" onClick={() => setEdit({ ...u })}>Số lồ / ghi chú</Button>}
-                {u.status === 'FAILED' && <Button size="small" icon={<ReloadOutlined />} onClick={() => retry.mutate(u.id)}>Thử lại</Button>}
+                {u.can_extract && <Button size="small" icon={<ReloadOutlined />} onClick={() => retry.mutate(u.id)}>Bóc tách</Button>}
               </Space>
             ) },
           ]} />
@@ -186,7 +212,7 @@ export function ReviewPage() {
         {mobile ? (q.data ?? []).map((t) => (
           <button key={t.id} className="m-row" onClick={() => setSp({ id: String(t.id) })}>
             <div className="mid"><div className="tt">{t.ticket_no || `Phiếu #${t.id}`}</div><div className="st">{t.vehicle_plate || '—'} · {fdatetime(t.weigh_time)}</div></div>
-            <div className="rt">{t.issue_count > 0 ? <Tag color="red">{t.issue_count} lỗi</Tag> : <StatusTag map={VT_STATUS} v={t.status} />}</div>
+            <div className="rt">{t.waiting ? <StatusTag map={VT_STATUS} v="WAITING" /> : t.issue_count > 0 ? <Tag color="red">{t.issue_count} lỗi</Tag> : <StatusTag map={VT_STATUS} v={t.status} />}</div>
           </button>
         )) : (
           <Table rowKey="id" size="middle" loading={q.isFetching} dataSource={q.data ?? []} onRow={(t) => ({ onClick: () => setSp({ id: String(t.id) }), style: { cursor: 'pointer' } })} columns={[
@@ -195,7 +221,7 @@ export function ReviewPage() {
             { title: 'Biển số', dataIndex: 'vehicle_plate' },
             { title: 'Giờ cân', dataIndex: 'weigh_time', render: fdatetime },
             { title: 'Cảnh báo', dataIndex: 'issue_count', render: (v) => (v > 0 ? <Tag color="red">{v}</Tag> : <Tag color="green">0</Tag>) },
-            { title: 'Bóc tách', dataIndex: 'upload_status', render: (v) => <StatusTag map={VT_STATUS} v={v} /> },
+            { title: 'Bóc tách', dataIndex: 'upload_status', render: (v, t) => <StatusTag map={VT_STATUS} v={t.waiting ? 'WAITING' : v} /> },
             { title: 'Trạng thái', dataIndex: 'status', render: (v) => <StatusTag map={VT_STATUS} v={v} /> },
             { title: 'Tạo lúc', dataIndex: 'created_at', render: fdatetime },
           ]} />
@@ -211,7 +237,13 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
   const { can } = useAuth()
   const mobile = useMobile()
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['vt-ticket', id], queryFn: () => api.get<any>(`/vehicle/tickets/${id}`), gcTime: 0 })
+  const q = useQuery({ queryKey: ['vt-ticket', id], queryFn: () => api.get<any>(`/vehicle/tickets/${id}`), gcTime: 0,
+    refetchInterval: (qq) => (['QUEUED', 'EXTRACTING'].includes(qq.state.data?.upload_status) ? 3000 : false) })
+  const extract = useMutation({
+    mutationFn: () => api.post(`/vehicle/uploads/${q.data?.upload_id}/retry`),
+    onSuccess: () => { q.refetch(); qc.invalidateQueries({ queryKey: ['vt-uploads'] }) },
+    onError: (e: any) => message.error(e.message),
+  })
   const [v, setV] = useState<Record<string, any>>({})
   const [touched, setTouched] = useState<Set<string>>(new Set())
   const [zoom, setZoom] = useState(1)
@@ -272,7 +304,8 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
     onError: (e: any) => message.error(e.message),
   })
   if (q.isLoading || !t) return <Spin />
-  const editable = t.status === 'REVIEW' && (can('1502', 'E') || can('1502', 'P'))
+  const extracting = t.status === 'REVIEW' && ['QUEUED', 'EXTRACTING'].includes(t.upload_status)
+  const editable = t.status === 'REVIEW' && !extracting && (can('1502', 'E') || can('1502', 'P'))
   const set = (f: string, x: any) => { setV((o) => ({ ...o, [f]: x })); setTouched((s) => new Set(s).add(f)) }
   const mark = (f: string) => setTouched((s) => new Set(s).add(f))
   const redLeft = Object.keys(FIELD_LABEL).filter((f) => color(f) === 'r' && !touched.has(f))
@@ -287,13 +320,16 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
   }
   return (
     <div>
-      <PageHeader code="1502" title={`Soát phiếu ${t.ticket_no || '#' + t.id}`} desc={<span><StatusTag map={VT_STATUS} v={t.status} /> {t.model && <span className="small muted">bóc tách: {t.model}</span>} {t.trip_no && <Tag color="blue">Chuyến {t.trip_no}</Tag>}</span>} actions={
+      <PageHeader code="1502" title={`Soát phiếu ${t.ticket_no || '#' + t.id}`} desc={<span><StatusTag map={VT_STATUS} v={t.status} /> {t.model && t.model !== 'none' && <span className="small muted">bóc tách: {t.model}</span>} {t.trip_no && <Tag color="blue">Chuyến {t.trip_no}</Tag>}</span>} actions={
         <>
           <Button onClick={() => onGo(null)}>← Danh sách</Button>
           {t.status === 'CONFIRMED' && !t.ld_trip_id && can('1401', 'A') && <Button onClick={async () => setTrip(await api.post(`/vehicle/tickets/${id}/create-trip`))}>Tạo chuyến bốc xếp</Button>}
         </>
       } />
-      {t.upload_error && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={`Bóc tách tự động lỗi — nhập tay: ${t.upload_error}`} />}
+      {extracting && <Alert type="info" showIcon style={{ marginBottom: 12 }} message="Đang bóc tách ảnh, kết quả sẽ tự hiện ở đây" />}
+      {!extracting && (t.waiting || t.upload_error) && <Alert type={t.upload_error ? 'warning' : 'info'} showIcon style={{ marginBottom: 12 }} data-testid="vt-wait" message={t.upload_error ? 'AI bóc tách bị lỗi, ảnh vẫn được lưu' : 'Ảnh đã lưu, chưa bóc tách'}
+        description={<><div>{t.can_extract ? 'Nhìn ảnh rồi nhập tay, hoặc bóc tách bằng AI.' : 'Nhìn ảnh rồi nhập tay.'}</div>{t.upload_error && <div className="small muted" style={{ overflowWrap: 'anywhere' }}>{t.upload_error}</div>}
+          {t.can_extract && <Button style={{ marginTop: 8 }} loading={extract.isPending} onClick={() => extract.mutate()} data-testid="vt-extract">Bóc tách bằng AI</Button>}</>} />}
       <div className="review">
         <div className="imgbox" style={mobile ? { position: 'relative', top: 0, maxHeight: '45vh' } : undefined}>
           <div style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', gap: 4, padding: 6, background: 'rgba(0,0,0,.5)' }}>

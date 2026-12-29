@@ -26,6 +26,11 @@ type Service struct {
 	Dir string
 }
 
+// IsImage: theo đuôi tệp, là thứ quyết định cách trả tệp về sau.
+func IsImage(fh *multipart.FileHeader) bool {
+	return strings.HasPrefix(contentType[strings.ToLower(filepath.Ext(fh.Filename))], "image/")
+}
+
 // CheckDir ghi thử vào thư mục lưu tệp, để sai quyền thì biết ngay lúc khởi động chứ không đợi người dùng gửi ảnh.
 func (s *Service) CheckDir() error {
 	if err := os.MkdirAll(s.Dir, 0o750); err != nil {
