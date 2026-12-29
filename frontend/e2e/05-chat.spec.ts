@@ -34,7 +34,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     await say(boc, 'Phiếu tạm ứng của em chi chưa ạ?')
     // Kế toán đang mở màn danh sách: câu hỏi tự hiện, có số chưa đọc
     const item = ke.getByTestId('chat-item').filter({ hasText: 'Phiếu tạm ứng' })
-    await expect(item).toContainText('Chưa ai nhận')
+    await expect(item).toContainText('Chờ nhận · Kế toán')
     await expect(item.getByLabel('1 tin chưa đọc')).toBeVisible()
     await item.click()
     await ke.getByRole('button', { name: 'Nhận trả lời' }).click()
@@ -46,7 +46,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     await boc.screenshot({ path: 'e2e-shots/05-ask-mobile.png' })
     await ke.screenshot({ path: 'e2e-shots/05-inbox-desktop.png' })
     await ke.getByRole('button', { name: 'Đánh dấu xong' }).click()
-    await expect(ke.getByTestId('chat-ask')).toContainText('Xong')
+    await expect(ke.getByTestId('chat-ask')).toContainText('Đã trả lời xong')
     await say(boc, 'Em cảm ơn, còn tháng sau thì sao ạ')
     await expect(ke.getByTestId('chat-ask')).toContainText('Chưa ai nhận')
     await boc.getByRole('button', { name: 'Quay lại' }).click()
@@ -59,14 +59,14 @@ test.describe.serial('05 · Tin nhắn', () => {
     const an = await open(browser, 'nv.an')
     await an.getByTestId('chat-new').click()
     await an.getByTestId('chat-pick').fill('boc')
-    await an.locator('.ch-list.flat').getByTestId('chat-item').first().click()
+    await an.locator('.ch-panel').getByTestId('chat-item').first().click()
     await say(an, 'Mai anh đổi ca với em nhé')
     await boc.getByTestId('chat-item').filter({ hasText: 'đổi ca' }).click()
     // Nhấn giữ một tin trên điện thoại
     const b = msg(boc, 'đổi ca').locator('.b')
     await b.dispatchEvent('touchstart')
     await boc.getByRole('button', { name: 'Đã rõ' }).click()
-    await expect(msg(an, 'đổi ca')).toContainText('Đã rõ · 1')
+    await expect(msg(an, 'đổi ca')).toContainText('Đã rõ')
     await b.dispatchEvent('touchstart')
     await boc.getByRole('button', { name: /Trả lời$/ }).click()
     await say(boc, 'Vâng được ạ')
@@ -104,7 +104,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     await an.getByRole('button', { name: 'Thu hồi' }).click()
     await an.locator('.ant-modal-confirm').getByRole('button', { name: 'Thu hồi' }).click()
     await expect(msg(boc, 'mạng yếu')).toHaveCount(0)
-    await expect(boc.getByText('Tin nhắn đã thu hồi')).toBeVisible()
+    await expect(boc.getByTestId('chat-messages').getByText('Tin nhắn đã thu hồi')).toBeVisible()
     await boc.screenshot({ path: 'e2e-shots/05-dm-mobile.png' })
     // Tìm không dấu, bấm vào nhảy tới đúng tin
     await an.getByTestId('chat-search').fill('vang duoc')
@@ -125,7 +125,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     await ad.screenshot({ path: 'e2e-shots/05-team.png' })
     const boc = await open(browser, 'bx.boc', USER_PW, true)
     await tile(boc, 'Tổ sửa chữa').click()
-    await expect(boc.getByText(/đã thêm .* vào đội/)).toBeVisible()
+    await expect(boc.getByTestId('chat-messages').getByText(/đã thêm .* vào đội/)).toBeVisible()
     await say(boc, 'Nội bộ tổ sửa chữa')
     await boc.goto('/f/2101')
     await boc.getByTestId('chat-item').filter({ hasText: 'Toàn công ty' }).click()
@@ -233,9 +233,13 @@ test.describe.serial('05 · Tin nhắn', () => {
     await act(ad, photo)
     await ad.screenshot({ path: 'e2e-shots/05-actions.png' })
     await ad.getByRole('button', { name: 'Chuyển tiếp' }).click()
-    await ad.locator('.ch-list.flat').getByTestId('chat-item').filter({ hasText: 'Kế toán' }).first().click()
-    await toast(ad, /Đã chuyển tiếp/)
-    await ke.getByTestId('chat-item').filter({ hasText: 'Chưa ai nhận' }).filter({ hasText: 'admin' }).first().click()
+    // Chọn hai nơi, gửi một lần
+    await ad.locator('.ch-panel').getByTestId('chat-item').filter({ hasText: 'Kế toán' }).first().click()
+    await ad.locator('.ch-panel').getByTestId('chat-item').filter({ hasText: 'Nguyễn Văn An' }).click()
+    await ad.screenshot({ path: 'e2e-shots/05-forward-pick.png' })
+    await ad.getByTestId('forward-send').click()
+    await toast(ad, /Đã chuyển tiếp tới 2 nơi/)
+    await ke.getByTestId('chat-item').filter({ hasText: 'Chờ nhận' }).filter({ hasText: 'admin' }).first().click()
     await expect(ke.getByTestId('chat-messages').getByText('Chuyển tiếp từ Hoàng Văn Bốc')).toBeVisible()
     await expect.poll(() => ke.getByTestId('chat-msg').locator('img').first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
     await ke.screenshot({ path: 'e2e-shots/05-forward.png' })
@@ -251,9 +255,15 @@ test.describe.serial('05 · Tin nhắn', () => {
   test('đợt 2: quyền của thẻ, chuyển tiếp, tệp đính kèm, hạn lưu và địa chỉ nhận thông báo', async ({ request }) => {
     const [boc, an, ke, ad] = [await token(request, 'bx.boc'), await token(request, 'nv.an'), await token(request, 'ketoan'), await token(request, ADMIN_USER, ADMIN_PW)]
     const call = async (method: string, h: any, u: string, data?: any) => { const r = await request.fetch('/api' + u, { method, headers: h, data }); return { s: r.status(), b: await r.json().catch(() => null) } }
-    const dm = (await call('GET', an, '/chat/rooms')).b.rooms.find((r: any) => r.kind === 'DM').id
+    const dm = (await call('GET', an, '/chat/rooms')).b.rooms.find((r: any) => r.kind === 'DM' && r.peer_name === 'Hoàng Văn Bốc').id
     const m = (await call('GET', an, `/chat/rooms/${dm}/messages`)).b.messages.find((x: any) => x.files.length)
     const keId = (await call('GET', ke, '/me')).b.user_id
+    // Ảnh, tệp đã gửi trong phòng: người trong phòng xem được, người ngoài và quản trị thì không; tin thu hồi không còn
+    const pics = (await call('GET', an, `/chat/rooms/${dm}/files?kind=image`)).b
+    expect(pics.files.map((x: any) => x.id)).toContain(m.files[0].id)
+    expect((await call('GET', an, `/chat/rooms/${dm}/files?kind=file`)).b.files).toEqual([])
+    for (const h of [ke, ad]) expect((await call('GET', h, `/chat/rooms/${dm}/files?kind=image`)).s).toBe(404)
+    expect((await call('GET', ad, '/chat/cards?kind=TASK&q=')).b[0].rows.map((x: any) => x[0])).toEqual(['Mã', 'Người làm', 'Hạn'])
     // Người ngoài không chuyển tiếp / lấy ảnh từ phòng mình không thuộc về
     expect((await call('POST', ad, `/chat/messages/${m.id}/forward`, { user_id: keId, client_key: 'fwd-key-1' })).s).toBe(404)
     expect((await call('POST', ad, `/chat/messages/${m.id}/tickets`, {})).s).toBe(404)
@@ -275,6 +285,93 @@ test.describe.serial('05 · Tin nhắn', () => {
     // Máy chủ không gửi thông báo tới địa chỉ lạ
     for (const endpoint of ['http://localhost:5432/', 'https://127.0.0.1/x', 'https://fcm.googleapis.com.evil.com/x'])
       expect((await call('POST', an, '/push/subscribe', { endpoint, keys: { auth: 'a', p256dh: 'b' } })).s).toBe(400)
+  })
+
+  test('giao diện mới: tin chưa đọc, định dạng chữ, xem ảnh lớn, thông tin phòng, lọc và tìm', async ({ browser, request }) => {
+    const [boc, an] = [await token(request, 'bx.boc'), await token(request, 'nv.an')]
+    const anId = (await (await request.get('/api/me', { headers: an })).json()).user_id
+    const room = (await (await request.post('/api/chat/open', { headers: boc, data: { user_id: anId } })).json()).id
+    const send = (body: string, k: string, file_ids: number[] = []) => request.post(`/api/chat/rooms/${room}/messages`, { headers: boc, data: { body, client_key: `ui-key-${k}-${Date.now()}`, file_ids } })
+    const p = await open(browser, 'nv.an', USER_PW, true)
+    await p.getByTestId('chat-item').filter({ hasText: 'Hoàng Văn Bốc' }).first().click()
+    await expect(p.getByTestId('chat-messages')).toBeVisible()
+    await p.waitForTimeout(600)
+    await p.getByRole('button', { name: 'Quay lại' }).click()
+    const up = async (name: string, mimeType: string, buffer: Buffer) => (await (await request.post('/api/files', { headers: boc, multipart: { file: { name, mimeType, buffer } } })).json())[0].id
+    const jpg = readFileSync('e2e/fixtures/phieu-can.jpg')
+    const ids = [await up('a.jpg', 'image/jpeg', jpg), await up('b.jpg', 'image/jpeg', Buffer.concat([jpg, Buffer.from('b')])), await up('c.jpg', 'image/jpeg', Buffer.concat([jpg, Buffer.from('c')]))]
+    await send('*Kế hoạch xe ngày 30/12*\n- 7:30: xe 29C lấy thép\n- 14:00: dọn bãi số 2\nCó gì gọi 0900 555 012', 'plan')
+    await send('', 'imgs', ids)
+    await send('', 'pdf', [await up('Biên bản giao hàng.pdf', 'application/pdf', Buffer.from('%PDF-1.4 test'))])
+
+    // Danh sách: in đậm chưa đọc, lọc
+    const item = p.getByTestId('chat-item').filter({ hasText: 'Hoàng Văn Bốc' }).first()
+    await expect(item.getByLabel('3 tin chưa đọc')).toBeVisible()
+    await p.getByRole('group', { name: 'Lọc' }).getByRole('button', { name: 'Chưa đọc' }).click()
+    await expect(item).toBeVisible()
+    await p.screenshot({ path: 'e2e-shots/05-new-list.png' })
+    await item.click()
+    // Vạch tin chưa đọc, chữ đậm, gạch đầu dòng, số điện thoại
+    await expect(p.locator('.ch-nw')).toHaveText('Tin chưa đọc')
+    const plan = msg(p, 'Kế hoạch xe')
+    await expect(plan.locator('strong')).toHaveText('Kế hoạch xe ngày 30/12')
+    await expect(plan.locator('li')).toHaveCount(2)
+    await expect(plan.getByRole('link')).toHaveAttribute('href', 'tel:0900555012')
+    await expect(p.locator('.ch-imgs.n3 img')).toHaveCount(3)
+    await expect.poll(() => p.locator('.ch-imgs.n3 img').last().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+    await p.waitForTimeout(500)
+    await p.screenshot({ path: 'e2e-shots/05-new-thread.png' })
+    // Giữ tin: thao tác nằm cạnh tin
+    await plan.locator('.b').dispatchEvent('touchstart')
+    await expect(p.getByRole('dialog', { name: 'Thao tác với tin này' })).toBeVisible()
+    await p.screenshot({ path: 'e2e-shots/05-new-menu.png' })
+    await p.keyboard.press('Escape')
+    await expect(p.getByRole('dialog')).toHaveCount(0)
+    // Xem ảnh lớn đúng ảnh vừa bấm, chuyển tiếp từ đó
+    await p.locator('.ch-imgs.n3 img').nth(1).click()
+    await expect(p.locator('.ant-image-preview-img')).toHaveAttribute('src', new RegExp(`/files/${ids[1]}\\b`))
+    await p.waitForTimeout(400)
+    await p.screenshot({ path: 'e2e-shots/05-new-view.png' })
+    await p.locator('.ch-vw').getByRole('button', { name: 'Chuyển tiếp' }).click()
+    await expect(p.locator('.ch-pv')).toContainText('3 tệp đính kèm')
+    await p.getByRole('button', { name: 'Đóng' }).click()
+    // Khay dấu + và định dạng chữ
+    await p.getByRole('button', { name: 'Gửi kèm' }).click()
+    await p.screenshot({ path: 'e2e-shots/05-new-tray.png' })
+    await p.getByRole('button', { name: 'Định dạng', exact: true }).click()
+    await p.getByTestId('chat-input').fill('Gấp')
+    await p.getByTestId('chat-input').selectText()
+    await p.getByRole('button', { name: 'In đậm' }).click()
+    await expect(p.getByTestId('chat-input')).toHaveValue('*Gấp*')
+    await p.getByRole('button', { name: 'Gạch đầu dòng' }).click()
+    await expect(p.getByTestId('chat-input')).toHaveValue('- *Gấp*')
+    await p.getByTestId('chat-send').click()
+    await expect(p.getByTestId('chat-msg').last().locator('li strong')).toHaveText('Gấp')
+    await expect(p.locator('.ch-nw')).toHaveCount(0)
+    // Thông tin: ảnh, tệp, thành viên, tìm trong phòng
+    await p.getByTestId('chat-info').click()
+    await expect(p.getByTestId('chat-pics').locator('img').first()).toBeVisible()
+    await expect(p.locator('.ch-panel')).toContainText('Biên bản giao hàng.pdf')
+    await expect(p.getByTestId('chat-member')).toHaveCount(2)
+    await p.waitForTimeout(400)
+    await p.screenshot({ path: 'e2e-shots/05-new-info.png' })
+    await p.getByRole('button', { name: 'Tìm tin' }).click()
+    await p.getByTestId('chat-find').fill('don bai')
+    await expect(p.locator('.ch-panel mark')).toHaveText('dọn bãi')
+    await p.locator('.ch-panel').getByTestId('chat-item').first().click()
+    await expect(p.locator('.hit')).toContainText('dọn bãi số 2')
+    await p.getByRole('button', { name: 'Quay lại' }).click()
+    await p.getByTestId('chat-search').fill('xe')
+    await expect(p.locator('.ch-list mark').first()).toBeVisible()
+    await p.screenshot({ path: 'e2e-shots/05-new-find.png' })
+    // Máy tính: ba cột
+    const d = await open(browser, 'bx.boc')
+    await d.setViewportSize({ width: 1440, height: 900 })
+    await d.getByTestId('chat-item').filter({ hasText: 'Nguyễn Văn An' }).first().click()
+    await d.getByTestId('chat-info').click()
+    await expect(d.locator('.ch-info')).toContainText('Biên bản giao hàng.pdf')
+    await d.waitForTimeout(500)
+    await d.screenshot({ path: 'e2e-shots/05-new-desktop.png' })
   })
 
   test('đợt 2: bật thông báo đẩy, nhận khi app đóng, bấm vào mở đúng cuộc trò chuyện, đăng xuất thì ngừng', async ({ baseURL }) => {

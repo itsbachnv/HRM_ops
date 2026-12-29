@@ -33,6 +33,12 @@ func (s *Service) cards(ctx context.Context, p *rbac.Principal, q string, id int
 		err := r.Scan(&c.ID, &no, &date, &dir, &plate, &driver, &cargo, &qty, &unit)
 		c.Title = module.Join("Chuyến "+no, plate)
 		c.Sub = module.Join(date, dir, cargo, strconv.FormatFloat(qty, 'f', -1, 64)+" "+unit, driver)
+		c.Name = no
+		c.Row("Ngày", module.Join(date, dir))
+		c.Row("Biển số", plate)
+		c.Row("Lái xe", driver)
+		c.Row("Hàng", cargo)
+		c.Row("Số lượng", strconv.FormatFloat(qty, 'f', -1, 64)+" "+unit)
 		c.Link = fmt.Sprintf("/f/1401?id=%d", c.ID)
 		return c, err
 	})

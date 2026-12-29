@@ -30,6 +30,10 @@ func (s *Service) cards(ctx context.Context, p *rbac.Principal, q string, id int
 		c := module.Card{Kind: "TASK", Feature: "1303"}
 		err := r.Scan(&c.ID, &no, &c.Title, &due, &who)
 		c.Sub = module.Join("Việc "+no, "Hạn "+due, who)
+		c.Name = c.Title
+		c.Row("Mã", no)
+		c.Row("Người làm", who)
+		c.Row("Hạn", due)
 		c.Link = fmt.Sprintf("/f/1303?task=%d", c.ID)
 		return c, err
 	})

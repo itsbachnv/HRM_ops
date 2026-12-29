@@ -27,10 +27,11 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const home = loc.pathname === '/'
   const active = more ? 'more' : home ? '/' : tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? 'more'
   const isTab = home || tabs.some((t) => loc.pathname === t.key)
+  const chat = curCode === '2101' // màn Tin nhắn có đầu trang riêng, nền trắng
   const name = me?.employee_name || me?.username || ''
   return (
-    <div className="m-app">
-      <header className="m-top">
+    <div className={'m-app' + (chat ? ' m-chat' : '')}>
+      {!chat && <header className="m-top">
         {!isTab && <button className="ibtn" aria-label="Quay lại" onClick={() => nav(-1)}><LeftOutlined /></button>}
         {home ? <Logo size={32} inverse /> : (
           <div className="t">
@@ -40,7 +41,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
         )}
         <button className="ibtn" aria-label="Tìm tính năng" onClick={() => setPal(true)}><SearchOutlined /></button>
         {home && <button className="av" aria-label="Tài khoản và tất cả tính năng" onClick={() => setMore(true)}>{initials(name)}</button>}
-      </header>
+      </header>}
       <main className="m-page">{children}</main>
       <div className="m-tabbar">
         <TabBar activeKey={active} onChange={(k) => { if (k !== 'more') { setMore(false); nav(k) } }}>

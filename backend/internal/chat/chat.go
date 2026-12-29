@@ -71,6 +71,7 @@ func (s *Service) routes(r chi.Router) {
 	r.Get("/chat/rooms/{id}", s.h(rbac.View, s.room))
 	r.Get("/chat/rooms/{id}/messages", s.h(rbac.View, s.messages))
 	r.Post("/chat/rooms/{id}/messages", s.h(rbac.Add, s.send))
+	r.Get("/chat/rooms/{id}/files", s.h(rbac.View, s.files))
 	r.Post("/chat/rooms/{id}/read", s.h(rbac.View, s.read))
 	r.Post("/chat/rooms/{id}/mute", s.h(rbac.View, s.mute))
 	r.Post("/chat/rooms/{id}/claim", s.h(rbac.Add, s.claim))
@@ -485,7 +486,12 @@ func (s *Service) messages(w http.ResponseWriter, r *http.Request, p *rbac.Princ
 			return err
 		}
 	}
-	out["messages"], out["more"], out["delta"] = l, more, false
+	// Mốc đã đọc trước khi mở phòng, để kẻ vạch "Tin chưa đọc"
+	var read int64
+	if err := s.DB.QueryRow(ctx, `SELECT COALESCE((SELECT last_read_id FROM chat_read WHERE room_id = $1 AND user_id = $2), 0)`, id, p.UserID).Scan(&read); err != nil {
+		return err
+	}
+	out["messages"], out["more"], out["delta"], out["read_id"] = l, more, false, read
 	platform.OK(w, out)
 	return nil
 }
@@ -914,6 +920,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, p *rbac.Princip
 	type hit struct {
 		ID     int64     `json:"id"`
 		RoomID int64     `json:"room_id"`
+		By     int64     `json:"sender_id"`
 		Sender string    `json:"sender_name"`
 		Body   string    `json:"body"`
 		At     time.Time `json:"created_at"`
@@ -923,7 +930,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, p *rbac.Princip
 		platform.OK(w, []hit{})
 		return nil
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT m.id, m.room_id, COALESCE(NULLIF(e.full_name,''), u.username), left(m.body, 300), m.created_at,
+	rows, err := s.DB.Query(r.Context(), `SELECT m.id, m.room_id, m.sender_id, COALESCE(NULLIF(e.full_name,''), u.username), left(m.body, 300), m.created_at,
 		CASE r.kind WHEN 'DM' THEN 'Nhắn riêng' WHEN 'ASK' THEN 'Hộp thư ' || t.name ELSE t.name END
 		FROM chat_message m JOIN chat_room r ON r.id = m.room_id LEFT JOIN chat_team t ON t.id = r.team_id
 		JOIN sys_user u ON u.id = m.sender_id LEFT JOIN hr_employee e ON e.id = u.employee_id

@@ -34,6 +34,12 @@ func (s *Service) cards(ctx context.Context, p *rbac.Principal, q string, id int
 		}
 		c.Title = module.Join("Phiếu cân "+no, plate)
 		c.Sub = module.Join(at, partner, goods, net)
+		c.Name = "Phiếu " + no
+		c.Row("Giờ cân", at)
+		c.Row("Biển số", plate)
+		c.Row("Công ty", partner)
+		c.Row("Hàng", goods)
+		c.Row("Khối lượng", net)
 		c.Link = fmt.Sprintf("/f/1502?id=%d", c.ID)
 		return c, err
 	})

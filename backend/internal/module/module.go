@@ -67,6 +67,16 @@ type Card struct {
 	Sub     string `json:"sub"`
 	Feature string `json:"feature"` // cần quyền xem tính năng này mới mở được
 	Link    string `json:"link"`
+	// Name và Rows để hiện thẻ trong tin (tên ngắn, từng dòng nhãn – giá trị); Title và Sub dùng cho một dòng tóm tắt.
+	Name string      `json:"name,omitempty"`
+	Rows [][2]string `json:"rows,omitempty"`
+}
+
+// Row thêm một dòng vào thẻ, bỏ qua giá trị trống.
+func (c *Card) Row(label, value string) {
+	if value = strings.TrimSpace(value); value != "" {
+		c.Rows = append(c.Rows, [2]string{label, value})
+	}
 }
 
 // CardFinder tìm bản ghi người dùng được xem: id > 0 lấy đúng một bản ghi, không thì 20 bản ghi mới nhất khớp q.

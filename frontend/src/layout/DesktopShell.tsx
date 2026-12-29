@@ -100,7 +100,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
             </Dropdown>
           </div>
         </header>
-        <main className="page">{children}</main>
+        <main className={'page' + (curCode === '2101' ? ' flush' : '')}>{children}</main>
       </div>
       <FeatureSearch open={pal} onClose={() => setPal(false)} />
       <ChangePasswordModal open={pw} onClose={() => setPw(false)} />

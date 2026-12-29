@@ -1,57 +1,62 @@
-import { FileOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Empty, Input, Spin } from 'antd'
+import { Empty, Spin } from 'antd'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, qs } from '../../api/client'
 import { useAuth } from '../../app/auth'
-import { Sheet } from '../../components/Sheet'
-import { FeatureIcon } from '../../layout/icons'
+import { Full, useEsc } from './Full'
+import { Ic, type IcName } from './ic'
+import { Line, Search } from './Pick'
 import { CARD_KINDS, type Card } from './types'
 
-export function useCardKinds() {
-  const { can } = useAuth()
-  return CARD_KINDS.filter((k) => k.need.some((c) => can(c)))
-}
+type Kind = (typeof CARD_KINDS)[number]
 
-/** Nút kẹp giấy: gửi tệp, hoặc chọn một chuyến hàng / phiếu cân / công việc để gửi thành thẻ. */
-export function AttachSheet({ onFile, onCard, onClose }: { onFile: () => void; onCard: (c: Card) => void; onClose: () => void }) {
-  const kinds = useCardKinds()
-  const [kind, setKind] = useState<(typeof CARD_KINDS)[number] | null>(null)
-  const [s, setS] = useState('')
-  const find = useDeferredValue(s.trim())
-  const q = useQuery({ queryKey: ['chat', 'cards', kind?.kind, find], queryFn: () => api.get<Card[]>('/chat/cards' + qs({ kind: kind!.kind, q: find })), enabled: !!kind, placeholderData: keepPreviousData })
-  if (!kind)
-    return (
-      <Sheet title="Gửi kèm" onClose={onClose}>
-        <div className="ch-act">
-          <button onClick={onFile}><FileOutlined /> Tệp trong máy</button>
-          {kinds.map((k) => <button key={k.kind} onClick={() => setKind(k)}><FeatureIcon code={k.need[k.need.length - 1]} /> {k.t}</button>)}
-        </div>
-      </Sheet>
-    )
+/** Khay mở ra từ dấu +: tệp, thẻ, định dạng chữ. */
+export function AttachTray({ onFile, onFormat, onCard, onClose }: { onFile: () => void; onFormat: () => void; onCard: (c: Card) => void; onClose: () => void }) {
+  const { can } = useAuth()
+  const kinds = CARD_KINDS.filter((k) => k.need.some((c) => can(c)))
+  const [kind, setKind] = useState<Kind | null>(null)
+  useEsc(() => { if (!kind) onClose() })
+  if (kind) return <CardPicker kind={kind} onCard={onCard} onBack={() => setKind(null)} onClose={onClose} />
+  const b = (n: IcName, c: string, t: string, f: () => void) => <button key={t} onClick={f}><i style={{ background: c }}><Ic n={n} s={27} /></i>{t}</button>
   return (
-    <Sheet title={`Gửi ${kind.t.toLowerCase()}`} onClose={onClose} footer={<><Button onClick={() => { setKind(null); setS('') }}>Quay lại</Button><Button onClick={onClose}>Đóng</Button></>}>
-      <Input size="large" allowClear prefix={<SearchOutlined />} placeholder={kind.ph} value={s} onChange={(e) => setS(e.target.value)} data-testid="card-search" />
-      <div className="ch-cards">
-        {q.isLoading && <Spin style={{ display: 'block', margin: 24 }} />}
-        {q.isError && <p className="muted">{(q.error as Error).message}</p>}
-        {q.data?.map((c) => <button key={c.id} className="ch-card" onClick={() => onCard(c)} data-testid="card-pick"><CardBody c={c} /></button>)}
-        {q.data?.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không tìm thấy" />}
+    <div className="ch-dim" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="ch-tray" role="dialog" aria-label="Gửi kèm">
+        {b('file', '#3d5a80', 'Tệp', onFile)}
+        {kinds.map((k) => b(k.ic, k.c, k.t, () => setKind(k)))}
+        {b('text', '#7a4bd0', 'Định dạng', onFormat)}
       </div>
-    </Sheet>
+    </div>
   )
 }
 
-function CardBody({ c }: { c: Card }) {
-  return <><i><FeatureIcon code={c.feature} /></i><span><b>{c.title}</b><small>{c.sub}</small></span></>
+function CardPicker({ kind, onCard, onBack, onClose }: { kind: Kind; onCard: (c: Card) => void; onBack: () => void; onClose: () => void }) {
+  const [s, setS] = useState('')
+  const find = useDeferredValue(s.trim())
+  const q = useQuery({ queryKey: ['chat', 'cards', kind.kind, find], queryFn: () => api.get<Card[]>('/chat/cards' + qs({ kind: kind.kind, q: find })), placeholderData: keepPreviousData })
+  return (
+    <Full title={`Gửi ${kind.t.toLowerCase()}`} onClose={onClose} onBack={onBack}>
+      <Search value={s} onChange={setS} placeholder={kind.ph} testId="card-search" />
+      {q.isLoading && <Spin style={{ display: 'block', margin: 24 }} />}
+      {q.isError && <p className="ch-none">{(q.error as Error).message}</p>}
+      {q.data?.map((c) => <Line key={c.id} a={<span className="ch-av sq" style={{ width: 44, height: 44, background: kind.c }}><Ic n={kind.ic} s={22} /></span>} title={c.title} sub={c.sub} onClick={() => onCard(c)} testId="card-pick" />)}
+      {q.data?.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không tìm thấy" />}
+    </Full>
+  )
 }
 
-/** Thẻ trong bong bóng tin. Người không có quyền xem màn đó chỉ thấy phần tóm tắt. */
+/** Thẻ trong tin. Người không có quyền xem màn đó chỉ thấy phần tóm tắt, không có nút mở. */
 export function CardView({ c }: { c: Card }) {
   const { can } = useAuth()
   const nav = useNavigate()
+  const k = CARD_KINDS.find((x) => x.kind === c.kind)
+  const body = (
+    <>
+      <span className="h"><i style={{ background: k?.c }}><Ic n={k?.ic ?? 'file'} s={20} /></i><span><small>{k?.t}</small><b>{c.name || c.title}</b></span></span>
+      {c.rows?.length ? <span className="rows">{c.rows.map(([l, v]) => <span key={l}><small>{l}</small><span>{v}</span></span>)}</span> : c.sub && <small className="sub">{c.sub}</small>}
+    </>
+  )
   return can(c.feature)
-    ? <button className="ch-card" onClick={() => nav(c.link)} data-testid="chat-card"><CardBody c={c} /></button>
-    : <div className="ch-card" data-testid="chat-card"><CardBody c={c} /></div>
+    ? <button className="ch-card" onClick={() => nav(c.link)} data-testid="chat-card">{body}<span className="go">{k?.open ?? 'Mở'}</span></button>
+    : <div className="ch-card" data-testid="chat-card">{body}</div>
 }

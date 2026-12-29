@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -101,6 +103,12 @@ func (s *Service) tickets(w http.ResponseWriter, r *http.Request, p *rbac.Princi
 	if err := p.Require("1501", rbac.Add); err != nil {
 		return err
 	}
+	var in struct {
+		FileID int64 `json:"file_id"` // 0 = mọi ảnh trong tin
+	}
+	if err := platform.Decode(r, &in); err != nil {
+		return err
+	}
 	ctx := r.Context()
 	room, err := s.source(ctx, p, id)
 	if err != nil {
@@ -121,7 +129,7 @@ func (s *Service) tickets(w http.ResponseWriter, r *http.Request, p *rbac.Princi
 		var fid int64
 		var path string
 		if _, err := pgx.ForEachRow(rows, []any{&fid, &path}, func() error {
-			if imageExt[strings.ToLower(filepath.Ext(path))] {
+			if imageExt[strings.ToLower(filepath.Ext(path))] && (in.FileID == 0 || in.FileID == fid) {
 				ids = append(ids, fid)
 			}
 			return nil
@@ -192,9 +200,52 @@ func (s *Service) pushNew(ctx context.Context, p *rbac.Principal, room int64, m 
 	}
 }
 
+// boldMark: dấu *…* người dùng gõ để in đậm; cùng quy tắc với richText ở giao diện.
+var boldMark = regexp.MustCompile(`(^|[\s(])\*([^\s*](?:[^*\n]*[^\s*])?)\*`)
+
+// files: ảnh hoặc tệp đã gửi trong phòng, mới nhất trước; tin đã thu hồi thì không còn.
+func (s *Service) files(w http.ResponseWriter, r *http.Request, p *rbac.Principal) error {
+	id, err := platform.PathInt(r, "id")
+	if err != nil {
+		return err
+	}
+	ctx := r.Context()
+	if _, err := getAccess(ctx, s.DB, id, p.UserID, false); err != nil {
+		return err
+	}
+	const page = 30
+	rows, err := s.DB.Query(ctx, `SELECT f.id, f.name, f.mime, f.size_bytes, m.id, m.created_at, COALESCE(NULLIF(e.full_name,''), u.username)
+		FROM chat_message m JOIN chat_message_file mf ON mf.message_id = m.id JOIN sys_file f ON f.id = mf.file_id
+		JOIN sys_user u ON u.id = m.sender_id LEFT JOIN hr_employee e ON e.id = u.employee_id
+		WHERE m.room_id = $1 AND m.recalled_at IS NULL AND (f.name ~* '\.(jpe?g|png|webp|gif)$') = $2
+		ORDER BY m.id DESC, mf.sort LIMIT $3 OFFSET $4`, id, r.URL.Query().Get("kind") != "file", page+1, max(0, platform.QInt(r, "offset", 0)))
+	if err != nil {
+		return err
+	}
+	type item struct {
+		FileRef
+		MessageID int64     `json:"message_id"`
+		At        time.Time `json:"created_at"`
+		Sender    string    `json:"sender_name"`
+	}
+	l, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (x item, err error) {
+		err = r.Scan(&x.ID, &x.Name, &x.Mime, &x.Size, &x.MessageID, &x.At, &x.Sender)
+		return
+	})
+	if err != nil {
+		return err
+	}
+	more := len(l) > page
+	if more {
+		l = l[:page]
+	}
+	platform.OK(w, map[string]any{"files": l, "more": more})
+	return nil
+}
+
 // summary: một dòng tóm tắt tin, không quá 140 ký tự.
 func summary(m *Message) string {
-	s := strings.Join(strings.Fields(m.Body), " ")
+	s := strings.Join(strings.Fields(boldMark.ReplaceAllString(m.Body, "$1$2")), " ")
 	switch {
 	case s != "":
 	case m.Card != nil:

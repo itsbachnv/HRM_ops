@@ -26,7 +26,7 @@ export function TeamsPage() {
       <PageHeader code="2102" title="Đội trong tin nhắn" desc="Đội nào có hộp thư chung, ai là thành viên. Quản trị không đọc được tin của đội mình không thuộc về." actions={can('2102', 'A') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdit(0)} data-testid="team-add">Thêm đội</Button>} />
       {!d ? <Spin /> : <div className="ch-teams">{d.teams.map((t) => (
         <button className="card" key={t.id} onClick={() => setEdit(t.id)} data-testid="team-card">
-          <TeamIcon icon={t.icon} /><span><b>{t.name}</b><small>{t.members} người · {from(t)}</small><small>{t.lead_only ? 'Chỉ trưởng đội gửi' : t.accept_ask ? 'Có hộp thư chung' : 'Chỉ chat nội bộ'}</small></span>
+          <TeamIcon icon={t.icon} size={48} /><span><b>{t.name}</b><small>{t.members} người · {from(t)}</small><small>{t.lead_only ? 'Chỉ trưởng đội gửi' : t.accept_ask ? 'Có hộp thư chung' : 'Chỉ chat nội bộ'}</small></span>
         </button>
       ))}</div>}
       {edit != null && <TeamEditor id={edit} onClose={() => setEdit(null)} />}
@@ -62,7 +62,7 @@ export function TeamEditor({ id, onClose }: { id: number; onClose: () => void })
       {!v ? <Spin /> : <div className="ch-form">
         {full && <>
           <label>Tên đội<Input size="large" maxLength={60} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="team-name" /></label>
-          <div role="radiogroup" aria-label="Biểu tượng" className="ics">{Object.entries(TEAM_ICONS).map(([k, x]) => <button key={k} role="radio" aria-checked={v.icon === k} aria-label={x.t} onClick={() => setV({ ...v, icon: k })}><TeamIcon icon={k} size={44} solid={v.icon === k} /></button>)}</div>
+          <div role="radiogroup" aria-label="Biểu tượng" className="ics">{Object.entries(TEAM_ICONS).map(([k, x]) => <button key={k} role="radio" aria-checked={v.icon === k} aria-label={x.t} onClick={() => setV({ ...v, icon: k })}><TeamIcon icon={k} size={44} /></button>)}</div>
           {!v.everyone && <>
             <label>Tự lấy người theo phòng ban<Select size="large" allowClear placeholder="Không" value={v.auto_dept_id} onChange={(x) => setV({ ...v, auto_dept_id: x ?? null })} options={q.data?.depts.map((d) => ({ value: d.id, label: d.name }))} data-testid="team-dept" /></label>
             <label>Tự lấy người theo vai trò<Select size="large" allowClear placeholder="Không" value={v.auto_role_id} onChange={(x) => setV({ ...v, auto_role_id: x ?? null })} options={q.data?.roles.map((d) => ({ value: d.id, label: d.name }))} /></label>

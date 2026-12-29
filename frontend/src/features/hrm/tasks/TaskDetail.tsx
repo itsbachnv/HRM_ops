@@ -12,7 +12,8 @@ import { sg, SuggestInput } from '../../../components/Suggest'
 
 export const PRIORITY_OPTS = [1, 2, 3, 4].map((v) => ({ value: v, label: PRIORITY[v].t }))
 
-export function TaskForm({ id, init, onClose, onSaved }: { id: number | null; init?: { title: string; description: string }; onClose: () => void; onSaved: (created?: { id: number; task_no: string }) => void }) {
+/** heading: tiêu đề riêng khi mở từ tin nhắn; khi đó form chiếm kín màn hình điện thoại như các màn khác của phần chat. */
+export function TaskForm({ id, init, heading, onClose, onSaved }: { id: number | null; heading?: string; init?: { title: string; description: string }; onClose: () => void; onSaved: (created?: { id: number; task_no: string }) => void }) {
   const { message } = App.useApp()
   const mobile = useMobile()
   const [form] = Form.useForm()
@@ -50,13 +51,13 @@ export function TaskForm({ id, init, onClose, onSaved }: { id: number | null; in
   )
   if (mobile)
     return (
-      <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '90vh', display: 'flex', flexDirection: 'column' }}>
-        <div className="sg" style={{ padding: '14px 16px', fontWeight: 700, borderBottom: '1px solid var(--line)' }}>{id ? 'Sửa việc' : 'Giao việc mới'}</div>
+      <Popup visible onMaskClick={onClose} className={heading ? 'ch-task' : 'm-sheet'} bodyStyle={{ height: heading ? '100dvh' : '90vh', display: 'flex', flexDirection: 'column' }}>
+        <div className="sg" style={{ padding: '14px 16px', fontWeight: 700, borderBottom: '1px solid var(--line)' }}>{heading ?? (id ? 'Sửa việc' : 'Giao việc mới')}</div>
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{q.isLoading ? <Spin /> : body}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer}</div>
       </Popup>
     )
-  return <Drawer open width={560} title={id ? 'Sửa việc' : 'Giao việc mới'} onClose={onClose} footer={footer} destroyOnClose>{q.isLoading ? <Spin /> : body}</Drawer>
+  return <Drawer open width={560} title={heading ?? (id ? 'Sửa việc' : 'Giao việc mới')} onClose={onClose} footer={footer} destroyOnClose>{q.isLoading ? <Spin /> : body}</Drawer>
 }
 
 /** Checklist (việc con): tick hoàn thành, thêm/xóa mục. */

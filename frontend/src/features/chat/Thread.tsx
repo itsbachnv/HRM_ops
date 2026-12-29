@@ -1,31 +1,30 @@
-import { ArrowDownOutlined, CloseOutlined, EllipsisOutlined, FileOutlined, InfoCircleOutlined, LeftOutlined, LockOutlined, PaperClipOutlined, PictureOutlined, PushpinOutlined, AuditOutlined, CheckSquareOutlined, RetweetOutlined, RollbackOutlined, SendOutlined, UndoOutlined, CopyOutlined } from '@ant-design/icons'
 import { App, Button, Image, Spin } from 'antd'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import dayjs from 'dayjs'
 import { api, ApiError, fileUrl } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { useMobile } from '../../app/useMobile'
-import { Sheet } from '../../components/Sheet'
 import { TaskForm } from '../hrm/tasks/TaskDetail'
-import { AttachSheet, CardView, useCardKinds } from './CardPicker'
-import { linkify, mergeMessages, newKey, roomTitle, taskTitle, textOf } from './logic'
-import { Compose, usePeople } from './Pick'
+import { Bubble, FileBox, isImage, Quote, Rich } from './Bubble'
+import { AttachTray, CardView } from './CardPicker'
+import { Ic } from './ic'
+import { useRoomInfo } from './Info'
+import { joined, mergeMessages, newKey, roomTitle, taskTitle, textOf } from './logic'
+import { Menu, type Action } from './Menu'
+import { Forward } from './Pick'
 import { pushClear } from './pushClient'
 import { onChat, useChatLive } from './socket'
-import { ASK_STATUS, REACTIONS, type Card, type FileRef, type Msg, type Reaction, type Room, type RoomInfo, type Tile } from './types'
+import type { Card, FileRef, Msg } from './types'
 import { Avatar, dayName, TeamIcon } from './ui'
 import { uploadFiles } from './upload'
 
-type Page = { rev: number; messages: Msg[]; more?: boolean; delta: boolean }
+type Page = { rev: number; messages: Msg[]; more?: boolean; delta: boolean; read_id?: number }
 type Pending = { key: string; body: string; files: File[]; refs?: FileRef[]; reply: Msg | null; card?: Card; state: 'sending' | 'fail'; err?: string }
 
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.gif,.heic,.pdf,.doc,.docx,.xls,.xlsx,.txt'
-const isImage = (f: FileRef) => /\.(jpe?g|png|webp|gif)$/i.test(f.name)
 /** Chữ đang gõ dở của từng phòng, giữ khi chuyển qua lại. */
 const drafts = new Map<number, string>()
-
-export const useRoomInfo = (id: number) => useQuery({ queryKey: ['chat', 'room', id], queryFn: () => api.get<RoomInfo>(`/chat/rooms/${id}`), retry: false })
 
 async function copyText(s: string) {
   if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(s)
@@ -71,12 +70,14 @@ export function Thread({ id, jump, onBack, onInfo }: { id: number; jump?: number
   const [pending, setPending] = useState<Pending[]>([])
   const [reply, setReply] = useState<Msg | null>(null)
   const [text, setText] = useState(drafts.get(id) ?? '')
-  const [act, setAct] = useState<Msg | null>(null)
+  const [act, setAct] = useState<{ m: Msg; at: DOMRect } | null>(null)
+  const [mark, setMark] = useState(0) // tin đầu tiên chưa đọc lúc mở phòng
+  const [view, setView] = useState({ on: false, i: 0 }) // ảnh đang xem lớn
+  const [fmt, setFmt] = useState(false)
   const [fresh, setFresh] = useState(false)
   const [attach, setAttach] = useState(false)
   const [fwd, setFwd] = useState<Msg | null>(null)
   const [job, setJob] = useState<Msg | null>(null)
-  const kinds = useCardKinds()
   const box = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const pick = useRef<HTMLInputElement>(null)
@@ -104,14 +105,17 @@ export function Thread({ id, jump, onBack, onInfo }: { id: number; jump?: number
         if (!alive.current) return
         rev.current = p.rev
         if (p.delta) setMsgs((l) => mergeMessages(l, p.messages))
-        else { setMsgs(p.messages); setMore(!!p.more); setLoaded(true) }
+        else {
+          setMsgs(p.messages); setMore(!!p.more); setLoaded(true)
+          if (first && !jump && p.read_id) setMark(p.messages.find((m) => m.id > p.read_id! && m.sender_id != null && m.sender_id !== uid)?.id ?? 0)
+        }
         setErr('')
       } while (dirty.current)
     } catch (e: any) {
       if (alive.current && e instanceof ApiError && (e.status === 404 || e.status === 403)) setErr(e.message)
       else if (alive.current && rev.current < 0) setErr('Chưa tải được tin nhắn. Kiểm tra mạng rồi thử lại.')
     } finally { busy.current = false }
-  }, [id, jump])
+  }, [id, jump, uid])
 
   useEffect(() => {
     sync()
@@ -148,6 +152,7 @@ export function Thread({ id, jump, onBack, onInfo }: { id: number; jump?: number
 
   const toEnd = useCallback(() => { const b = box.current; if (b) b.scrollTop = b.scrollHeight; stick.current = true; setFresh(false) }, [])
   const jumped = useRef(false)
+  const marked = useRef(false)
   useLayoutEffect(() => {
     const b = box.current
     if (!b || !loaded) return
@@ -158,6 +163,10 @@ export function Thread({ id, jump, onBack, onInfo }: { id: number; jump?: number
       message.info('Tin này quá cũ, đang hiện các tin gần đây')
     }
     if (keep.current != null) { b.scrollTop = b.scrollHeight - keep.current; keep.current = null; return }
+    // Nhiều tin chưa đọc hơn một màn hình: đứng ở vạch "Tin chưa đọc" thay vì cuộn tuột xuống cuối
+    const line = !marked.current && b.querySelector<HTMLElement>('.ch-nw')
+    marked.current = true
+    if (line && b.scrollHeight - line.offsetTop > b.clientHeight) { stick.current = false; b.scrollTop = line.offsetTop - 12; setFresh(true); return }
     if (stick.current) toEnd()
     else setFresh(true)
   }, [last, waiting.length, loaded, msgs[0]?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -206,6 +215,7 @@ export function Thread({ id, jump, onBack, onInfo }: { id: number; jump?: number
     stick.current = true
     setPending((l) => [...l, p])
     setReply(null)
+    setMark(0)
     if (!extra) { setText(''); drafts.delete(id) }
     push(p)
   }
@@ -230,9 +240,9 @@ export function Thread({ id, jump, onBack, onInfo }: { id: number; jump?: number
     else call(`/chat/rooms/${id}/claim`, {})
   }
 
-  const toTickets = async (m: Msg) => {
+  const toTickets = async (m: Msg, file_id?: number) => {
     try {
-      const r = await api.post<{ created: number; duplicate: string }>(`/chat/messages/${m.id}/tickets`, {})
+      const r = await api.post<{ created: number; duplicate: string }>(`/chat/messages/${m.id}/tickets`, { file_id })
       message.success(`Đã đưa ${r.created} ảnh vào soát phiếu`)
       if (r.duplicate) message.warning(r.duplicate)
       sync()
@@ -240,175 +250,165 @@ export function Thread({ id, jump, onBack, onInfo }: { id: number; jump?: number
     } catch (e: any) { message.error(e.message) }
   }
 
+  // Định dạng chữ: *chữ* là in đậm, dòng bắt đầu bằng "- " là gạch đầu dòng
+  const format = (kind: 'bold' | 'list') => {
+    const t = input.current!
+    const [a, b] = [t.selectionStart, t.selectionEnd]
+    let next: string, from: number, to: number
+    if (kind === 'bold') {
+      const sel = text.slice(a, b)
+      const l = sel.length - sel.trimStart().length, core = sel.trim()
+      next = text.slice(0, a + l) + '*' + core + '*' + text.slice(a + l + core.length)
+      from = a + l + 1; to = from + core.length
+    } else {
+      const s0 = text.lastIndexOf('\n', a - 1) + 1
+      const lines = text.slice(s0, b).split('\n')
+      const on = lines.every((x) => /^- /.test(x))
+      const out = lines.map((x) => (on ? x.slice(2) : /^- /.test(x) ? x : '- ' + x)).join('\n')
+      next = text.slice(0, s0) + out + text.slice(b)
+      from = to = s0 + out.length
+    }
+    setText(next); drafts.set(id, next)
+    requestAnimationFrame(() => { t.focus(); t.setSelectionRange(from, to) })
+  }
+
   const d = info.data
   const room = d?.room
   const title = room ? roomTitle(room, uid) : ''
   const ask = room?.kind === 'ASK'
+  const team = room?.kind === 'TEAM' || (ask && !d?.in_team)
   const lastMine = [...msgs].reverse().find((m) => m.sender_id != null)
   const seen = lastMine && lastMine.sender_id === uid && !lastMine.recalled ? (d?.members ?? []).filter((m) => m.id !== uid && m.last_read_id >= lastMine.id) : []
   const fatal = err && !loaded
+  const pics = msgs.flatMap((m) => (m.recalled ? [] : m.files.filter(isImage).map((f) => ({ f, m }))))
+  const pic = pics[view.i]
+  const unview = () => setView((v) => ({ ...v, on: false }))
+  const canTicket = can('1501', 'A'), canFwd = can('2101', 'A')
+  const face = (size: number) => room && (team ? <TeamIcon icon={room.icon} size={size} /> : <Avatar id={room.peer_id ?? 0} name={title} size={size} online={room.online} />)
+
+  const actions = (m: Msg): Action[] => {
+    const l: (Action | false | undefined)[] = [
+      d?.can_send && { n: 'reply', t: 'Trả lời', f: () => { setReply(m); setTimeout(() => input.current?.focus(), 60) } },
+      canFwd && { n: 'fwd', t: 'Chuyển tiếp', f: () => setFwd(m) },
+      can('1302', 'A') && !m.card && { n: 'task', t: 'Giao thành việc', f: () => setJob(m) },
+      canTicket && m.files.some(isImage) && { n: 'scale', t: 'Đưa ảnh vào soát phiếu cân', f: () => toTickets(m) },
+      d?.can_send && { n: 'pin', t: d.pinned?.id === m.id ? 'Bỏ ghim' : 'Ghim lên đầu', f: () => { const un = d.pinned?.id === m.id; call(`/chat/rooms/${id}/pin`, { message_id: un ? null : m.id }, un ? 'Đã bỏ ghim' : 'Đã ghim') } },
+      !!m.body && { n: 'copy', t: 'Sao chép', f: () => { copyText(m.body).then(() => message.success('Đã sao chép')).catch(() => message.error('Không sao chép được')) } },
+      m.sender_id === uid && dayjs().diff(m.created_at, 'hour') < 24 && { n: 'undo', t: 'Thu hồi', bad: true, f: () => { modal.confirm({ title: 'Thu hồi tin này?', content: 'Nội dung bị xóa với tất cả mọi người.', okText: 'Thu hồi', okButtonProps: { danger: true }, cancelText: 'Giữ lại', onOk: () => call(`/chat/messages/${m.id}/recall`, {}) }) } },
+    ]
+    return l.filter((x): x is Action => !!x).map((x) => ({ ...x, f: () => { setAct(null); x.f() } }))
+  }
 
   return (
     <section className={'ch-th' + (mobile ? ' full' : '')} style={vp ? { height: vp.height, top: vp.top } : undefined} aria-label={title ? `Trò chuyện: ${title}` : 'Trò chuyện'} data-testid="chat-thread">
       <header>
-        {mobile && <button className="ibtn" aria-label="Quay lại" onClick={onBack}><LeftOutlined /></button>}
-        {room && (room.kind === 'TEAM' || (ask && !d?.in_team) ? <TeamIcon icon={room.icon} size={38} /> : <Avatar id={room.peer_id ?? 0} name={title} size={38} online={room.online} />)}
-        <div className="t"><b>{title}</b><span>
-          {room?.kind === 'TEAM' && `${d!.members.length} người`}
-          {ask && (d!.in_team ? `Hỏi ${room!.team_name}${room!.peer_dept ? ' · ' + room!.peer_dept : ''}` : `${d!.members.length - 1} người cùng nhận tin`)}
-          {room?.kind === 'DM' && (room.online ? 'Đang mở app' : room.peer_dept || 'Nhắn riêng')}
-        </span></div>
-        {onInfo && <button className="ibtn" aria-label="Thông tin" onClick={onInfo} data-testid="chat-info"><InfoCircleOutlined /></button>}
+        {mobile && <button className="ch-ib" aria-label="Quay lại" onClick={onBack}><Ic n="back" s={26} w={2.2} /></button>}
+        <button className="who" onClick={onInfo} tabIndex={-1}>{face(40)}
+          <span className="t"><b>{title}</b><span>
+            {room?.kind === 'TEAM' && `${d!.members.length} người`}
+            {ask && (d!.in_team ? `Hỏi ${room!.team_name}${room!.peer_dept ? ', ' + room!.peer_dept : ''}` : room!.status === 'DOING' ? `${room!.assignee_name} đang trả lời` : `${d!.members.length - 1} người cùng nhận tin`)}
+            {room?.kind === 'DM' && (room.online ? 'Đang mở app' : room.peer_dept || 'Nhắn riêng')}
+          </span></span></button>
+        {onInfo && <button className="ch-ib" aria-label="Thông tin" onClick={onInfo} data-testid="chat-info"><Ic n="info" /></button>}
       </header>
       {ask && d!.in_team && (
         <div className="ch-ask" data-testid="chat-ask">
-          <span className={'pill ' + ASK_STATUS[room!.status!].c}>{ASK_STATUS[room!.status!].t}</span>
-          <span className="w">{room!.assignee_name && (room!.assignee_id === uid ? 'Bạn trả lời' : room!.assignee_name)}</span>
+          <span>{room!.status === 'NEW' ? 'Chưa ai nhận câu hỏi này' : room!.status === 'DONE' ? 'Đã trả lời xong' : room!.assignee_id === uid ? 'Bạn đang trả lời' : `${room!.assignee_name} đang trả lời`}</span>
           {room!.status !== 'DONE' && room!.assignee_id === uid
-            ? <Button onClick={() => call(`/chat/rooms/${id}/done`, {})}>Đánh dấu xong</Button>
-            : !d!.closed && <Button type={room!.status === 'NEW' ? 'primary' : 'default'} onClick={claim}>{room!.status === 'DOING' ? 'Nhận thay' : room!.status === 'DONE' ? 'Mở lại' : 'Nhận trả lời'}</Button>}
+            ? <button className="ch-btn s" onClick={() => call(`/chat/rooms/${id}/done`, {})}>Đánh dấu xong</button>
+            : !d!.closed && <button className={'ch-btn' + (room!.status === 'NEW' ? '' : ' s')} onClick={claim}>{room!.status === 'DOING' ? 'Nhận thay' : room!.status === 'DONE' ? 'Mở lại' : 'Nhận trả lời'}</button>}
         </div>
       )}
       {ask && !d!.in_team && !d!.closed && d!.members.length < 2 && <div className="ch-off" role="status">{room!.team_name} chưa có thành viên nên chưa ai đọc được tin. Báo quản trị thêm người vào đội.</div>}
-      {ask && !d!.in_team && <div className="ch-note"><LockOutlined /> Chỉ bạn và {room!.team_name} thấy cuộc trò chuyện này.</div>}
       {d?.pinned && (
         <div className="ch-pin">
-          <button onClick={() => { const el = box.current?.querySelector(`[data-mid="${d.pinned!.id}"]`); if (el) el.scrollIntoView({ block: 'center' }); else message.info('Tin ghim nằm ở phần cũ hơn, kéo lên để xem') }}><PushpinOutlined /><span>{textOf(d.pinned)}</span></button>
-          {d.can_send && <button className="ibtn" aria-label="Bỏ ghim" onClick={() => call(`/chat/rooms/${id}/pin`, { message_id: null })}><CloseOutlined /></button>}
+          <button onClick={() => { const el = box.current?.querySelector(`[data-mid="${d.pinned!.id}"]`); if (el) el.scrollIntoView({ block: 'center' }); else message.info('Tin ghim nằm ở phần cũ hơn, kéo lên để xem') }}><Ic n="pin" s={18} /><span>{textOf(d.pinned)}</span></button>
+          {d.can_send && <button className="ch-ib" aria-label="Bỏ ghim" onClick={() => call(`/chat/rooms/${id}/pin`, { message_id: null })}><Ic n="x" s={18} /></button>}
         </div>
       )}
       {fatal ? <div className="ch-empty"><p>{err}</p><Button onClick={() => { setErr(''); sync(); info.refetch() }}>Thử lại</Button></div> : (
         <div className="ch-ms" ref={box} onScroll={onScroll} data-testid="chat-messages" role="log" aria-live="polite" tabIndex={0}>
           {!loaded && <Spin style={{ margin: 'auto' }} />}
           {loaded && more && <Button type="link" onClick={older} style={{ alignSelf: 'center' }}>Xem tin cũ hơn</Button>}
-          {loaded && !msgs.length && !waiting.length && <div className="ch-empty"><p>{d?.can_send === false ? 'Chưa có tin nhắn.' : 'Chưa có tin nhắn. Gửi tin đầu tiên nhé.'}</p></div>}
-          <Image.PreviewGroup>
+          {loaded && !more && d && <div className="ch-hi">{face(64)}<b>{title}</b>
+            {ask && !d.in_team && <span><Ic n="lock" s={15} /> Chỉ bạn và {room!.team_name} thấy cuộc trò chuyện này.</span>}
+            {!msgs.length && !waiting.length && <span>{d.can_send ? 'Chưa có tin nhắn. Gửi tin đầu tiên nhé.' : 'Chưa có tin nhắn.'}</span>}</div>}
+          <Image.PreviewGroup items={pics.map((x) => fileUrl(x.f.id))} preview={{
+            visible: view.on, onVisibleChange: (on) => { if (!on) unview() }, current: view.i, onChange: (i) => setView((v) => ({ ...v, i })),
+            toolbarRender: () => pic && (
+              <>
+                <div className="ch-vw-t"><b>{pic.m.sender_name}</b><small>{dayjs(pic.m.created_at).format('HH:mm, DD/MM/YYYY')}</small></div>
+                <div className="ch-vw">
+                  <a href={fileUrl(pic.f.id)} download={pic.f.name}><Ic n="down" />Tải về</a>
+                  {canFwd && <button onClick={() => { unview(); setFwd(pic.m) }}><Ic n="fwd" />Chuyển tiếp</button>}
+                  {canTicket && <button onClick={() => { unview(); toTickets(pic.m, pic.f.id) }}><Ic n="scale" />Soát phiếu</button>}
+                </div>
+              </>),
+          }}>
             {msgs.map((m, i) => {
               const prev = msgs[i - 1]
               const newDay = !prev || !dayjs(prev.created_at).isSame(m.created_at, 'day')
-              const head = newDay || prev?.sender_id !== m.sender_id
+              const mine = m.sender_id === uid
+              const line = m.id === mark
               return (
                 <Fragment key={m.id}>
                   {newDay && <div className="ch-day">{dayName(m.created_at)}</div>}
+                  {line && <div className="ch-nw">Tin chưa đọc</div>}
                   {m.sender_id == null ? <div className="ch-sys" data-mid={m.id}>{m.body}</div>
-                    : <Bubble m={m} mine={m.sender_id === uid} head={head} role={ask && m.sender_id !== room!.peer_id ? room!.team_name : null} dm={room?.kind === 'DM'} onAct={() => setAct(m)} />}
+                    : <Bubble m={m} mine={mine} head={line || !joined(prev, m)} tail={!joined(m, msgs[i + 1]) || msgs[i + 1].id === mark} name={room?.kind === 'DM' ? null : m.sender_name}
+                      status={mine && m === lastMine && !m.recalled && !waiting.length && (seen.length ? <span data-testid="chat-seen"> · {room?.kind === 'DM' ? 'Đã xem' : `${seen.length} người đã xem`}</span> : ' · Đã gửi')}
+                      onView={(f) => setView({ on: true, i: Math.max(0, pics.findIndex((x) => x.m.id === m.id && x.f.id === f)) })} onAct={(el) => setAct({ m, at: el.getBoundingClientRect() })} />}
                 </Fragment>
               )
             })}
           </Image.PreviewGroup>
           {waiting.map((p) => (
-            <div className="ch-m me" key={p.key}>
-              <div className="b wait">
-                {p.reply && <Quote name={p.reply.sender_name} body={textOf(p.reply)} />}
-                {p.body && <div className="x">{p.body}</div>}
+            <div className="ch-m me head tail" key={p.key}><div className="c">
+              <div className={'b' + (p.state === 'sending' ? ' wait' : '')}>
+                {p.reply && <Quote label="Trả lời " name={p.reply.sender_name} body={textOf(p.reply)} />}
+                {p.body && <div className="x"><Rich body={p.body} /></div>}
                 {p.card && <CardView c={p.card} />}
-                {p.files.map((f, i) => <div className="ch-f" key={i}><FileOutlined /><span>{f.name}</span></div>)}
+                {p.files.map((f, i) => <div className="ch-f" key={i}><FileBox f={f} /></div>)}
               </div>
-              {p.state === 'sending' ? <span className="ch-seen">Đang gửi…</span> : (
-                <span className="ch-seen bad" role="alert">{p.err}. <Button type="link" size="small" onClick={() => retry(p)}>Gửi lại</Button><Button type="link" size="small" danger onClick={() => setPending((l) => l.filter((x) => x.key !== p.key))}>Bỏ</Button></span>
+              {p.state === 'sending' ? <span className="tl">Đang gửi…</span> : (
+                <span className="tl bad" role="alert">{p.err}. <button onClick={() => retry(p)}>Gửi lại</button><button onClick={() => setPending((l) => l.filter((x) => x.key !== p.key))}>Bỏ</button></span>
               )}
-            </div>
+            </div></div>
           ))}
-          {seen.length > 0 && !waiting.length && <span className="ch-seen" data-testid="chat-seen">{room?.kind === 'DM' ? 'Đã xem' : `${seen.length} người đã xem`}</span>}
         </div>
       )}
-      {fresh && !fatal && <button className="ch-new" onClick={toEnd}><ArrowDownOutlined /> Tin mới</button>}
+      {fresh && !fatal && <button className="ch-new" onClick={toEnd}><Ic n="down" s={18} w={2.2} /> Tin mới</button>}
       {!live && loaded && <div className="ch-off" role="status">Mất kết nối trực tiếp, đang nối lại…</div>}
       {err && loaded && <div className="ch-off" role="alert">{err}</div>}
       {d && !fatal && (d.can_send && !err ? (
         <footer>
-          {reply && <div className="ch-re"><Quote name={reply.sender_name} body={textOf(reply)} /><button className="ibtn" aria-label="Bỏ trả lời" onClick={() => setReply(null)}><CloseOutlined /></button></div>}
+          {reply && <div className="ch-re"><Quote label="Trả lời " name={reply.sender_name} body={textOf(reply)} /><button className="ch-ib" aria-label="Bỏ trả lời" onClick={() => setReply(null)}><Ic n="x" s={20} /></button></div>}
+          {fmt && <div className="ch-fmt" role="toolbar" aria-label="Định dạng chữ" onMouseDown={(e) => e.preventDefault()}>
+            <button onClick={() => format('bold')}><Ic n="bold" s={18} w={2.4} /> In đậm</button><button onClick={() => format('list')}><Ic n="list" s={18} w={2.2} /> Gạch đầu dòng</button>
+            <button className="ch-ib" aria-label="Đóng định dạng chữ" onClick={() => setFmt(false)}><Ic n="x" s={18} /></button></div>}
           <div className="ch-in">
-            <button className="ibtn" aria-label="Gửi kèm" onClick={() => (kinds.length ? setAttach(true) : pick.current?.click())}><PaperClipOutlined /></button>
-            <button className="ibtn" aria-label="Gửi ảnh" onClick={() => pickImg.current?.click()}><PictureOutlined /></button>
-            <textarea ref={input} rows={1} value={text} maxLength={4000} aria-label="Nội dung tin nhắn" placeholder={mobile ? 'Nhắn tin' : `Nhắn cho ${ask && d.in_team ? title : room?.kind === 'DM' ? title : room?.team_name}`} data-testid="chat-input"
+            <button className="ch-ib" aria-label="Gửi kèm" onClick={() => setAttach(true)}><Ic n="plus" s={26} w={2} /></button>
+            <button className="ch-ib" aria-label="Gửi ảnh" onClick={() => pickImg.current?.click()}><Ic n="img" /></button>
+            <textarea ref={input} rows={1} value={text} maxLength={4000} aria-label="Nội dung tin nhắn" placeholder={mobile ? 'Nhắn tin' : `Nhắn cho ${title}`} data-testid="chat-input"
               onChange={(e) => { setText(e.target.value); drafts.set(id, e.target.value) }}
               onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); sendFiles(e.clipboardData.files) } }}
-              // Bộ gõ tiếng Việt đang ghép chữ thì Enter là chốt chữ, không phải gửi
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !mobile && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); send() } }} />
-            <button className="ibtn go" aria-label="Gửi" disabled={!text.trim()} onMouseDown={(e) => e.preventDefault()} onClick={() => send()} data-testid="chat-send"><SendOutlined /></button>
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); format('bold'); return }
+                // Bộ gõ tiếng Việt đang ghép chữ thì Enter là chốt chữ, không phải gửi
+                if (e.key === 'Enter' && !e.shiftKey && !mobile && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); send() }
+              }} />
+            <button className="ch-snd" aria-label="Gửi" disabled={!text.trim()} onMouseDown={(e) => e.preventDefault()} onClick={() => send()} data-testid="chat-send"><Ic n="send" s={22} w={2.2} /></button>
           </div>
           <input ref={pick} type="file" hidden multiple accept={ACCEPT} data-testid="chat-file" onChange={(e) => { sendFiles(e.target.files); e.target.value = '' }} />
           <input ref={pickImg} type="file" hidden multiple accept="image/*" onChange={(e) => { sendFiles(e.target.files); e.target.value = '' }} />
         </footer>
       ) : <footer className="ro">{d.closed ? 'Cuộc trò chuyện đã đóng, chỉ xem lại được.' : err ? '' : 'Kênh thông báo: chỉ trưởng đội và quản trị được gửi.'}</footer>)}
 
-      {act && (
-        <Sheet title={<span className="ch-act-t">{textOf(act)}</span>} onClose={() => setAct(null)}>
-          <div className="ch-act">
-            <div className="rx">{REACTIONS.map((r) => <button key={r.k} aria-pressed={act.my_reaction === r.k} onClick={() => { call(`/chat/messages/${act.id}/react`, { kind: act.my_reaction === r.k ? '' : r.k }); setAct(null) }}>{r.t}</button>)}</div>
-            {d?.can_send && <button onClick={() => { setReply(act); setAct(null); setTimeout(() => input.current?.focus(), 300) }}><RollbackOutlined /> Trả lời</button>}
-            {d?.can_send && <button onClick={() => { const un = d.pinned?.id === act.id; call(`/chat/rooms/${id}/pin`, { message_id: un ? null : act.id }, un ? 'Đã bỏ ghim' : 'Đã ghim'); setAct(null) }}><PushpinOutlined /> {d.pinned?.id === act.id ? 'Bỏ ghim' : 'Ghim lên đầu'}</button>}
-            {can('2101', 'A') && <button onClick={() => { setFwd(act); setAct(null) }}><RetweetOutlined /> Chuyển tiếp</button>}
-            {can('1302', 'A') && !act.card && <button onClick={() => { setJob(act); setAct(null) }}><CheckSquareOutlined /> Giao thành việc</button>}
-            {can('1501', 'A') && act.files.some(isImage) && <button onClick={() => { toTickets(act); setAct(null) }}><AuditOutlined /> Đưa ảnh vào soát phiếu cân</button>}
-            {act.body && <button onClick={() => { copyText(act.body).then(() => message.success('Đã sao chép')).catch(() => message.error('Không sao chép được')); setAct(null) }}><CopyOutlined /> Sao chép</button>}
-            {act.sender_id === uid && dayjs().diff(act.created_at, 'hour') < 24 && <button className="bad" onClick={() => { const m = act; setAct(null); modal.confirm({ title: 'Thu hồi tin này?', content: 'Nội dung bị xóa với tất cả mọi người.', okText: 'Thu hồi', okButtonProps: { danger: true }, cancelText: 'Giữ lại', onOk: () => call(`/chat/messages/${m.id}/recall`, {}) }) }}><UndoOutlined /> Thu hồi</button>}
-          </div>
-        </Sheet>
-      )}
-      {attach && <AttachSheet onClose={() => setAttach(false)} onFile={() => { setAttach(false); pick.current?.click() }} onCard={(c) => { setAttach(false); send([], c) }} />}
+      {act && <Menu m={act.m} mine={act.m.sender_id === uid} at={act.at} actions={actions(act.m)} onReact={(kind) => { call(`/chat/messages/${act.m.id}/react`, { kind }); setAct(null) }} onClose={() => setAct(null)} />}
+      {attach && <AttachTray onClose={() => setAttach(false)} onFile={() => { setAttach(false); pick.current?.click() }} onFormat={() => { setAttach(false); setFmt(true); setTimeout(() => input.current?.focus(), 60) }} onCard={(c) => { setAttach(false); send([], c) }} />}
       {fwd && <Forward m={fwd} onClose={() => setFwd(null)} />}
-      {job && <TaskForm id={null} init={{ title: taskTitle(job.body), description: job.body ? `${job.body}\n\n(Từ tin nhắn của ${job.sender_name})` : `Từ tin nhắn của ${job.sender_name}` }} onClose={() => setJob(null)}
+      {job && <TaskForm id={null} heading="Giao thành việc" init={{ title: taskTitle(job.body), description: job.body ? `${job.body}\n\n(Từ tin nhắn của ${job.sender_name})` : `Từ tin nhắn của ${job.sender_name}` }} onClose={() => setJob(null)}
         onSaved={(t) => { setJob(null); if (t && d?.can_send) send([], { kind: 'TASK', id: t.id, title: t.task_no, sub: '', feature: '1303', link: `/f/1303?task=${t.id}` }, job) }} />}
     </section>
-  )
-}
-
-function Forward({ m, onClose }: { m: Msg; onClose: () => void }) {
-  const { me } = useAuth()
-  const { message } = App.useApp()
-  const people = usePeople()
-  const q = useQuery({ queryKey: ['chat', 'rooms'], queryFn: () => api.get<{ rooms: Room[]; teams: Tile[] }>('/chat/rooms') })
-  const key = useRef(newKey())
-  const busy = useRef(false)
-  const go = async (to: { user_id?: number; team_id?: number }) => {
-    if (busy.current) return
-    busy.current = true
-    try {
-      await api.post(`/chat/messages/${m.id}/forward`, { ...to, client_key: key.current })
-      message.success('Đã chuyển tiếp')
-      onClose()
-    } catch (e: any) { message.error(e.message); key.current = newKey() } finally { busy.current = false }
-  }
-  return <Compose title="Chuyển tiếp tới" tiles={q.data?.teams ?? []} people={(people.data ?? []).filter((p) => p.id !== me!.user_id)} onPick={go} onClose={onClose} />
-}
-
-function Quote({ name, body }: { name: string | null; body: string | null }) {
-  return <div className="q"><b>{name}</b><span>{body || '[Tệp đính kèm]'}</span></div>
-}
-
-function Bubble({ m, mine, head, role, dm, onAct }: { m: Msg; mine: boolean; head: boolean; role: string | null; dm?: boolean; onAct: () => void }) {
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const stop = () => clearTimeout(timer.current)
-  const rx = Object.entries(m.reactions) as [Reaction, number][]
-  const imgs = m.files.filter(isImage)
-  return (
-    <div className={'ch-m' + (mine ? ' me' : '') + (head ? ' head' : '')} data-mid={m.id} data-testid="chat-msg">
-      {!mine && <span className="a">{head && <Avatar id={m.sender_id!} name={m.sender_name ?? ''} size={32} />}</span>}
-      <div className="c">
-        {!mine && head && !dm && <span className="n"><b>{m.sender_name}</b>{role && ` · ${role}`}</span>}
-        <div className="r">
-          <div className={'b' + (m.recalled ? ' gone' : '')}
-            onTouchStart={() => { if (!m.recalled) timer.current = setTimeout(onAct, 450) }} onTouchEnd={stop} onTouchMove={stop} onTouchCancel={stop}
-            onContextMenu={(e) => { if (!m.recalled && window.matchMedia('(pointer: coarse)').matches) e.preventDefault() }}>
-            {m.recalled ? 'Tin nhắn đã thu hồi' : (
-              <>
-                {m.fwd_name && <div className="fw"><RetweetOutlined /> Chuyển tiếp từ {m.fwd_name}</div>}
-                {m.reply_to && <Quote name={m.reply_name} body={m.reply_body} />}
-                {m.card && <CardView c={m.card} />}
-                {m.files_gone > 0 && <div className="fw"><FileOutlined /> {m.files_gone} tệp đã hết hạn lưu</div>}
-                {imgs.length > 0 && <div className={'ch-imgs' + (imgs.length > 1 ? ' many' : '')}>{imgs.map((f) => <Image key={f.id} src={fileUrl(f.id)} alt={f.name} />)}</div>}
-                {m.files.filter((f) => !isImage(f)).map((f) => <button className="ch-f" key={f.id} onClick={() => window.open(fileUrl(f.id), '_blank', 'noopener')}><FileOutlined /><span>{f.name}<small>{f.size > 1e6 ? (f.size / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1000)) + ' KB'}</small></span></button>)}
-                {m.body && <div className="x">{linkify(m.body).map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.t}</a> : p.t))}</div>}
-              </>
-            )}
-            <time>{dayjs(m.created_at).format('HH:mm')}</time>
-          </div>
-          {!m.recalled && <button className="ibtn o" aria-label="Thao tác với tin này" onClick={onAct}><EllipsisOutlined /></button>}
-        </div>
-        {rx.length > 0 && <span className="ch-rx">{REACTIONS.filter((x) => m.reactions[x.k]).map((x) => <i key={x.k} className={m.my_reaction === x.k ? 'on' : ''}>{x.t} · {m.reactions[x.k]}</i>)}</span>}
-      </div>
-    </div>
   )
 }

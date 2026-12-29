@@ -15,16 +15,17 @@ export type Msg = {
   card: Card | null; fwd_name: string | null; files_gone: number
 }
 /** Bản ghi gửi kèm tin; thông tin chụp lại lúc gửi. */
-export type Card = { kind: string; id: number; title: string; sub: string; feature: string; link: string }
+export type Card = { kind: string; id: number; title: string; sub: string; feature: string; link: string; name?: string; rows?: [string, string][] }
 export type Member = { id: number; name: string; dept: string; last_read_id: number; is_lead: boolean; online: boolean }
 export type RoomInfo = { room: Room; members: Member[]; pinned: Msg | null; can_send: boolean; closed: boolean; in_team: boolean; can_manage: boolean }
+export type RoomFile = FileRef & { message_id: number; created_at: string; sender_name: string }
+export type Hit = { id: number; room_id: number; sender_id: number; sender_name: string; body: string; created_at: string; room_name: string }
 export type Person = { id: number; name: string; dept: string; online: boolean }
 
 export const REACTIONS: { k: Reaction; t: string }[] = [{ k: 'OK', t: 'Đã rõ' }, { k: 'DOING', t: 'Đang làm' }, { k: 'THANKS', t: 'Cảm ơn' }]
-export const ASK_STATUS = { NEW: { t: 'Chưa ai nhận', c: 'p-warn' }, DOING: { t: 'Đang xử lý', c: 'p-info' }, DONE: { t: 'Xong', c: 'p-ok' } }
 /** Loại thẻ gửi được và quyền cần có để tìm. */
 export const CARD_KINDS = [
-  { kind: 'TRIP', t: 'Chuyến hàng', need: ['1401'], ph: 'Số chuyến, biển số, lái xe' },
-  { kind: 'TICKET', t: 'Phiếu cân', need: ['1502'], ph: 'Mã phiếu, biển số, công ty' },
-  { kind: 'TASK', t: 'Công việc', need: ['1302', '1303'], ph: 'Mã hoặc tên việc' },
-]
+  { kind: 'TRIP', t: 'Chuyến hàng', ic: 'truck', c: '#1457d9', open: 'Mở chuyến', need: ['1401'], ph: 'Số chuyến, biển số, lái xe' },
+  { kind: 'TICKET', t: 'Phiếu cân', ic: 'scale', c: '#a8500a', open: 'Mở phiếu', need: ['1502'], ph: 'Mã phiếu, biển số, công ty' },
+  { kind: 'TASK', t: 'Công việc', ic: 'task', c: '#0c7c70', open: 'Mở công việc', need: ['1302', '1303'], ph: 'Mã hoặc tên việc' },
+] as const
