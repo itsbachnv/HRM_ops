@@ -320,7 +320,7 @@ CREATE TABLE sys_searchfld (
   form_required  boolean NOT NULL DEFAULT false,
   form_readonly  boolean NOT NULL DEFAULT false, -- hiện nhưng không sửa
   db_column      varchar(63),                   -- cột ghi vào base_table (NULL = không ghi, vd cột JOIN)
-  default_value  varchar(200),                  -- hằng số hoặc @TODAY, @ME, @MY_DEPT
+  default_value  varchar(200),                  -- hằng số hoặc @TODAY, @ME, @MY_DEPT; @CODE:PB:2 = bỏ trống thì tự sinh PB01, PB02…
   options_json   jsonb,                         -- cho SELECT: [{"v":"ACTIVE","t":"Đang làm"}]
   lookup_search  varchar(20),                   -- cho LOOKUP: mã SEARCH nguồn
   lookup_value   varchar(63),                   -- cột giá trị trong SEARCH nguồn

@@ -223,7 +223,7 @@ export function CrudForm({ meta, id, onClose, onSaved, readOnly }: { meta: Meta;
                 <Col key={f.field_name} xs={24} sm={mobile ? 24 : Math.max(6, Math.min(24, f.col_span || 12))}>
                   <Form.Item name={f.field_name} label={<span>{f.label}{f.is_sensitive && <Tag color="gold" style={{ marginLeft: 6 }}>nhạy cảm</Tag>}</span>} rules={rules}
                     valuePropName={f.ctrl_type === 'CHECKBOX' ? 'checked' : 'value'}>
-                    {f.ctrl_type === 'CHECKBOX' ? <SwitchBridge f={f} code={meta.code} disabled={ro} /> : <FieldInput code={meta.code} f={f} disabled={ro} />}
+                    {f.ctrl_type === 'CHECKBOX' ? <SwitchBridge f={f} code={meta.code} disabled={ro} /> : <FieldInput code={meta.code} f={f} disabled={ro} placeholder={isNew && f.default_value?.startsWith('@CODE:') ? 'Bỏ trống để tự sinh' : undefined} />}
                   </Form.Item>
                 </Col>
               )

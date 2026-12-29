@@ -67,7 +67,7 @@ const vnFmt = (f: MetaField) => f.data_type === 'DECIMAL' && !/^(lat|lng|latitud
 const isNum = (f: MetaField) => f.data_type === 'INT' || f.data_type === 'DECIMAL'
 
 /** Ô nhập theo ctrl_type. */
-export function FieldInput({ code, f, value, onChange, disabled }: { code: string; f: MetaField; value?: any; onChange?: (v: any) => void; disabled?: boolean }) {
+export function FieldInput({ code, f, value, onChange, disabled, placeholder }: { code: string; f: MetaField; value?: any; onChange?: (v: any) => void; disabled?: boolean; placeholder?: string }) {
   const lk = useLookup(code, f)
   const common = { disabled, 'data-testid': `fld-${f.field_name}` } as any
   switch (f.ctrl_type) {
@@ -102,7 +102,7 @@ export function FieldInput({ code, f, value, onChange, disabled }: { code: strin
       return <FileInput value={value} onChange={onChange} />
     default:
       if (f.suggest && f.data_type === 'TEXT') return <SuggestInput source={sg.meta(code, f.field_name)} data-testid={`fld-${f.field_name}`} disabled={disabled} value={value} onChange={onChange} />
-      return <Input {...common} value={value} onChange={(e) => onChange?.(e.target.value)} inputMode={isNum(f) ? 'decimal' : undefined} />
+      return <Input {...common} placeholder={placeholder} value={value} onChange={(e) => onChange?.(e.target.value)} inputMode={isNum(f) ? 'decimal' : undefined} />
   }
 }
 

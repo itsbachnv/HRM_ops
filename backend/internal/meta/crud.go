@@ -323,6 +323,16 @@ func (e *Engine) saveTx(ctx context.Context, tx pgx.Tx, p *rbac.Principal, s *Se
 		}
 		raw, present := input[f.FieldName]
 		val := toText(raw)
+		if prefix, width, auto := f.autoCode(); auto && val == nil {
+			if !isNew {
+				continue // xóa trắng ô mã khi sửa: giữ mã cũ
+			}
+			code, err := NextAutoCode(ctx, tx, *s.BaseTable, *f.DBColumn, prefix, width)
+			if err != nil {
+				return "", err
+			}
+			val = &code
+		}
 		if isNew && val == nil && f.DefaultValue != nil && *f.DefaultValue != "" {
 			val = resolveDefault(ctx, p, *f.DefaultValue)
 			present = true

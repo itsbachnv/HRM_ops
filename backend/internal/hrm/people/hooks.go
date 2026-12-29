@@ -3,7 +3,6 @@ package people
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -13,17 +12,9 @@ import (
 )
 
 func registerHooks() {
-	// 1201 – Hồ sơ nhân sự: tự sinh mã NV0001, kiểm tra quản lý, ngày nghỉ việc.
+	// 1201 – Hồ sơ nhân sự: kiểm tra quản lý, ngày nghỉ việc.
 	meta.RegisterHook("1201", meta.Hook{
 		BeforeSave: func(ctx context.Context, tx pgx.Tx, p *rbac.Principal, row meta.Row, in map[string]any, isNew bool) error {
-			if isNew && row.String("emp_code") == "" {
-				var n int
-				if err := tx.QueryRow(ctx, `SELECT COALESCE(max(substring(emp_code from 3)::int), 0) + 1
-					FROM hr_employee WHERE emp_code ~ '^NV\d{4}$'`).Scan(&n); err != nil {
-					return err
-				}
-				row.Set("emp_code", fmt.Sprintf("NV%04d", n))
-			}
 			if row.String("status") == "LEFT" && row.String("leave_date") == "" {
 				if _, sent := in["leave_date"]; sent || isNew {
 					row.Set("leave_date", platform.Today().Format("2006-01-02"))

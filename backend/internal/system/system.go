@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"hrm-ops/internal/meta"
 	"hrm-ops/internal/module"
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/rbac"
@@ -116,11 +117,20 @@ func (s *Service) createRole(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	in.Code = strings.ToUpper(strings.TrimSpace(in.Code))
-	if in.Code == "" || strings.TrimSpace(in.Name) == "" {
-		return platform.BadRequest("Cần mã và tên vai trò")
+	if in.Name = strings.TrimSpace(in.Name); in.Name == "" {
+		return platform.BadRequest("Cần tên vai trò")
 	}
 	var id int64
-	if err := s.DB.QueryRow(r.Context(), `INSERT INTO sys_role (code, name) VALUES ($1,$2) RETURNING id`, in.Code, in.Name).Scan(&id); err != nil {
+	err := platform.InTx(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if in.Code == "" {
+			var err error
+			if in.Code, err = meta.NextAutoCode(r.Context(), tx, "sys_role", "code", "VT", 2); err != nil {
+				return err
+			}
+		}
+		return tx.QueryRow(r.Context(), `INSERT INTO sys_role (code, name) VALUES ($1,$2) RETURNING id`, in.Code, in.Name).Scan(&id)
+	})
+	if err != nil {
 		return err
 	}
 	platform.Audit(r.Context(), s.DB, p.UserID, "1002", "CREATE_ROLE", "sys_role", id, nil, in, platform.ClientIP(r))

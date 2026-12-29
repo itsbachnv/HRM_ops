@@ -21,10 +21,24 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
   test('tạo chức vụ (1204)', async ({ page }) => {
     await login(page, ADMIN_USER, ADMIN_PW)
     await openCode(page, '1204')
-    for (const [code, name] of [['TK', 'Thủ kho'], ['KT', 'Kế toán'], ['DP', 'Điều phối'], ['BX', 'Công nhân bốc xếp'], ['NVK', 'Nhân viên kho']]) {
+    // Mã gõ tay vẫn được giữ; bỏ trống thì tự sinh CV01, CV02…
+    for (const [code, name] of [['TK', 'Thủ kho'], ['', 'Kế toán'], ['', 'Điều phối'], ['BX', 'Công nhân bốc xếp'], ['', 'Nhân viên kho']]) {
       await crudAdd(page, { code, name })
     }
+    const row = (name: string) => page.locator('.ant-table-row').filter({ hasText: name })
     await expect(page.locator('.ant-table-row')).toHaveCount(5)
+    await expect(row('Thủ kho')).toContainText('TK')
+    await expect(row('Kế toán')).toContainText('CV01')
+    await expect(row('Điều phối')).toContainText('CV02')
+    await expect(row('Nhân viên kho')).toContainText('CV03')
+    // Xóa trắng ô mã khi sửa thì giữ mã cũ
+    await row('Kế toán').click()
+    await expect(page.getByTestId('crud-form')).toBeVisible()
+    await expect(page.getByTestId('fld-code')).toHaveValue('CV01')
+    await fillCrud(page, { code: '' })
+    await page.getByTestId('crud-save').click()
+    await toast(page, /Đã lưu/)
+    await expect(row('Kế toán')).toContainText('CV01')
   })
 
   test('tạo nhân viên (1201) — có thông tin nhạy cảm và nhân viên bốc xếp', async ({ page }) => {

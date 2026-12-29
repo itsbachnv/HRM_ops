@@ -112,9 +112,9 @@ export function RolesPage() {
           <Button type="primary" icon={<SaveOutlined />} loading={save.isPending} onClick={() => save.mutate()} data-testid="perm-save">Lưu</Button>
         </div></>
       )}
-      <Modal open={add} title="Vai trò mới" onCancel={() => setAdd(false)} onOk={() => create.mutate()} okButtonProps={{ disabled: !nr.code || !nr.name }}>
+      <Modal open={add} title="Vai trò mới" onCancel={() => setAdd(false)} onOk={() => create.mutate()} okButtonProps={{ disabled: !nr.name.trim() }}>
         <Space direction="vertical" style={{ width: '100%' }}>
-          <Input placeholder="Mã (VD: KHO)" value={nr.code} onChange={(e) => setNr({ ...nr, code: e.target.value.toUpperCase() })} />
+          <Input placeholder="Mã – bỏ trống để tự sinh" value={nr.code} onChange={(e) => setNr({ ...nr, code: e.target.value.toUpperCase() })} />
           <Input placeholder="Tên vai trò" value={nr.name} onChange={(e) => setNr({ ...nr, name: e.target.value })} />
         </Space>
       </Modal>
