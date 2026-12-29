@@ -25,6 +25,7 @@ services:
 
   app:
     image: ${APP_IMAGE:-hrm-ops:latest}
+    build: { context: .., dockerfile: deploy/Dockerfile } # chỉ dùng ở bước build của CI
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }

@@ -16,7 +16,8 @@ test:
 build:
   stage: build
   script:
-    - DOCKER_BUILDKIT=1 docker build --progress=plain -f deploy/Dockerfile -t "$APP_IMAGE" .
+    # qua compose để có BuildKit (máy không cài buildx); build ra image $APP_IMAGE
+    - docker compose --progress plain -f deploy/docker-compose.thu.yml build app
 
 deploy:
   stage: deploy
