@@ -60,7 +60,7 @@ test.describe.serial('m01 · Mobile', () => {
     await add.click()
     await page.getByRole('button', { name: 'Đưa lên: Hồ sơ nhân sự', exact: true }).click()
     await page.screenshot({ path: 'e2e-shots/m01-quick.png' })
-    await page.getByTestId('quick-save').click()
+    await page.getByTestId('pick-save').click()
     await toast(page, /Đã lưu ô mở nhanh/)
     const want = [...before.slice(1, 7), 'Hồ sơ nhân sự', before[7]]
     await expect(tiles).toHaveText(want)
@@ -73,5 +73,45 @@ test.describe.serial('m01 · Mobile', () => {
     await page.getByRole('button', { name: 'Tùy chỉnh' }).click()
     await page.getByRole('button', { name: 'Về mặc định' }).click()
     await expect(tiles).toHaveText(before)
+  })
+
+  test('quản trị đổi thanh menu dưới ở 1005; ai thiếu quyền thì màn sau thay vào', async ({ page, browser }) => {
+    const bar = (p: typeof page) => p.locator('.m-tabbar .adm-tab-bar-item-title')
+    await login(page, ADMIN_USER, ADMIN_PW)
+    await expect(bar(page)).toHaveText(['Trang chủ', 'Tin nhắn', 'Công việc', 'Chấm công', 'Xe hàng', 'Thêm'])
+    await page.goto('/f/1005')
+    await page.getByTestId('tabs-open').click()
+    const btn = (name: string) => page.getByRole('button', { name, exact: true })
+    await btn('Bỏ: Việc của tôi').click()
+    for (const n of ['Hồ sơ nhân sự', 'Lịch làm việc']) await btn(`Thêm: ${n}`).click()
+    // Hồ sơ nhân sự lên trước Chấm công và Xe hàng
+    for (let i = 0; i < 2; i++) await btn('Đưa lên: Hồ sơ nhân sự').click()
+    await page.screenshot({ path: 'e2e-shots/m01-tabs.png' })
+    await page.getByTestId('pick-save').click()
+    await toast(page, /Đã lưu thanh menu/)
+    await expect(bar(page)).toHaveText(['Trang chủ', 'Tin nhắn', 'Nhân sự', 'Chấm công', 'Xe hàng', 'Thêm'])
+    await page.locator('.m-tabbar').getByText('Nhân sự').click()
+    await expect(page.locator('.m-top')).toContainText('Hồ sơ nhân sự')
+
+    const ctx = await browser.newContext({ ...test.info().project.use })
+    const boc = await ctx.newPage()
+    await login(boc, 'bx.boc', USER_PW)
+    await expect(bar(boc)).toHaveText(['Trang chủ', 'Tin nhắn', 'Chấm công', 'Lịch', 'Thêm'])
+    await boc.screenshot({ path: 'e2e-shots/m01-tabs-boc.png' })
+    await ctx.close()
+
+    // Sửa thẳng tham số cũng bị kiểm tra; không xóa được
+    const api = async (method: string, data?: object) => page.evaluate(async ([m, d]) => {
+      const t = await (await fetch('/api/auth/refresh', { method: 'POST' })).json()
+      const r = await fetch('/api/crud/1005/MOBILE_TABS', { method: m as string, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t.access_token}` }, body: d ? JSON.stringify(d) : undefined })
+      return r.status
+    }, [method, data] as const)
+    for (const value of ['', 'abc', '9999', '1205']) expect(await api('PUT', { value })).toBe(400)
+    expect(await api('DELETE')).toBe(400)
+
+    await page.goto('/f/1005')
+    await page.getByTestId('tabs-open').click()
+    await btn('Về mặc định').click()
+    await expect(bar(page)).toHaveText(['Trang chủ', 'Tin nhắn', 'Công việc', 'Chấm công', 'Xe hàng', 'Thêm'])
   })
 })

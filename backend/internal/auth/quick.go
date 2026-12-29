@@ -3,6 +3,7 @@ package auth
 import (
 	"net/http"
 	"regexp"
+	"strings"
 
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/rbac"
@@ -51,4 +52,15 @@ func (s *Service) setQuick(w http.ResponseWriter, r *http.Request) error {
 	}
 	platform.OK(w, map[string]any{"home_quick": codes})
 	return nil
+}
+
+// mobileTabs tách tham số MOBILE_TABS (1005) thành danh sách mã; rỗng thì giao diện dùng mặc định.
+func mobileTabs(v string) []string {
+	out := []string{}
+	for _, c := range strings.Split(v, ",") {
+		if c = strings.TrimSpace(c); featureCode.MatchString(c) {
+			out = append(out, c)
+		}
+	}
+	return out
 }

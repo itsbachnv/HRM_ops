@@ -260,6 +260,7 @@ func (s *Service) me(w http.ResponseWriter, r *http.Request) error {
 		"user_id": p.UserID, "username": p.Username, "must_change_pw": p.MustChangePW,
 		"employee_id": p.EmployeeID, "employee_name": p.EmpName, "dept_id": p.DeptID,
 		"roles": p.Roles, "perms": perms, "modules": mods, "home_quick": quick,
+		"mobile_tabs": mobileTabs(platform.Param(r.Context(), s.DB, "MOBILE_TABS", "")),
 	})
 	return nil
 }

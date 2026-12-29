@@ -9,7 +9,7 @@ import { useAuth } from '../../app/auth'
 import { useMobile } from '../../app/useMobile'
 import { PageHeader } from '../../components/PageHeader'
 import { FeatureIcon } from '../../layout/icons'
-import { TAB_CODES } from '../../layout/MobileShell'
+import { useMobileTabs } from '../../layout/tabs'
 import { useBadges } from '../../layout/DesktopShell'
 import { MAX_QUICK, QuickEditor } from './QuickEditor'
 import { ATT_STATUS, fdate, money, num, PRIORITY } from '../../utils/format'
@@ -25,11 +25,12 @@ function MobileTop({ d }: { d: any }) {
   const [shift, ...hours] = d.today_shift ? String(d.today_shift).split(' ') : []
   const showShift = !!me?.employee_id && (moduleOn('11') || moduleOn('13'))
   const [edit, setEdit] = useState(false)
+  const tabCodes = useMobileTabs().map((t) => t.code)
   const all = features.filter((f) => f.screen_type !== 'PERM')
   const rank = (c: string) => { const i = QUICK.indexOf(c); return i < 0 ? QUICK.length : i }
   // Bỏ ô không còn quyền hoặc phân hệ đã tắt; không còn ô nào thì về mặc định
   const mine = (me?.home_quick ?? []).flatMap((c) => all.find((f) => f.code === c) ?? [])
-  const quick = mine.length ? mine : all.filter((f) => !TAB_CODES.includes(f.code)).sort((a, b) => rank(a.code) - rank(b.code)).slice(0, MAX_QUICK)
+  const quick = mine.length ? mine : all.filter((f) => !tabCodes.includes(f.code)).sort((a, b) => rank(a.code) - rank(b.code)).slice(0, MAX_QUICK)
   return (
     <>
       <section className={'mh' + (showShift ? '' : ' bare')}>

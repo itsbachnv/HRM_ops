@@ -1,5 +1,5 @@
 import { TabBar, Popup } from 'antd-mobile'
-import { MessageOutlined, CheckSquareOutlined, ClockCircleOutlined, CarOutlined, AppstoreOutlined, AppstoreFilled, MessageFilled, CheckSquareFilled, ClockCircleFilled, CarFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, AppstoreFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined } from '@ant-design/icons'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth'
@@ -7,19 +7,12 @@ import { FeatureSearch } from '../components/FeatureSearch'
 import { Logo } from '../components/Logo'
 import { groupFeatures } from './nav'
 import { FeatureIcon } from './icons'
+import { tabIcon, tabTitle, useMobileTabs } from './tabs'
 import { useBadges, initials } from './DesktopShell'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
 
-const TABS = [
-  { key: '/f/2101', code: '2101', title: 'Tin nhắn', icon: <MessageOutlined />, on: <MessageFilled /> },
-  { key: '/f/1303', code: '1303', title: 'Công việc', icon: <CheckSquareOutlined />, on: <CheckSquareFilled /> },
-  { key: '/f/1101', code: '1101', title: 'Chấm công', icon: <ClockCircleOutlined />, on: <ClockCircleFilled /> },
-  { key: '/f/1501', code: '1501', title: 'Xe hàng', icon: <CarOutlined />, on: <CarFilled /> },
-]
-export const TAB_CODES = TABS.map((t) => t.code)
-
 export function MobileShell({ children }: { children: ReactNode }) {
-  const { me, features, can, logout } = useAuth()
+  const { me, features, logout } = useAuth()
   const loc = useLocation()
   const nav = useNavigate()
   const [pal, setPal] = useState(false)
@@ -29,7 +22,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const groups = useMemo(() => groupFeatures(features), [features])
   const curCode = /^\/f\/(\d{4})/.exec(loc.pathname)?.[1]
   const cur = features.find((f) => f.code === curCode)
-  const tabs = TABS.filter((t) => can(t.code))
+  const tabs = useMobileTabs().map((f) => ({ key: f.route || `/f/${f.code}`, code: f.code, title: tabTitle(f) }))
   const home = loc.pathname === '/'
   const active = more ? 'more' : home ? '/' : tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? 'more'
   const isTab = home || tabs.some((t) => loc.pathname === t.key)
@@ -52,7 +45,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
         <TabBar activeKey={active} onChange={(k) => { if (k !== 'more') { setMore(false); nav(k) } }}>
           <TabBar.Item key="/" icon={(on: boolean) => (on ? <HomeFilled /> : <HomeOutlined />)} title="Trang chủ" />
           {tabs.map((t) => (
-            <TabBar.Item key={t.key} icon={(on: boolean) => (on ? t.on : t.icon)} title={t.title} badge={badges[t.code] ? badges[t.code] : undefined} />
+            <TabBar.Item key={t.key} icon={(on: boolean) => tabIcon(t.code, on)} title={t.title} badge={badges[t.code] ? badges[t.code] : undefined} />
           ))}
           {/* onClick, không dùng onChange: ở màn mở từ “Thêm” thì tab này đang chọn sẵn, onChange không chạy khi bấm lại */}
           <TabBar.Item key="more" onClick={() => setMore(true)} icon={(on: boolean) => (on ? <AppstoreFilled /> : <AppstoreOutlined />)} title="Thêm" />

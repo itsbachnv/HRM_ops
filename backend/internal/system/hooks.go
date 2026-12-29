@@ -14,6 +14,7 @@ import (
 
 // RegisterHooks: hook Meta CRUD của phân hệ Hệ thống.
 func RegisterHooks() {
+	registerParamHook()
 	// 1001 – Người dùng: băm mật khẩu, gán vai trò.
 	meta.RegisterHook("1001", meta.Hook{
 		BeforeSave: func(ctx context.Context, tx pgx.Tx, p *rbac.Principal, row meta.Row, in map[string]any, isNew bool) error {

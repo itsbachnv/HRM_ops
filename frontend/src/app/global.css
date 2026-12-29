@@ -119,7 +119,8 @@ h1,h2,h3,.sg{font-family:var(--font-head);letter-spacing:-.01em}
 .m-page{padding:12px}
 .m-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .m-tabbar .adm-tab-bar-item{color:var(--muted);padding:6px 2px 5px}
-.m-tabbar .adm-tab-bar-item-title{font-size:11px;font-weight:500;white-space:nowrap}
+.m-tabbar .adm-tab-bar-item-title{font-size:11px;font-weight:500;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.m-tabbar .adm-tab-bar-item{min-width:0}
 .m-tabbar .adm-tab-bar-item-active{color:var(--brand)}
 .m-tabbar .adm-tab-bar-item-active .adm-tab-bar-item-title{font-weight:700}
 .m-card{background:#fff;border-radius:16px;border:1px solid var(--line);overflow:hidden;margin-bottom:12px}

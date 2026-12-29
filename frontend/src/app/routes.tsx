@@ -3,6 +3,7 @@ import { HRM_SCREENS } from '../features/hrm/routes'
 import { KHO_SCREENS } from '../features/kho/routes'
 import { ModulesPage } from '../features/system/Modules'
 import { RolesPage } from '../features/system/Roles'
+import { ParamsPage } from '../features/system/Params'
 import { SearchAdminPage } from '../features/system/SearchAdmin'
 import { NotificationsPage } from '../features/system/Notifications'
 
@@ -12,6 +13,7 @@ export type Screens = Record<string, ComponentType>
 export const CUSTOM_SCREENS: Screens = {
   '1002': RolesPage,
   '1004': SearchAdminPage,
+  '1005': ParamsPage,
   '1008': ModulesPage,
   '1009': NotificationsPage,
   '1801': lazy(() => import('../features/crm/CRM').then((m) => ({ default: m.CustomersPage }))),

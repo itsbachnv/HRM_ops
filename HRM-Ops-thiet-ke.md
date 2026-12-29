@@ -657,7 +657,7 @@ THỰC LĨNH (nháp)  = Lương theo công + OT + Phụ cấp + Bốc xếp − 
 | Thành phần | Thiết kế |
 |---|---|
 | Thanh trên | Tiêu đề màn + mã tính năng, nút quay lại khi ở màn con, nút tìm theo mã, avatar |
-| Thanh tab dưới | Trang chủ · **Tin nhắn** (2101) · **Công việc** (1302/1303) · **Chấm công** (11xx) · **Xe hàng** (14xx, 15xx) · **Thêm** (toàn bộ tính năng, dạng dropdown theo phân hệ). Có badge số việc chờ |
+| Thanh tab dưới | Trang chủ · tối đa 4 màn · **Thêm** (toàn bộ tính năng). Mặc định **Tin nhắn** (2101) · **Công việc** (1303) · **Chấm công** (1101) · **Xe hàng** (1501), đổi ở 1005. Có badge số việc chờ |
 | Thao tác chính | Nút nổi (FAB) góc phải: giao việc, thêm bản ghi, khai báo bù… |
 | Hành động cuối màn | Thanh cố định phía trên tab: Lưu điểm danh, Xác nhận phiếu, Khóa bảng lương… (ngón cái với tới) |
 | Form | Bottom sheet cao 94% màn hình, nút Hủy / Lưu ở đáy |
@@ -690,7 +690,7 @@ THỰC LĨNH (nháp)  = Lương theo công + OT + Phụ cấp + Bốc xếp − 
 - **Màu chính** `#1457D9` · đậm `#0F45B0` · nền nhạt `#E3EDFE` / `#F1F6FF` · nền trang `#F3F6FB` · chữ `#0F1E3A` · chữ phụ `#53627C` · viền `#DFE6F1`. Khai báo ở `app/global.css` (biến CSS) và `app/theme.ts` (Ant Design), sửa thì sửa cả hai.
 - **Màu trạng thái** (không dùng để trang trí): xanh lá = có mặt / đạt, vàng cam = nửa công / cần chú ý, đỏ = vắng / lỗi, tím = nghỉ phép.
 - **Font**: Be Vietnam Pro cho tiêu đề, Inter cho nội dung và số. Font đóng gói cùng ứng dụng, không tải từ Google.
-- **Mobile**: thanh đầu màu xanh liền thanh trạng thái. Thanh dưới có Trang chủ, tối đa 4 màn theo quyền và Thêm. Trang chủ có thẻ ca hôm nay, tối đa 8 ô mở nhanh. Mỗi người tự chọn và sắp xếp bằng nút **Tùy chỉnh** (lưu ở `sys_user.home_quick`, `PUT /api/me/quick`); chưa chọn thì theo quyền và thứ tự `QUICK` trong `features/home/Home.tsx`. Đây chỉ là lối tắt, không cấp thêm quyền, rồi số liệu và việc cần làm.
+- **Mobile**: thanh đầu màu xanh liền thanh trạng thái. Thanh dưới có Trang chủ, tối đa 4 màn theo quyền và Thêm; 4 màn này đặt ở **1005**, nút **Thanh menu điện thoại** (tham số `MOBILE_TABS`, chọn tối đa 8 mã theo thứ tự ưu tiên, mỗi người thấy 4 màn đầu tiên mình có quyền). Trang chủ có thẻ ca hôm nay, tối đa 8 ô mở nhanh. Mỗi người tự chọn và sắp xếp bằng nút **Tùy chỉnh** (lưu ở `sys_user.home_quick`, `PUT /api/me/quick`); chưa chọn thì theo quyền và thứ tự `QUICK` trong `features/home/Home.tsx`. Đây chỉ là lối tắt, không cấp thêm quyền, rồi số liệu và việc cần làm.
 
 ---
 

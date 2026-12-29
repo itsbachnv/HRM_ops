@@ -15,6 +15,8 @@ export type Me = {
   modules: string[]
   /** Ô mở nhanh tự chọn ở Trang chủ; null = theo mặc định. */
   home_quick: string[] | null
+  /** Thanh dưới trên điện thoại, theo thứ tự ưu tiên (tham số MOBILE_TABS ở 1005) */
+  mobile_tabs?: string[]
 }
 export type Feature = {
   code: string
