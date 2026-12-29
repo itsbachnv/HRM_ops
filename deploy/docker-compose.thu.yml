@@ -1,0 +1,63 @@
+# Bản THỬ NGHIỆM công khai tạm thời qua Cloudflare Quick Tunnel.
+# Tách hẳn bản đang dùng: DB, ảnh, mạng, mật khẩu riêng; không mở cổng nào trên máy. Cách dùng: README, mục "Bản thử qua Cloudflare".
+name: hrm-ops-thu
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hrm
+      POSTGRES_PASSWORD: ${THU_DB_PASSWORD:?chưa có deploy/.env.thu}
+      POSTGRES_DB: hrm
+      RO_PASSWORD: ${THU_DB_RO_PASSWORD:?}
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    configs:
+      # Tạo role chỉ đọc trước migration để không dùng mật khẩu mặc định
+      - { source: init_ro, target: /docker-entrypoint-initdb.d/01-ro.sh }
+    volumes:
+      - thu_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hrm -d hrm"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: ${APP_IMAGE:-hrm-ops:latest}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      APP_PORT: "5100"
+      DB_URL: postgres://hrm:${THU_DB_PASSWORD}@db:5432/hrm?sslmode=disable
+      DB_RO_URL: postgres://hrm_ro:${THU_DB_RO_PASSWORD}@db:5432/hrm?sslmode=disable
+      JWT_SECRET: ${THU_JWT_SECRET:?}
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: ${THU_ADMIN_PASSWORD:?}
+      ADMIN_MUST_CHANGE_PW: "true"
+      ADMIN_SYNC: "false"
+      COOKIE_SECURE: "true"
+      EXTRACTOR: none
+      FILE_DIR: /data/files
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - thu_files:/data/files
+
+  # Không tự chạy lại sau khi khởi động máy: chỉ công khai khi chủ động bật
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: "no"
+    depends_on: [app]
+    # http2 (TCP): nhiều mạng văn phòng chặn UDP mà giao thức mặc định quic cần
+    command: tunnel --no-autoupdate --protocol http2 --url http://app:5100
+
+configs:
+  init_ro:
+    content: |
+      #!/bin/sh
+      psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "CREATE ROLE hrm_ro LOGIN PASSWORD '$$RO_PASSWORD'"
+
+volumes:
+  thu_db:
+  thu_files:

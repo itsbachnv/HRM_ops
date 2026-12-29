@@ -1,0 +1,44 @@
+# nx-workflows của Phà cho bản thử (env hrm-thu). Bản chạy thật nằm trong Phà: Env → Cấu hình › nx-workflows; sửa thì sửa cả hai.
+# Phà chạy cùng máy với app nên build và up tại chỗ, không cần gửi image qua SSH.
+stages: [test, build, deploy]
+
+variables:
+  APP_IMAGE: hrm-ops:$CI_COMMIT_SHORT_SHA
+
+test:
+  stage: test
+  image: golang:1.26-alpine
+  script:
+    - cd backend
+    - go vet ./...
+    - go test ./...
+
+build:
+  stage: build
+  script:
+    - docker build -f deploy/Dockerfile -t "$APP_IMAGE" .
+
+deploy:
+  stage: deploy
+  script:
+    - |
+      umask 077
+      mkdir -p "$DEPLOY_DIR"
+      cp deploy/docker-compose.thu.yml "$DEPLOY_DIR/docker-compose.yml"
+      cat > "$DEPLOY_DIR/.env" <<EOF
+      APP_IMAGE=$APP_IMAGE
+      THU_DB_PASSWORD=$THU_DB_PASSWORD
+      THU_DB_RO_PASSWORD=$THU_DB_RO_PASSWORD
+      THU_JWT_SECRET=$THU_JWT_SECRET
+      THU_ADMIN_PASSWORD=$THU_ADMIN_PASSWORD
+      EOF
+      cd "$DEPLOY_DIR"
+      dc() { docker compose -p "$DEPLOY_PROJECT" "$@"; }
+      dc up -d --no-build --wait --wait-timeout 120 || { dc ps -a; dc logs --tail 80 app db; exit 1; }
+      for i in $(seq 30); do
+        if dc exec -T db wget -qO- http://app:5100/healthz; then ok=1; break; fi
+        sleep 1
+      done
+      [ -n "$ok" ] || { dc logs --tail 80 app; exit 1; }
+      echo; echo "Link bản thử:"
+      dc logs tunnel 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1

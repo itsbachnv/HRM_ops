@@ -26,3 +26,12 @@ docker:        ## Build image production
 	docker compose -f deploy/docker-compose.yml --profile prod build
 up:            ## Chạy production (db + app + caddy)
 	docker compose -f deploy/docker-compose.yml --profile prod up -d
+THU = docker compose -f deploy/docker-compose.thu.yml --env-file deploy/.env.thu
+.PHONY: thu thu-link thu-off
+thu:           ## Bật bản thử công khai qua Cloudflare Quick Tunnel (tách bản đang dùng)
+	$(THU) up -d
+	@sleep 6; $(MAKE) -s thu-link
+thu-link:      ## In link bản thử
+	@$(THU) logs tunnel 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
+thu-off:       ## Tắt bản thử, giữ dữ liệu
+	$(THU) down

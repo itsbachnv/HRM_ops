@@ -127,6 +127,18 @@ Kiểm tra bố cục mọi màn (tràn khung, ô hẹp, nhãn bẻ dòng): `cd 
 - Hóa đơn vượt số lượng đặt/đã nhận hoặc khác đơn giá được lưu ở trạng thái ngoại lệ để xử lý; hệ thống không tự tạo bút toán hay thanh toán. Migration 00025 thêm 1905 và dữ liệu hóa đơn; tính năng không thay đổi tồn kho.
 - Hai module bật/tắt được trong **1008**. Migration 00022–00025 thêm quyền riêng cho 1902–1905; không đổi quyền HR/lương.
 
+## Bản thử qua Cloudflare
+
+Chạy một bản riêng (DB trống, ảnh, mật khẩu riêng) và mở link HTTPS tạm thời. Chỉ nhập dữ liệu giả. Mật khẩu nằm trong `deploy/.env.thu` (không commit).
+
+```bash
+make thu         # bật và in link
+make thu-link    # xem lại link (đổi sau mỗi lần bật lại tunnel)
+make thu-off     # tắt, giữ dữ liệu thử
+```
+
+Dùng image `hrm-ops:latest`, nên chạy `make docker` trước nếu vừa sửa code.
+
 ## Build & triển khai
 
 ```bash
