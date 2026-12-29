@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useSyncExternalStore } from 'react'
 import { api, getToken } from '../../api/client'
 import { useAuth } from '../../app/auth'
+import { pushId, pushResume } from './pushClient'
 
 export type ChatEvent = { t: 'ready' | 'room' | 'read' | 'list'; room?: number }
 
@@ -28,6 +29,15 @@ export function useChatSocket() {
     let soon: ReturnType<typeof setTimeout> | undefined
     let wait = 1000
     let dead = false
+    // Báo máy chủ biết app có đang hiện và có người dùng không, để khỏi đẩy thông báo thừa
+    let used = Date.now()
+    const touch = () => { const idle = Date.now() - used > 60_000; used = Date.now(); if (idle) report() }
+    const report = () => {
+      if (ws?.readyState !== WebSocket.OPEN || !live) return
+      const v = document.visibilityState === 'visible'
+      ws.send(JSON.stringify({ v, s: pushId(), a: v && Date.now() - used < 60_000 }))
+    }
+    const beat = setInterval(() => { if (document.visibilityState === 'visible') report() }, 30_000)
     const refreshList = () => {
       clearTimeout(soon)
       soon = setTimeout(() => {
@@ -44,7 +54,7 @@ export function useChatSocket() {
       s.onmessage = (ev) => {
         let e: ChatEvent
         try { e = JSON.parse(ev.data) } catch { return }
-        if (e.t === 'ready') { wait = 1000; setLive(true) }
+        if (e.t === 'ready') { wait = 1000; setLive(true); report(); pushResume().then(report) }
         refreshList()
         subs.forEach((f) => f(e))
       }
@@ -59,13 +69,17 @@ export function useChatSocket() {
       }
     }
     // Điện thoại mở lại app: nối ngay, không chờ hết giờ hẹn
-    const wake = () => { if (document.visibilityState === 'visible' && !ws) { clearTimeout(retry); wait = 1000; open() } }
+    const wake = () => { report(); if (document.visibilityState === 'visible' && !ws) { clearTimeout(retry); wait = 1000; open() } }
     document.addEventListener('visibilitychange', wake)
+    window.addEventListener('pointerdown', touch)
+    window.addEventListener('keydown', touch)
     window.addEventListener('online', wake)
     open()
     return () => {
       dead = true
-      clearTimeout(retry); clearTimeout(soon)
+      clearTimeout(retry); clearTimeout(soon); clearInterval(beat)
+      window.removeEventListener('pointerdown', touch)
+      window.removeEventListener('keydown', touch)
       document.removeEventListener('visibilitychange', wake)
       window.removeEventListener('online', wake)
       const s = ws

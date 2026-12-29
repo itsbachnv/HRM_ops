@@ -24,6 +24,7 @@ export function TripForm({ id, prefill, onClose, onSaved }: { id: number | null;
   const loaders = useEmployees('1401', { type: 'LOADER' }).data ?? []
   const allEmp = useEmployees('1401').data ?? []
   const q = useQuery({ queryKey: ['trip', id], queryFn: () => api.get(`/loading/trips/${id}`), enabled: !!id, gcTime: 0 })
+  useEffect(() => { if (q.error && !q.data) { message.error((q.error as Error).message); onClose() } }, [q.error]) // eslint-disable-line react-hooks/exhaustive-deps
   const [preview, setPreview] = useState<any>(null)
   const [override, setOverride] = useState(false)
   const values = Form.useWatch([], form)

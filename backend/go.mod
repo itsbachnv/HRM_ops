@@ -3,6 +3,7 @@ module hrm-ops
 go 1.26.0
 
 require (
+	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/anthropics/anthropic-sdk-go/v2 v2.26.0
 	github.com/coder/websocket v1.8.15
 	github.com/disintegration/imaging v1.6.2

@@ -130,7 +130,7 @@ func (s *Service) teamNote(ctx context.Context, tx pgx.Tx, team int64, text stri
 	if err := tx.QueryRow(ctx, `SELECT id FROM chat_room WHERE kind = 'TEAM' AND team_id = $1 FOR UPDATE`, team).Scan(&room); err != nil {
 		return err
 	}
-	_, err := insert(ctx, tx, room, nil, text, nil, nil)
+	_, err := insert(ctx, tx, room, draft{Body: text}, nil)
 	return err
 }
 

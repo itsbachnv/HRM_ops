@@ -9,7 +9,7 @@ import type { ComponentType } from 'react'
 const ICONS: Record<string, ComponentType> = {
   10: SettingOutlined, 11: ClockCircleOutlined, 12: TeamOutlined, 13: CalendarOutlined, 14: SwapOutlined, 15: CarOutlined,
   16: DollarOutlined, 17: DatabaseOutlined, 18: ContactsOutlined, 19: ShoppingCartOutlined, 20: ShoppingOutlined, 21: MessageOutlined,
-  1009: BellOutlined, 1102: FormOutlined, 1103: TableOutlined, 1108: UsergroupAddOutlined, 1302: CheckSquareOutlined, 1304: ScheduleOutlined, 1404: WalletOutlined,
+  1009: BellOutlined, 1102: FormOutlined, 1103: TableOutlined, 1108: UsergroupAddOutlined, 1302: CheckSquareOutlined, 1303: CheckSquareOutlined, 1304: ScheduleOutlined, 1404: WalletOutlined,
   1502: FileSearchOutlined, 1505: AuditOutlined, 1506: BankOutlined, 1603: DollarOutlined, 1605: WalletOutlined, 1604: FileDoneOutlined, 1802: FundOutlined, 1902: InboxOutlined, 1903: DiffOutlined, 1904: ShopOutlined, 1905: FileTextOutlined, 2002: WalletOutlined, 2102: TeamOutlined,
 }
 

@@ -18,7 +18,7 @@ func (s *Service) Module() module.Module {
 	return module.Module{Codes: []string{"14"}, Routes: func(r chi.Router) {
 		s.Routes(r)
 		r.Get("/cargo-types", platform.H(s.cargoTypes))
-	}, Badges: s.badges}
+	}, Badges: s.badges, Cards: map[string]module.CardFinder{"TRIP": s.cards}}
 }
 
 func (s *Service) badges(ctx context.Context, p *rbac.Principal, out map[string]int) {

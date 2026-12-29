@@ -4,6 +4,7 @@ import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, download, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
 import { useMobile } from '../../../app/useMobile'
@@ -20,7 +21,10 @@ export function TripsPage() {
   const [range, setRange] = useState<[dayjs.Dayjs, dayjs.Dayjs]>([dayjs().startOf('month'), dayjs()])
   const [status, setStatus] = useState<string>('')
   const [kw, setKw] = useState('')
-  const [open, setOpen] = useState<{ id: number | null } | null>(null)
+  const [sp, setSp] = useSearchParams()
+  const link = Number(sp.get('id')) || null // mở từ thẻ trong tin nhắn
+  const [open, setOpenState] = useState<{ id: number | null } | null>(link ? { id: link } : null)
+  const setOpen = (v: { id: number | null } | null) => { setOpenState(v); if (!v && link) setSp({}, { replace: true }) }
   const q = useQuery({ queryKey: ['trips', iso(range[0]), iso(range[1]), status, kw], queryFn: () => api.get<any[]>('/loading/trips' + qs({ from: iso(range[0]), to: iso(range[1]), status, q: kw })) })
   const rows = q.data ?? []
   const total = rows.filter((r) => r.status !== 'CANCEL').reduce((s, r) => s + r.amount, 0)

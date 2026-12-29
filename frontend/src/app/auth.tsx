@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getToken, onUnauthorized, setToken } from '../api/client'
+import { pushLogout } from '../features/chat/pushClient'
 
 export type Perm = { ops: string; scope: 'SELF' | 'DEPT' | 'ALL' }
 export type Me = {
@@ -77,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc])
 
   const logout = useCallback(async () => {
+    await pushLogout()
     try { await api.post('/auth/logout') } catch {}
     setToken(null)
     setHasToken(false)

@@ -12,6 +12,15 @@ export function mergeMessages(list: Msg[], incoming: Msg[]): Msg[] {
   return [...by.values()].sort((a, b) => a.id - b.id)
 }
 
+/** Một dòng thay cho tin khi trích dẫn, ghim; tin không có chữ thì lấy tên thẻ. */
+export const textOf = (m: Pick<Msg, 'body' | 'card'>) => m.body || m.card?.title || '[Tệp đính kèm]'
+
+/** Tiêu đề việc gợi ý từ nội dung tin: dòng đầu, không quá 120 ký tự. */
+export function taskTitle(body: string): string {
+  const line = body.trim().split('\n')[0].trim()
+  return line.length > 120 ? line.slice(0, 119).trimEnd() + '…' : line
+}
+
 /** Tên phòng dưới mắt người đang xem. */
 export function roomTitle(r: Room, me: number): string {
   if (r.kind === 'DM') return r.peer_name ?? ''

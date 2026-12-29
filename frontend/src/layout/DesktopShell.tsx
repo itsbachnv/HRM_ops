@@ -8,6 +8,7 @@ import { api } from '../api/client'
 import { FeatureSearch } from '../components/FeatureSearch'
 import { Logo } from '../components/Logo'
 import { groupFeatures } from './nav'
+import { PushSwitch } from '../features/chat/push'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
 
 export function useBadges() {
@@ -85,7 +86,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
             {cur ? <>{cur.module_name} / <b style={{ color: 'var(--ink)' }}>{cur.code} · {cur.name}</b></> : 'Tổng quan'}
           </div>
           <div className="user">
-            <Dropdown menu={{ items: [
+            <Dropdown dropdownRender={(menu) => <div className="user-pop">{menu}<PushSwitch /></div>} menu={{ items: [
               { key: 'pw', icon: <KeyOutlined />, label: 'Đổi mật khẩu', onClick: () => setPw(true) },
               { key: 'out', icon: <LogoutOutlined />, label: 'Đăng xuất', onClick: () => logout() },
             ] }}>

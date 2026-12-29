@@ -349,6 +349,17 @@ func (e *Engine) saveTx(ctx context.Context, tx pgx.Tx, p *rbac.Principal, s *Se
 				return "", platform.BadRequest("%s không đúng định dạng", f.Label)
 			}
 		}
+		if f.CtrlType == "FILE" && val != nil {
+			// Chỉ gắn tệp mình tải lên; sửa bản ghi mà giữ nguyên tệp cũ thì được
+			var ok bool
+			if err := tx.QueryRow(ctx, fmt.Sprintf(`SELECT EXISTS (SELECT 1 FROM sys_file WHERE id::text = $1 AND uploaded_by = $2)
+				OR EXISTS (SELECT 1 FROM %s WHERE %s::text = $3 AND %s::text = $1)`, ident(*s.BaseTable), ident(s.PKField), ident(*f.DBColumn)), *val, p.UserID, id).Scan(&ok); err != nil {
+				return "", err
+			}
+			if !ok {
+				return "", platform.BadRequest("%s: tệp không hợp lệ", f.Label)
+			}
+		}
 		if f.CtrlType == "CHECKBOX" && val == nil {
 			v := "false"
 			val = &v

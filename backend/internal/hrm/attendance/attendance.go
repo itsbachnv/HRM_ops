@@ -516,6 +516,9 @@ func (s *Service) createAdjust(w http.ResponseWriter, r *http.Request) error {
 	if in.CheckOut != "" {
 		co = in.CheckOut
 	}
+	if err := platform.OwnFile(ctx, s.DB, in.FileID, p.UserID); err != nil {
+		return err
+	}
 	var id int64
 	var no string
 	err = platform.InTx(ctx, s.DB, func(tx pgx.Tx) error {

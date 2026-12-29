@@ -3,10 +3,12 @@ package system
 import (
 	"context"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
+	"hrm-ops/internal/chat"
 	"hrm-ops/internal/meta"
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/rbac"
@@ -14,6 +16,7 @@ import (
 
 const (
 	mobileTabsParam = "MOBILE_TABS"
+	fileDaysParam   = "CHAT_FILE_DAYS"
 	maxMobileTabs   = 8 // chọn dư để người thiếu quyền màn đầu có màn sau thay vào; mỗi người thấy tối đa 4
 )
 
@@ -42,16 +45,27 @@ func parseMobileTabs(v string) ([]string, error) {
 	return out, nil
 }
 
-// registerParamHook: 1005 – kiểm tra tham số MOBILE_TABS dù sửa bằng bảng chọn, form hay import.
+// checkFileDays: gõ nhầm số nhỏ là mất ảnh, nên chỉ nhận 0 (giữ mãi) hoặc từ chat.MinFileDays ngày.
+func checkFileDays(v string) error {
+	if n, err := strconv.Atoi(strings.TrimSpace(v)); err != nil || (n != 0 && n < chat.MinFileDays) {
+		return platform.BadRequest("Số ngày giữ ảnh: nhập 0 (giữ mãi) hoặc từ %d ngày trở lên", chat.MinFileDays)
+	}
+	return nil
+}
+
+// registerParamHook: 1005 – kiểm tra tham số dễ gõ sai dù sửa bằng bảng chọn, form hay import.
 func registerParamHook() {
 	meta.RegisterHook("1005", meta.Hook{
 		AfterSave: func(ctx context.Context, tx pgx.Tx, p *rbac.Principal, id string, in map[string]any, isNew bool) error {
-			if id != mobileTabsParam {
+			if id != mobileTabsParam && id != fileDaysParam {
 				return nil
 			}
 			var v string
 			if err := tx.QueryRow(ctx, `SELECT coalesce(value,'') FROM sys_param WHERE code = $1`, id).Scan(&v); err != nil {
 				return err
+			}
+			if id == fileDaysParam {
+				return checkFileDays(v)
 			}
 			codes, err := parseMobileTabs(v)
 			if err != nil {

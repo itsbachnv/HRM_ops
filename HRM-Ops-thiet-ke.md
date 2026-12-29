@@ -1393,7 +1393,12 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 - Gửi qua API thường kèm `client_key` chống trùng; máy chủ ghi DB xong mới báo qua WebSocket `/api/chat/ws` (token gửi ở tin đầu, không nằm trên URL). WebSocket chỉ báo "phòng này có thay đổi"; máy khách lấy phần thiếu theo `after_rev`, nên mất mạng rồi nối lại không sót tin. Mất WebSocket thì tự hỏi lại mỗi 8 giây.
 - Hub nằm trong bộ nhớ một tiến trình. Chạy nhiều bản app thì phải thêm kênh chung (vd PostgreSQL `LISTEN/NOTIFY`).
 - Thu hồi trong 24 giờ, xóa hẳn nội dung. Tìm kiếm không dấu bằng `f_unaccent` + `pg_trgm`.
-- Đợt 2: thông báo đẩy khi đóng app, giao việc từ tin nhắn, đưa ảnh phiếu cân vào soát phiếu, thẻ chuyến hàng / phiếu tạm ứng, thời hạn giữ ảnh.
+- **Thẻ**: gửi chuyến hàng (1401), phiếu cân (1502), công việc (1302/1303) vào tin. Phân hệ khai báo qua `module.Module.Cards`; thông tin chụp lại lúc gửi, **không có số tiền**. Người gửi phải xem được bản ghi; người nhận chỉ bấm mở được khi có quyền màn đó.
+- **Từ một tin**: chuyển tiếp sang đội / người khác (ghi tên người gửi gốc); giao thành việc (cần 1302 Thêm); đưa ảnh vào soát phiếu cân (cần 1501 Thêm; `vt_upload.source = CHAT`, ghi tên người chụp, ảnh trùng SHA-256 bị từ chối, phiếu vẫn phải soát duyệt).
+- **Thông báo đẩy** (Web Push, `backend/internal/push`, `public/push-sw.js`): từng máy tự bật. Nội dung mã hóa đầu cuối tới máy nhận; mặc định chỉ hiện tên người / đội gửi, đổi ở 1005 `CHAT_PUSH_TEXT`. Không đẩy khi app đang mở trên máy đó hoặc người đó vừa thao tác ở máy khác trong 1 phút. Đổi mật khẩu, khóa tài khoản, đăng xuất là máy cũ ngừng nhận. Cặp khóa tự tạo, nằm ở `sys_push_key`. Đăng ký gắn với **tên miền**: đổi link là mọi người phải bật lại. iPhone cần iOS 16.4+ và app đã thêm vào màn hình chính. Máy chủ cần ra được Internet.
+- **Hạn lưu ảnh, tệp**: 1005 `CHAT_FILE_DAYS`, mặc định 0 = giữ mãi; từ 32 ngày trở lên thì mỗi giờ xóa hẳn tệp quá hạn, trừ tệp còn được dùng ở phiếu cân hoặc tin chuyển tiếp mới hơn.
+- Tệp đính kèm ở mọi màn chỉ nhận tệp do chính người đó tải lên (`platform.OwnFile`), để không gắn số tệp bất kỳ rồi mở đọc trộm.
+- Chưa làm: thẻ phiếu tạm ứng (tạm ứng hiện là một dòng khấu trừ ở 1602, chưa có phiếu riêng).
 
 ---
 

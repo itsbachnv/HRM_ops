@@ -25,6 +25,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/push-sw.js'],
+        globIgnores: ['push-sw.js'],
         // Kèm font tiếng Việt để mở app không cần mạng ngoài
         globPatterns: ['**/*.{js,css,html}', '**/*-{latin,vietnamese}-*.woff2'],
         // Chỉ cache giao diện, không cache dữ liệu nghiệp vụ

@@ -16,3 +16,16 @@ func TestParseMobileTabs(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckFileDays(t *testing.T) {
+	for _, ok := range []string{"0", "32", " 365 "} {
+		if err := checkFileDays(ok); err != nil {
+			t.Fatalf("phải nhận %q: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"", "3", "31", "-1", "abc", "1.5"} {
+		if checkFileDays(bad) == nil {
+			t.Fatalf("phải từ chối %q", bad)
+		}
+	}
+}

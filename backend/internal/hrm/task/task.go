@@ -477,6 +477,9 @@ func (s *Service) comment(w http.ResponseWriter, r *http.Request) error {
 	if strings.TrimSpace(in.Content) == "" {
 		return platform.BadRequest("Nội dung trống")
 	}
+	if err := platform.OwnFile(ctx, s.DB, in.FileID, p.UserID); err != nil {
+		return err
+	}
 	var cid int64
 	if err := s.DB.QueryRow(ctx, `INSERT INTO wk_task_comment (task_id, user_id, content, file_id) VALUES ($1,$2,$3,$4) RETURNING id`,
 		id, p.UserID, strings.TrimSpace(in.Content), in.FileID).Scan(&cid); err != nil {

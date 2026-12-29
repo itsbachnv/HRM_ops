@@ -8,7 +8,7 @@ import (
 )
 
 func (s *Service) Module() module.Module {
-	return module.Module{Codes: []string{"13"}, Routes: s.Routes, Badges: s.badges, Dashboard: s.dashboard}
+	return module.Module{Codes: []string{"13"}, Routes: s.Routes, Badges: s.badges, Dashboard: s.dashboard, Cards: map[string]module.CardFinder{"TASK": s.cards}}
 }
 
 func (s *Service) badges(ctx context.Context, p *rbac.Principal, out map[string]int) {

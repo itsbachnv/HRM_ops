@@ -80,6 +80,7 @@ export function UploadPage() {
   )
   const badges = (u: any) => (
     <>
+      {u.source === 'CHAT' && <Tag color="blue">Tin nhắn</Tag>}
       {u.source === 'ZALO' && <Tag color="cyan">Zalo OA</Tag>}
       {u.duplicate && <Tag color="red">trùng phiếu</Tag>}
       {u.lo_count != null && <Tag>{num(u.lo_count, 0)} lồ</Tag>}

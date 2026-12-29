@@ -9,6 +9,7 @@ import { groupFeatures } from './nav'
 import { FeatureIcon } from './icons'
 import { tabIcon, tabTitle, useMobileTabs } from './tabs'
 import { useBadges, initials } from './DesktopShell'
+import { PushSwitch } from '../features/chat/push'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
 
 export function MobileShell({ children }: { children: ReactNode }) {
@@ -73,6 +74,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
           </div>
         ))}
         <div className="m-card">
+          <PushSwitch />
           <button className="m-row" style={{ minHeight: 52 }} onClick={() => { setMore(false); setPw(true) }}><KeyOutlined /> Đổi mật khẩu</button>
           <button className="m-row" style={{ minHeight: 52, color: 'var(--bad)' }} onClick={() => logout()}><LogoutOutlined /> Đăng xuất</button>
         </div>

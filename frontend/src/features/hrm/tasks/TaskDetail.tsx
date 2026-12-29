@@ -12,13 +12,13 @@ import { sg, SuggestInput } from '../../../components/Suggest'
 
 export const PRIORITY_OPTS = [1, 2, 3, 4].map((v) => ({ value: v, label: PRIORITY[v].t }))
 
-export function TaskForm({ id, onClose, onSaved }: { id: number | null; onClose: () => void; onSaved: () => void }) {
+export function TaskForm({ id, init, onClose, onSaved }: { id: number | null; init?: { title: string; description: string }; onClose: () => void; onSaved: (created?: { id: number; task_no: string }) => void }) {
   const { message } = App.useApp()
   const mobile = useMobile()
   const [form] = Form.useForm()
   const q = useQuery({ queryKey: ['task', id], queryFn: () => api.get(`/tasks/${id}`), enabled: !!id, gcTime: 0 })
   useEffect(() => {
-    if (!id) form.setFieldsValue({ priority: 2, dates: [dayjs(), dayjs().add(1, 'day')] })
+    if (!id) form.setFieldsValue({ ...init, priority: 2, dates: [dayjs(), dayjs().add(1, 'day')] })
     else if (q.data) form.setFieldsValue({ ...q.data, dates: [dayjs(q.data.start_date), dayjs(q.data.due_date)], assignee_ids: q.data.assignees.map((a: any) => a.employee_id) })
   }, [q.data, id])
   const save = useMutation({
@@ -26,7 +26,7 @@ export function TaskForm({ id, onClose, onSaved }: { id: number | null; onClose:
       const body = { title: v.title, description: v.description ?? '', priority: v.priority, start_date: v.dates[0].format('YYYY-MM-DD'), due_date: v.dates[1].format('YYYY-MM-DD'), assignee_ids: v.assignee_ids ?? [] }
       return id ? api.put(`/tasks/${id}`, body) : api.post('/tasks', body)
     },
-    onSuccess: (r: any) => { message.success(id ? 'Đã lưu' : `Đã giao việc ${r.task_no}`); onSaved() },
+    onSuccess: (r: any) => { message.success(id ? 'Đã lưu' : `Đã giao việc ${r.task_no}`); onSaved(id ? undefined : r) },
     onError: (e: any) => message.error(e.message),
   })
   const body = (
@@ -102,6 +102,8 @@ export function TaskDetail({ id, onClose, onEdit }: { id: number; onClose: () =>
   const mobile = useMobile()
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['task', id], queryFn: () => api.get(`/tasks/${id}`) })
+  // Mở từ thẻ trong tin nhắn: việc đã xóa hoặc không có quyền xem
+  useEffect(() => { if (q.error && !q.data) { message.error((q.error as Error).message); onClose() } }, [q.error]) // eslint-disable-line react-hooks/exhaustive-deps
   const [text, setText] = useState('')
   const [file, setFile] = useState<number | null>(null)
   const refresh = () => { qc.invalidateQueries({ queryKey: ['task', id] }); qc.invalidateQueries({ queryKey: ['tasks'] }); qc.invalidateQueries({ queryKey: ['badges'] }); qc.invalidateQueries({ queryKey: ['calendar'] }) }

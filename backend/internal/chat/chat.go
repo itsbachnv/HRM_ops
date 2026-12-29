@@ -16,6 +16,7 @@ import (
 
 	"hrm-ops/internal/module"
 	"hrm-ops/internal/platform"
+	"hrm-ops/internal/push"
 	"hrm-ops/internal/rbac"
 )
 
@@ -33,6 +34,12 @@ type Service struct {
 	Hub    *Hub
 	Verify func(ctx context.Context, token string) (*rbac.Principal, error)
 	Stop   <-chan struct{}
+	Push   *push.Service
+	// Cards: loại bản ghi gửi được thành thẻ, do các phân hệ khai báo.
+	Cards map[string]module.CardFinder
+	// ToTickets đưa ảnh vào soát phiếu cân (phân hệ 15).
+	ToTickets func(ctx context.Context, p *rbac.Principal, fileIDs []int64) (created int, dup string, err error)
+	FileDir   string
 }
 
 func (s *Service) Module() module.Module {
@@ -72,6 +79,9 @@ func (s *Service) routes(r chi.Router) {
 	r.Post("/chat/messages/{id}/react", s.h(rbac.View, s.react))
 	r.Post("/chat/messages/{id}/recall", s.h(rbac.Add, s.recall))
 	r.Get("/chat/teams", s.h(rbac.View, s.teams))
+	r.Get("/chat/cards", s.h(rbac.View, s.cards))
+	r.Post("/chat/messages/{id}/forward", s.h(rbac.Add, s.forward))
+	r.Post("/chat/messages/{id}/tickets", s.h(rbac.Add, s.tickets))
 	r.Post("/chat/teams", s.h(rbac.View, s.saveTeam))
 	r.Put("/chat/teams/{id}", s.h(rbac.View, s.saveTeam))
 	r.Delete("/chat/teams/{id}", s.h(rbac.View, s.archiveTeam))
@@ -129,7 +139,7 @@ func (r Room) counts(me int64) bool {
 
 const roomSQL = `SELECT r.id, r.kind, r.team_id, t.name, t.icon, pu.id, COALESCE(NULLIF(pe.full_name,''), pu.username), pd.name,
 	r.status, r.assignee_id, COALESCE(NULLIF(ae.full_name,''), au.username),
-	r.last_msg_id, r.last_at, lm.body, lm.sender_id, COALESCE(NULLIF(le.full_name,''), lu.username), lm.recalled_at IS NOT NULL,
+	r.last_msg_id, r.last_at, COALESCE(NULLIF(lm.body,''), lm.card->>'title', ''), lm.sender_id, COALESCE(NULLIF(le.full_name,''), lu.username), lm.recalled_at IS NOT NULL,
 	(SELECT count(*) FROM chat_message_file f WHERE f.message_id = lm.id),
 	(SELECT count(*) FROM (SELECT 1 FROM chat_message m WHERE m.room_id = r.id AND m.sender_id <> $1 AND m.recalled_at IS NULL
 	   AND m.id > COALESCE(rd.last_read_id, 0) AND (rd.last_read_id IS NOT NULL OR m.created_at > now() - interval '7 days') LIMIT 100) x),
@@ -223,39 +233,46 @@ func (s *Service) open(w http.ResponseWriter, r *http.Request, p *rbac.Principal
 	if err := platform.Decode(r, &in); err != nil {
 		return err
 	}
-	ctx := r.Context()
+	id, err := s.openRoom(r.Context(), p, in.UserID, in.TeamID)
+	if err != nil {
+		return err
+	}
+	platform.OK(w, map[string]any{"id": id})
+	return nil
+}
+
+func (s *Service) openRoom(ctx context.Context, p *rbac.Principal, user, team int64) (int64, error) {
 	var id int64
 	switch {
-	case in.TeamID > 0:
+	case team > 0:
 		var ask, member bool
 		if err := s.DB.QueryRow(ctx, `SELECT accept_ask, EXISTS (SELECT 1 FROM v_chat_team_member m WHERE m.team_id = t.id AND m.user_id = $2)
-			FROM chat_team t WHERE id = $1 AND archived_at IS NULL`, in.TeamID, p.UserID).Scan(&ask, &member); err != nil {
-			return platform.NotFound("Đội không tồn tại")
+			FROM chat_team t WHERE id = $1 AND archived_at IS NULL`, team, p.UserID).Scan(&ask, &member); err != nil {
+			return 0, platform.NotFound("Đội không tồn tại")
 		}
 		if member {
-			if err := s.DB.QueryRow(ctx, `SELECT id FROM chat_room WHERE kind = 'TEAM' AND team_id = $1`, in.TeamID).Scan(&id); err != nil {
-				return err
+			if err := s.DB.QueryRow(ctx, `SELECT id FROM chat_room WHERE kind = 'TEAM' AND team_id = $1`, team).Scan(&id); err != nil {
+				return 0, err
 			}
 			break
 		}
 		if !ask {
-			return platform.Forbidden("Đội này không nhận tin từ ngoài đội")
+			return 0, platform.Forbidden("Đội này không nhận tin từ ngoài đội")
 		}
 		if err := s.DB.QueryRow(ctx, `INSERT INTO chat_room (kind, team_id, asker_id, status) VALUES ('ASK',$1,$2,'NEW')
-			ON CONFLICT (team_id, asker_id) WHERE kind = 'ASK' DO UPDATE SET team_id = EXCLUDED.team_id RETURNING id`, in.TeamID, p.UserID).Scan(&id); err != nil {
-			return err
+			ON CONFLICT (team_id, asker_id) WHERE kind = 'ASK' DO UPDATE SET team_id = EXCLUDED.team_id RETURNING id`, team, p.UserID).Scan(&id); err != nil {
+			return 0, err
 		}
-	case in.UserID > 0 && in.UserID != p.UserID:
+	case user > 0 && user != p.UserID:
 		if err := s.DB.QueryRow(ctx, `INSERT INTO chat_room (kind, dm_a, dm_b)
 			SELECT 'DM', LEAST(id, $2), GREATEST(id, $2) FROM sys_user WHERE id = $1 AND is_active
-			ON CONFLICT (dm_a, dm_b) WHERE kind = 'DM' DO UPDATE SET dm_a = EXCLUDED.dm_a RETURNING id`, in.UserID, p.UserID).Scan(&id); err != nil {
-			return platform.NotFound("Người này không còn dùng ứng dụng")
+			ON CONFLICT (dm_a, dm_b) WHERE kind = 'DM' DO UPDATE SET dm_a = EXCLUDED.dm_a RETURNING id`, user, p.UserID).Scan(&id); err != nil {
+			return 0, platform.NotFound("Người này không còn dùng ứng dụng")
 		}
 	default:
-		return platform.BadRequest("Chọn người hoặc đội để nhắn")
+		return 0, platform.BadRequest("Chọn người hoặc đội để nhắn")
 	}
-	platform.OK(w, map[string]any{"id": id})
-	return nil
+	return id, nil
 }
 
 // ===== Một phòng =====
@@ -397,6 +414,9 @@ type Message struct {
 	Files      []FileRef      `json:"files"`
 	Reactions  map[string]int `json:"reactions"`
 	Mine       *string        `json:"my_reaction"`
+	Card       *module.Card   `json:"card"`
+	Forwarded  *string        `json:"fwd_name"` // tên người gửi tin gốc
+	FilesGone  int            `json:"files_gone"`
 }
 
 // queryMessages: $1 luôn là người đang xem; where dùng $2 trở đi.
@@ -404,11 +424,11 @@ func (s *Service) queryMessages(ctx context.Context, uid int64, where, order str
 	rows, err := s.DB.Query(ctx, `SELECT m.id, m.sender_id, COALESCE(NULLIF(e.full_name,''), u.username), m.body, m.created_at, m.recalled_at IS NOT NULL, m.rev,
 		CASE WHEN m.sender_id = $1 THEN m.client_key END,
 		q.id, COALESCE(NULLIF(qe.full_name,''), qu.username), CASE WHEN q.recalled_at IS NOT NULL THEN 'Tin đã thu hồi'
-		  WHEN q.body = '' THEN '[Tệp đính kèm]' ELSE left(q.body, 160) END,
+		  WHEN q.body = '' THEN COALESCE(q.card->>'title', '[Tệp đính kèm]') ELSE left(q.body, 160) END,
 		COALESCE((SELECT jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'mime', f.mime, 'size', f.size_bytes) ORDER BY mf.sort)
 		  FROM chat_message_file mf JOIN sys_file f ON f.id = mf.file_id WHERE mf.message_id = m.id), '[]'),
 		COALESCE((SELECT jsonb_object_agg(kind, n) FROM (SELECT kind, count(*) n FROM chat_reaction c WHERE c.message_id = m.id GROUP BY kind) x), '{}'),
-		(SELECT kind FROM chat_reaction c WHERE c.message_id = m.id AND c.user_id = $1)
+		(SELECT kind FROM chat_reaction c WHERE c.message_id = m.id AND c.user_id = $1), m.card, m.fwd_name, m.files_gone
 		FROM chat_message m LEFT JOIN sys_user u ON u.id = m.sender_id LEFT JOIN hr_employee e ON e.id = u.employee_id
 		LEFT JOIN chat_message q ON q.id = m.reply_to LEFT JOIN sys_user qu ON qu.id = q.sender_id LEFT JOIN hr_employee qe ON qe.id = qu.employee_id
 		WHERE `+where+` ORDER BY `+order+` LIMIT `+itoa(limit), append([]any{uid}, args...)...)
@@ -470,11 +490,26 @@ func (s *Service) messages(w http.ResponseWriter, r *http.Request, p *rbac.Princ
 	return nil
 }
 
+// draft là nội dung một tin sắp ghi.
+type draft struct {
+	Body      string
+	ReplyTo   *int64
+	ClientKey string
+	FileIDs   []int64
+	Card      *module.Card
+	Forward   int64 // chép nội dung từ tin này
+	fwdName   *string
+}
+
 // insert ghi một tin (sender nil = dòng hệ thống). Gọi khi đã khóa phòng.
-func insert(ctx context.Context, tx pgx.Tx, room int64, sender *int64, body string, reply *int64, key *string) (int64, error) {
+func insert(ctx context.Context, tx pgx.Tx, room int64, d draft, sender *int64) (int64, error) {
 	var id, rev int64
-	if err := tx.QueryRow(ctx, `INSERT INTO chat_message (room_id, sender_id, body, reply_to, client_key, created_at, rev)
-		VALUES ($1,$2,$3,$4,$5,clock_timestamp(),nextval('chat_rev_seq')) RETURNING id, rev`, room, sender, body, reply, key).Scan(&id, &rev); err != nil {
+	var key *string
+	if d.ClientKey != "" {
+		key = &d.ClientKey
+	}
+	if err := tx.QueryRow(ctx, `INSERT INTO chat_message (room_id, sender_id, body, reply_to, client_key, card, fwd_name, created_at, rev)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,clock_timestamp(),nextval('chat_rev_seq')) RETURNING id, rev`, room, sender, d.Body, d.ReplyTo, key, d.Card, d.fwdName).Scan(&id, &rev); err != nil {
 		return 0, err
 	}
 	_, err := tx.Exec(ctx, `UPDATE chat_room SET last_msg_id = $2, last_at = clock_timestamp(), rev = $3 WHERE id = $1`, room, id, rev)
@@ -504,25 +539,44 @@ func (s *Service) send(w http.ResponseWriter, r *http.Request, p *rbac.Principal
 		ReplyTo   *int64  `json:"reply_to"`
 		ClientKey string  `json:"client_key"`
 		FileIDs   []int64 `json:"file_ids"`
+		Card      *struct {
+			Kind string `json:"kind"`
+			ID   int64  `json:"id"`
+		} `json:"card"`
 	}
 	if err := platform.Decode(r, &in); err != nil {
 		return err
 	}
+	d := draft{Body: in.Body, ReplyTo: in.ReplyTo, ClientKey: in.ClientKey, FileIDs: in.FileIDs}
+	if in.Card != nil {
+		if d.Card, err = s.loadCard(r.Context(), p, in.Card.Kind, in.Card.ID); err != nil {
+			return err
+		}
+	}
+	m, err := s.post(r.Context(), p, id, d)
+	if err != nil {
+		return err
+	}
+	platform.OK(w, m)
+	return nil
+}
+
+// post kiểm tra quyền, ghi tin rồi báo cho mọi người. Mọi đường gửi tin của người dùng đều qua đây.
+func (s *Service) post(ctx context.Context, p *rbac.Principal, id int64, in draft) (*Message, error) {
 	in.Body = strings.TrimSpace(strings.ReplaceAll(in.Body, "\x00", ""))
 	switch {
-	case in.Body == "" && len(in.FileIDs) == 0:
-		return platform.BadRequest("Tin nhắn đang trống")
+	case in.Body == "" && len(in.FileIDs) == 0 && in.Card == nil && in.Forward == 0:
+		return nil, platform.BadRequest("Tin nhắn đang trống")
 	case utf8.RuneCountInString(in.Body) > maxBody:
-		return platform.BadRequest("Tin nhắn dài quá %d ký tự", maxBody)
+		return nil, platform.BadRequest("Tin nhắn dài quá %d ký tự", maxBody)
 	case len(in.FileIDs) > maxFiles:
-		return platform.BadRequest("Mỗi tin gửi tối đa %d tệp", maxFiles)
+		return nil, platform.BadRequest("Mỗi tin gửi tối đa %d tệp", maxFiles)
 	case len(in.ClientKey) < 8 || len(in.ClientKey) > 40:
-		return platform.BadRequest("Thiếu mã chống gửi trùng")
+		return nil, platform.BadRequest("Thiếu mã chống gửi trùng")
 	}
-	ctx := r.Context()
 	var msg int64
 	dup := false
-	err = platform.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+	err := platform.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		a, err := getAccess(ctx, tx, id, p.UserID, true)
 		if err != nil {
 			return err
@@ -543,6 +597,17 @@ func (s *Service) send(w http.ResponseWriter, r *http.Request, p *rbac.Principal
 				return platform.Forbidden("Cuộc trò chuyện đã đóng, chỉ xem lại được")
 			}
 			return platform.Forbidden("Kênh này chỉ trưởng đội và quản trị được gửi")
+		}
+		if in.Forward > 0 {
+			var files int
+			if err := tx.QueryRow(ctx, `SELECT m.body, m.card, COALESCE(m.fwd_name, NULLIF(e.full_name,''), u.username), (SELECT count(*) FROM chat_message_file f WHERE f.message_id = m.id)
+				FROM chat_message m JOIN sys_user u ON u.id = m.sender_id LEFT JOIN hr_employee e ON e.id = u.employee_id
+				WHERE m.id = $1 AND m.recalled_at IS NULL FOR SHARE OF m`, in.Forward).Scan(&in.Body, &in.Card, &in.fwdName, &files); err != nil {
+				return platform.NotFound("Tin nhắn không còn")
+			}
+			if in.Body == "" && in.Card == nil && files == 0 {
+				return platform.BadRequest("Tệp trong tin này đã hết hạn lưu")
+			}
 		}
 		if in.ReplyTo != nil {
 			var ok bool
@@ -566,8 +631,13 @@ func (s *Service) send(w http.ResponseWriter, r *http.Request, p *rbac.Principal
 				}
 			}
 		}
-		if msg, err = insert(ctx, tx, id, &p.UserID, in.Body, in.ReplyTo, &in.ClientKey); err != nil {
+		if msg, err = insert(ctx, tx, id, in, &p.UserID); err != nil {
 			return err
+		}
+		if in.Forward > 0 {
+			if _, err := tx.Exec(ctx, `INSERT INTO chat_message_file (message_id, file_id, sort) SELECT $1, file_id, sort FROM chat_message_file WHERE message_id = $2`, msg, in.Forward); err != nil {
+				return err
+			}
 		}
 		if len(in.FileIDs) > 0 {
 			// Chỉ gắn được tệp do chính mình tải lên, nếu không sẽ đọc trộm được tệp bất kỳ bằng cách đoán số
@@ -584,17 +654,20 @@ func (s *Service) send(w http.ResponseWriter, r *http.Request, p *rbac.Principal
 		return markRead(ctx, tx, id, p.UserID, msg)
 	})
 	if err != nil {
-		return err
+		return nil, err
+	}
+	l, err := s.queryMessages(ctx, p.UserID, `m.id = $2`, "m.id", 1, msg)
+	if err != nil {
+		return nil, err
+	}
+	if len(l) == 0 {
+		return nil, platform.NotFound("Tin nhắn không còn")
 	}
 	if !dup {
 		s.notify(ctx, id, Event{T: "room"})
+		go s.pushNew(context.WithoutCancel(ctx), p, id, &l[0])
 	}
-	l, err := s.queryMessages(ctx, p.UserID, `m.id = $2`, "m.id", 1, msg)
-	if err != nil || len(l) == 0 {
-		return err
-	}
-	platform.OK(w, l[0])
-	return nil
+	return &l[0], nil
 }
 
 func (s *Service) read(w http.ResponseWriter, r *http.Request, p *rbac.Principal) error {
@@ -665,7 +738,7 @@ func assign(ctx context.Context, tx pgx.Tx, a *access, p *rbac.Principal) error 
 	if _, err := tx.Exec(ctx, `UPDATE chat_room SET status = 'DOING', assignee_id = $2 WHERE id = $1`, a.ID, p.UserID); err != nil {
 		return err
 	}
-	_, err := insert(ctx, tx, a.ID, nil, displayName(p)+" đã nhận trả lời", nil, nil)
+	_, err := insert(ctx, tx, a.ID, draft{Body: displayName(p) + " đã nhận trả lời"}, nil)
 	return err
 }
 
@@ -724,7 +797,7 @@ func (s *Service) done(w http.ResponseWriter, r *http.Request, p *rbac.Principal
 		if _, err := tx.Exec(ctx, `UPDATE chat_room SET status = 'DONE', assignee_id = COALESCE(assignee_id, $2) WHERE id = $1`, a.ID, p.UserID); err != nil {
 			return err
 		}
-		_, err := insert(ctx, tx, a.ID, nil, displayName(p)+" đánh dấu đã xong", nil, nil)
+		_, err := insert(ctx, tx, a.ID, draft{Body: displayName(p) + " đánh dấu đã xong"}, nil)
 		return err
 	})
 }
@@ -822,7 +895,7 @@ func (s *Service) recall(w http.ResponseWriter, r *http.Request, p *rbac.Princip
 			return platform.BadRequest("Chỉ thu hồi được tin trong %d giờ", recallHours)
 		}
 		for _, q := range []string{
-			`UPDATE chat_message SET body = '', recalled_at = COALESCE(recalled_at, now()) WHERE id = $1`,
+			`UPDATE chat_message SET body = '', card = NULL, fwd_name = NULL, files_gone = 0, recalled_at = COALESCE(recalled_at, now()) WHERE id = $1`,
 			`DELETE FROM chat_message_file WHERE message_id = $1`, `DELETE FROM chat_reaction WHERE message_id = $1`,
 			// Các tin trích dẫn nó cũng phải hiện "đã thu hồi" ở máy đang mở
 			`UPDATE chat_message SET rev = nextval('chat_rev_seq') WHERE reply_to = $1`,

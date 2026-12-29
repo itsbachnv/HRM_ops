@@ -35,6 +35,7 @@ import (
 	"hrm-ops/internal/module"
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/procurement"
+	"hrm-ops/internal/push"
 	"hrm-ops/internal/suggest"
 	"hrm-ops/internal/system"
 	"hrm-ops/migrations"
@@ -112,7 +113,10 @@ func main() {
 	// Phân hệ bật / tắt được ở màn 1008. Lõi (auth, meta, files, system, suggest) luôn chạy.
 	sched := &schedule.Service{DB: db}
 	att := &attendance.Service{DB: db}
-	chatSvc := &chat.Service{DB: db, Hub: chat.NewHub(), Verify: authSvc.Verify, Stop: ctx.Done()}
+	pushSvc := push.New(db)
+	pushSvc.Start(ctx)
+	chatSvc := &chat.Service{DB: db, Hub: chat.NewHub(), Verify: authSvc.Verify, Stop: ctx.Done(), Push: pushSvc, ToTickets: vehSvc.FromChat, FileDir: cfg.FileDir, Cards: map[string]module.CardFinder{}}
+	chatSvc.Start(ctx)
 	mods := []module.Module{
 		chatSvc.Module(),
 		// Khối HRM
@@ -130,6 +134,12 @@ func main() {
 		// Khối CRM / ERP
 		(&crm.Service{DB: db}).Module(),
 		(&procurement.Service{DB: db}).Module(),
+	}
+
+	for _, m := range mods {
+		for kind, find := range m.Cards {
+			chatSvc.Cards[kind] = find
+		}
 	}
 
 	r := chi.NewRouter()
@@ -164,6 +174,7 @@ func main() {
 			authSvc.ProtectedRoutes(pr)
 			engine.Routes(pr)
 			fileSvc.Routes(pr)
+			pushSvc.Routes(pr)
 			(&system.Service{DB: db, Modules: mods}).Routes(pr)
 			module.Mount(pr, mods)
 			(&suggest.Service{DB: db, Meta: engine}).Routes(pr)
@@ -206,7 +217,7 @@ func spaHandler(fsys fs.FS) http.Handler {
 			r.URL.Path = "/"
 			p = "index.html"
 		}
-		if p == "index.html" || p == "sw.js" || strings.HasSuffix(p, ".webmanifest") {
+		if p == "index.html" || p == "sw.js" || p == "push-sw.js" || strings.HasSuffix(p, ".webmanifest") {
 			w.Header().Set("Cache-Control", "no-cache")
 		} else if strings.HasPrefix(p, "assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")

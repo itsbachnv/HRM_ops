@@ -1,5 +1,6 @@
-import { devices, expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
-import { ADMIN_PW, ADMIN_USER, login, toast, USER_PW } from './helpers'
+import { chromium, devices, expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { ADMIN_PW, ADMIN_USER, login, pick, toast, USER_PW } from './helpers'
 
 // 21 Tin nhắn: đội, hộp thư chung, nhắn riêng — nhiều người mở cùng lúc, tin đến không cần tải lại.
 const open = async (browser: Browser, user: string, pw = USER_PW, mobile = false) => {
@@ -37,7 +38,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     await expect(item.getByLabel('1 tin chưa đọc')).toBeVisible()
     await item.click()
     await ke.getByRole('button', { name: 'Nhận trả lời' }).click()
-    await expect(boc.getByText(/đã nhận trả lời/)).toBeVisible()
+    await expect(boc.getByTestId('chat-messages').getByText(/đã nhận trả lời/)).toBeVisible()
     await ke.getByTestId('chat-input').fill('Đã chi sáng nay rồi nhé')
     await ke.getByTestId('chat-input').press('Enter')
     await expect(msg(boc, 'Đã chi sáng nay')).toBeVisible()
@@ -187,5 +188,141 @@ test.describe.serial('05 · Tin nhắn', () => {
     const d = (await get(an, `/chat/rooms/${dm}/messages?after_rev=${Math.max(...ms.map((m: any) => m.rev))}`)).b.messages.filter((m: any) => /^loạt/.test(m.body))
     expect(new Set(d.map((m: any) => m.body)).size).toBe(30)
     expect(d.map((m: any) => m.id)).toEqual([...d.map((m: any) => m.id)].sort((a, b) => a - b))
+  })
+
+  test('đợt 2: đưa ảnh vào soát phiếu, giao thành việc, gửi thẻ, chuyển tiếp', async ({ browser }) => {
+    test.setTimeout(120_000)
+    const boc = await open(browser, 'bx.boc', USER_PW, true)
+    const ad = await open(browser, ADMIN_USER, ADMIN_PW)
+    const ke = await open(browser, 'ketoan')
+    const act = async (p: Page, m: ReturnType<typeof msg>) => { await m.hover(); await m.getByRole('button', { name: 'Thao tác' }).click() }
+    await tile(boc, 'Admin').click()
+    // Thêm vài byte cuối tệp để mỗi lần chạy là một ảnh khác nhau (ảnh trùng bị từ chối)
+    const jpg = Buffer.concat([readFileSync('e2e/fixtures/phieu-can.jpg'), Buffer.from(String(Date.now()))])
+    await boc.getByTestId('chat-file').setInputFiles({ name: 'phieu.jpg', mimeType: 'image/jpeg', buffer: jpg })
+    await expect(boc.getByTestId('chat-msg').locator('img')).toHaveCount(1)
+    await say(boc, 'Xe 29C cân lệch, nhờ kiểm tra lại\nChi tiết em gửi ảnh ở trên')
+    await ad.getByTestId('chat-item').filter({ hasText: 'cân lệch' }).click()
+    const photo = ad.getByTestId('chat-msg').filter({ has: ad.locator('img') })
+    await act(ad, photo)
+    await ad.getByRole('button', { name: 'Đưa ảnh vào soát phiếu cân' }).click()
+    await expect(boc.getByTestId('chat-messages').getByText('đã đưa 1 ảnh vào soát phiếu cân')).toBeVisible()
+    await act(ad, photo)
+    await ad.getByRole('button', { name: 'Đưa ảnh vào soát phiếu cân' }).click()
+    await toast(ad, /đã gửi lúc/) // bấm lần hai: báo trùng, không tạo thêm phiếu
+
+    await act(ad, msg(ad, 'cân lệch'))
+    await ad.getByRole('button', { name: 'Giao thành việc' }).click()
+    await expect(ad.getByTestId('task-title')).toHaveValue('Xe 29C cân lệch, nhờ kiểm tra lại')
+    await expect(ad.getByTestId('task-desc')).toHaveValue(/Từ tin nhắn của Hoàng Văn Bốc/)
+    await pick(ad, ad.getByTestId('task-assignees'), 'Nguyễn Văn An')
+    await ad.keyboard.press('Escape')
+    await ad.getByTestId('task-save').click()
+    await expect(boc.getByTestId('chat-card')).toContainText('Nguyễn Văn An')
+    await expect(ad.getByTestId('chat-card')).toContainText('Xe 29C cân lệch')
+
+    await ad.getByRole('button', { name: 'Gửi kèm' }).click()
+    await ad.screenshot({ path: 'e2e-shots/05-attach.png' })
+    await ad.getByRole('button', { name: /Phiếu cân$/ }).click()
+    await ad.getByTestId('card-pick').first().click()
+    await expect(boc.getByTestId('chat-card').filter({ hasText: 'Phiếu cân' })).toBeVisible()
+    // Công nhân không có quyền 1502: chỉ xem tóm tắt, không bấm mở được
+    await expect(boc.locator('button.ch-card').filter({ hasText: 'Phiếu cân' })).toHaveCount(0)
+    await boc.screenshot({ path: 'e2e-shots/05-cards-mobile.png' })
+
+    await act(ad, photo)
+    await ad.screenshot({ path: 'e2e-shots/05-actions.png' })
+    await ad.getByRole('button', { name: 'Chuyển tiếp' }).click()
+    await ad.locator('.ch-list.flat').getByTestId('chat-item').filter({ hasText: 'Kế toán' }).first().click()
+    await toast(ad, /Đã chuyển tiếp/)
+    await ke.getByTestId('chat-item').filter({ hasText: 'Chưa ai nhận' }).filter({ hasText: 'admin' }).first().click()
+    await expect(ke.getByTestId('chat-messages').getByText('Chuyển tiếp từ Hoàng Văn Bốc')).toBeVisible()
+    await expect.poll(() => ke.getByTestId('chat-msg').locator('img').first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+    await ke.screenshot({ path: 'e2e-shots/05-forward.png' })
+
+    await ad.locator('button.ch-card').filter({ hasText: 'Phiếu cân' }).click()
+    await expect(ad).toHaveURL(/\/f\/1502\?id=\d+/)
+    // Việc không giao cho mình: báo lý do, không treo
+    await boc.locator('button.ch-card').filter({ hasText: 'cân lệch' }).click()
+    await toast(boc, /không có quyền xem/)
+    await expect(boc).toHaveURL(/\/f\/1303$/)
+  })
+
+  test('đợt 2: quyền của thẻ, chuyển tiếp, tệp đính kèm, hạn lưu và địa chỉ nhận thông báo', async ({ request }) => {
+    const [boc, an, ke, ad] = [await token(request, 'bx.boc'), await token(request, 'nv.an'), await token(request, 'ketoan'), await token(request, ADMIN_USER, ADMIN_PW)]
+    const call = async (method: string, h: any, u: string, data?: any) => { const r = await request.fetch('/api' + u, { method, headers: h, data }); return { s: r.status(), b: await r.json().catch(() => null) } }
+    const dm = (await call('GET', an, '/chat/rooms')).b.rooms.find((r: any) => r.kind === 'DM').id
+    const m = (await call('GET', an, `/chat/rooms/${dm}/messages`)).b.messages.find((x: any) => x.files.length)
+    const keId = (await call('GET', ke, '/me')).b.user_id
+    // Người ngoài không chuyển tiếp / lấy ảnh từ phòng mình không thuộc về
+    expect((await call('POST', ad, `/chat/messages/${m.id}/forward`, { user_id: keId, client_key: 'fwd-key-1' })).s).toBe(404)
+    expect((await call('POST', ad, `/chat/messages/${m.id}/tickets`, {})).s).toBe(404)
+    expect((await call('POST', an, `/chat/messages/${m.id}/tickets`, {})).s).toBe(403)
+    // Thẻ: chỉ gửi được thứ mình được xem
+    expect((await call('GET', boc, '/chat/cards?kind=TICKET&q=')).s).toBe(403)
+    expect((await call('GET', ad, '/chat/cards?kind=LUONG&q=')).s).toBe(400)
+    const task = (await call('GET', ad, '/chat/cards?kind=TASK&q=' + encodeURIComponent('can lech'))).b[0]
+    expect(task.title).toContain('cân lệch')
+    const bocDm = (await call('GET', boc, '/chat/rooms')).b.rooms.find((r: any) => r.kind === 'DM').id
+    expect((await call('POST', boc, `/chat/rooms/${bocDm}/messages`, { client_key: 'card-key-1', card: { kind: 'TASK', id: task.id } })).s).toBe(404)
+    expect((await call('POST', boc, `/chat/rooms/${bocDm}/messages`, { client_key: 'card-key-2', card: { kind: 'TICKET', id: 1 } })).s).toBe(403)
+    // Gắn tệp của người khác vào việc hoặc đơn của mình để đọc trộm: bị chặn
+    expect((await call('POST', ad, `/tasks/${task.id}/comments`, { content: 'x', file_id: m.files[0].id })).s).toBe(400)
+    expect((await call('GET', ad, `/files/${m.files[0].id}`)).s).toBe(403)
+    // Hạn lưu ảnh: số quá nhỏ bị từ chối
+    for (const value of ['1', '31', 'abc', '-5']) expect((await call('PUT', ad, '/crud/1005/CHAT_FILE_DAYS', { value })).s).toBe(400)
+    expect((await call('PUT', ad, '/crud/1005/CHAT_FILE_DAYS', { value: '0' })).s).toBe(200)
+    // Máy chủ không gửi thông báo tới địa chỉ lạ
+    for (const endpoint of ['http://localhost:5432/', 'https://127.0.0.1/x', 'https://fcm.googleapis.com.evil.com/x'])
+      expect((await call('POST', an, '/push/subscribe', { endpoint, keys: { auth: 'a', p256dh: 'b' } })).s).toBe(400)
+  })
+
+  test('đợt 2: bật thông báo đẩy, nhận khi app đóng, bấm vào mở đúng cuộc trò chuyện, đăng xuất thì ngừng', async ({ baseURL }) => {
+    // Bản headless rút gọn luôn chặn thông báo, phải dùng Chromium đầy đủ
+    const full = await chromium.launch({ channel: 'chromium' })
+    const ctx = await full.newContext({ ...devices['Pixel 7'], locale: 'vi-VN', baseURL })
+    await ctx.grantPermissions(['notifications'], { origin: new URL(baseURL!).origin })
+    // Trình duyệt kiểm thử không có dịch vụ đẩy: giả phần đăng ký; tên miền không tồn tại nên không gửi gì ra ngoài
+    await ctx.addInitScript(() => {
+      let sub: any = null
+      const b64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+      PushManager.prototype.getSubscription = async () => sub
+      PushManager.prototype.subscribe = async (o: any) => {
+        const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+        const keys = { p256dh: b64(await crypto.subtle.exportKey('raw', k.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16)).buffer) }
+        const endpoint = 'https://e2e-khong-ton-tai.push.apple.com/' + Math.random().toString(36).slice(2)
+        return (sub = { endpoint, options: { applicationServerKey: o.applicationServerKey.buffer }, toJSON: () => ({ endpoint, keys }), unsubscribe: async () => { sub = null; return true } })
+      }
+    })
+    const p = await ctx.newPage()
+    await login(p, 'nv.an', USER_PW)
+    await p.goto('/f/2101')
+    await p.evaluate(() => navigator.serviceWorker.ready)
+    await expect(p.getByTestId('push-banner')).toBeVisible()
+    await p.screenshot({ path: 'e2e-shots/05-push-mobile.png' })
+    const done = p.waitForResponse((r) => r.url().endsWith('/api/push/subscribe'))
+    await p.getByTestId('push-banner').getByRole('button', { name: 'Bật' }).click()
+    expect((await done).status()).toBe(200)
+    await expect(p.getByTestId('push-banner')).toHaveCount(0)
+
+    // Đẩy thẳng một thông báo vào service worker như dịch vụ đẩy thật làm
+    const cdp = await ctx.newCDPSession(p)
+    let reg = ''
+    cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => { reg = e.registrations.find((r) => !r.isDeleted)?.registrationId ?? reg })
+    await cdp.send('ServiceWorker.enable')
+    await expect.poll(() => reg).not.toBe('')
+    await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(baseURL!).origin, registrationId: reg, data: JSON.stringify({ title: 'Hoàng Văn Bốc', body: 'Có tin nhắn mới', url: '/f/2101?r=1', tag: 'room-1' }) })
+    const shown = () => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, n.tag, n.data?.url]))
+    await expect.poll(shown).toEqual([['Hoàng Văn Bốc', 'Có tin nhắn mới', 'room-1', '/f/2101?r=1']])
+
+    await p.locator('.m-tabbar').getByText('Thêm').click()
+    await expect(p.getByTestId('push-switch').getByRole('switch')).toBeChecked()
+    await p.getByTestId('push-switch').scrollIntoViewIfNeeded()
+    await p.screenshot({ path: 'e2e-shots/05-push-switch.png' })
+    const off = p.waitForResponse((r) => r.url().endsWith('/api/push/unsubscribe'))
+    await p.getByText('Đăng xuất').click()
+    expect((await off).status()).toBe(200)
+    await expect(p.getByTestId('login-username')).toBeVisible()
+    await full.close()
   })
 })

@@ -23,6 +23,8 @@ type Module struct {
 	Badges func(ctx context.Context, p *rbac.Principal, out map[string]int)
 	// Dashboard ghi số liệu cho trang Tổng quan.
 	Dashboard func(ctx context.Context, p *rbac.Principal, out map[string]any)
+	// Cards: loại bản ghi của phân hệ gửi được vào tin nhắn (mã loại → cách tìm).
+	Cards map[string]CardFinder
 }
 
 func (m Module) On(p *rbac.Principal) bool {
@@ -55,4 +57,28 @@ func (m Module) guard(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// Card là thẻ gửi được vào tin nhắn: tóm tắt một bản ghi, không có số tiền vì người nhận có thể không có quyền xem.
+type Card struct {
+	Kind    string `json:"kind"`
+	ID      int64  `json:"id"`
+	Title   string `json:"title"`
+	Sub     string `json:"sub"`
+	Feature string `json:"feature"` // cần quyền xem tính năng này mới mở được
+	Link    string `json:"link"`
+}
+
+// CardFinder tìm bản ghi người dùng được xem: id > 0 lấy đúng một bản ghi, không thì 20 bản ghi mới nhất khớp q.
+type CardFinder func(ctx context.Context, p *rbac.Principal, q string, id int64) ([]Card, error)
+
+// Join ghép các phần khác rỗng thành một dòng.
+func Join(parts ...string) string {
+	out := parts[:0]
+	for _, s := range parts {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return strings.Join(out, " · ")
 }

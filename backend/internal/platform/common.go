@@ -84,3 +84,19 @@ func PeriodLocked(ctx context.Context, q Querier, d time.Time) (bool, error) {
 	}
 	return st == "LOCKED", nil
 }
+
+// OwnFile chắc chắn tệp đính kèm do chính người này tải lên. Thiếu kiểm tra này thì gắn số tệp bất kỳ
+// vào bản ghi của mình là mở được tệp của người khác.
+func OwnFile(ctx context.Context, q Querier, id *int64, userID int64) error {
+	if id == nil {
+		return nil
+	}
+	var ok bool
+	if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sys_file WHERE id = $1 AND uploaded_by = $2)`, *id, userID).Scan(&ok); err != nil {
+		return err
+	}
+	if !ok {
+		return BadRequest("Tệp đính kèm không hợp lệ")
+	}
+	return nil
+}

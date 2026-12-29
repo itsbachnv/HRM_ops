@@ -11,6 +11,7 @@ import { HomePage } from '../features/home/Home'
 import { CrudPage } from '../components/CrudView/CrudView'
 import { CUSTOM_SCREENS } from './routes'
 import { useChatSocket } from '../features/chat/socket'
+import { PushOpen } from '../features/chat/push'
 
 function FeatureRoute() {
   const { code = '' } = useParams()
@@ -44,6 +45,7 @@ export function App() {
   const Shell = mobile ? MobileShell : DesktopShell
   return (
     <BrowserRouter>
+      <PushOpen />
       <Shell>
         <Routes>
           <Route path="/" element={<HomePage />} />

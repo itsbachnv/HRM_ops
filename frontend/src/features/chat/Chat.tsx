@@ -1,24 +1,23 @@
 import { EditOutlined, PushpinOutlined, SearchOutlined, SettingOutlined, BellOutlined } from '@ant-design/icons'
 import { App, Button, Empty, Input, Spin, Switch } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useDeferredValue, useState, type ReactNode } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, qs } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { useMobile } from '../../app/useMobile'
 import { Sheet } from '../../components/Sheet'
-import { groupRooms, preview, roomTitle } from './logic'
+import { groupRooms, preview, roomTitle, textOf } from './logic'
+import { Compose, Item, plain, Sec, usePeople } from './Pick'
+import { PushBanner } from './push'
 import { useChatLive } from './socket'
 import { TeamEditor } from './Teams'
 import { Thread, useRoomInfo } from './Thread'
-import { ASK_STATUS, type Person, type Room, type Tile } from './types'
+import { ASK_STATUS, type Room, type Tile } from './types'
 import { Avatar, TeamIcon, when } from './ui'
 
 const FILTERS = [['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['team', 'Đội'], ['dm', 'Cá nhân']] as const
 type Hit = { id: number; room_id: number; sender_name: string; body: string; created_at: string; room_name: string }
-const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
-
-export const usePeople = () => useQuery({ queryKey: ['chat', 'people'], queryFn: () => api.get<Person[]>('/chat/people'), staleTime: 60_000 })
 
 export function ChatPage() {
   const { me } = useAuth()
@@ -71,6 +70,7 @@ export function ChatPage() {
         </div>
       ) : (
         <div className="ch-scroll">
+          <PushBanner />
           {tiles.length > 0 && <nav className="ch-tiles" aria-label="Nhắn cho đội"><b>Nhắn cho đội</b><div>
             {tiles.map((t) => { const n = unreadOf(t); return <button key={t.id} onClick={() => open({ team_id: t.id })}><span className="i"><TeamIcon icon={t.icon} size={50} />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>{t.name}</button> })}
           </div></nav>}
@@ -100,33 +100,6 @@ export function ChatPage() {
   )
 }
 
-function Sec({ title, children }: { title: string; children: ReactNode[] }) {
-  return children.length ? <section><h2>{title}</h2>{children}</section> : null
-}
-
-function Item({ a, title, sub, time, unread = 0, muted, on, extra, onClick }: { a: ReactNode; title: string; sub: string; time?: string; unread?: number; muted?: boolean; on?: boolean; extra?: ReactNode; onClick: () => void }) {
-  return (
-    <button className={'ch-it' + (on ? ' on' : '') + (unread ? ' un' : '')} onClick={onClick} data-testid="chat-item">
-      {a}
-      <span className="m"><span className="t"><b>{title}</b><time>{time}</time></span><span className="s"><span>{sub}</span>{unread > 0 && <em className={muted ? 'mute' : ''} aria-label={`${unread} tin chưa đọc`}>{unread > 99 ? '99+' : unread}</em>}</span>{extra && <span className="e">{extra}</span>}</span>
-    </button>
-  )
-}
-
-function Compose({ tiles, people, onPick, onClose }: { tiles: Tile[]; people: Person[]; onPick: (b: { user_id?: number; team_id?: number }) => void; onClose: () => void }) {
-  const [s, setS] = useState('')
-  const ok = (x: string) => plain(x).includes(plain(s.trim()))
-  return (
-    <Sheet title="Soạn tin mới" onClose={onClose}>
-      <Input size="large" allowClear prefix={<SearchOutlined />} placeholder="Tên đội hoặc tên người" value={s} onChange={(e) => setS(e.target.value)} data-testid="chat-pick" />
-      <div className="ch-list flat">
-        <Sec title="Đội">{tiles.filter((t) => ok(t.name)).map((t) => <Item key={t.id} a={<TeamIcon icon={t.icon} size={40} />} title={t.name} sub={t.member ? 'Đội của tôi' : 'Hộp thư chung'} onClick={() => onPick({ team_id: t.id })} />)}</Sec>
-        <Sec title="Người">{people.filter((p) => ok(p.name)).map((p) => <Item key={p.id} a={<Avatar id={p.id} name={p.name} size={40} online={p.online} />} title={p.name} sub={p.dept} onClick={() => onPick({ user_id: p.id })} />)}</Sec>
-      </div>
-    </Sheet>
-  )
-}
-
 function InfoSheet({ id, onClose, onDM }: { id: number; onClose: () => void; onDM: (uid: number) => void }) {
   const { me } = useAuth()
   const { message } = App.useApp()
@@ -144,7 +117,7 @@ function InfoSheet({ id, onClose, onDM }: { id: number; onClose: () => void; onD
   return (
     <Sheet title={roomTitle(d.room, me!.user_id)} onClose={onClose}>
       <div className="ch-list flat">
-        {d.pinned && <p className="ch-pinned"><PushpinOutlined /> {d.pinned.body || '[Tệp đính kèm]'}</p>}
+        {d.pinned && <p className="ch-pinned"><PushpinOutlined /> {textOf(d.pinned)}</p>}
         <label className="ch-sw"><BellOutlined /><span>Tính vào số tin chưa đọc</span><Switch checked={!d.room.muted} onChange={(v) => mute(!v)} aria-label="Tính vào số tin chưa đọc" /></label>
         {d.can_manage && <Button block size="large" icon={<SettingOutlined />} onClick={() => setEdit(true)} data-testid="chat-team-edit">Cài đặt đội và thành viên</Button>}
         <Sec title={`${d.members.length} người xem được`}>{d.members.map((m) => <Item key={m.id} a={<Avatar id={m.id} name={m.name} size={40} online={m.online} />} title={m.name + (m.id === me!.user_id ? ' (bạn)' : '')} sub={[m.is_lead && 'Trưởng đội', m.dept].filter(Boolean).join(' · ')} onClick={() => { if (m.id !== me!.user_id) onDM(m.id) }} />)}</Sec>

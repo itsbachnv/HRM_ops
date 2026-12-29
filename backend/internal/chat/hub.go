@@ -18,7 +18,46 @@ type Event struct {
 	Room int64  `json:"room,omitempty"`
 }
 
-type conn struct{ ch chan []byte }
+type conn struct {
+	ch      chan []byte
+	visible bool      // app đang hiện trên màn hình
+	sub     int64     // mã đăng ký thông báo đẩy của máy này
+	active  time.Time // lần cuối có thao tác
+}
+
+// watching: những máy đang mở app của người này, và người này có vừa thao tác ở máy nào không.
+func (h *Hub) watching(uid int64) (subs map[int64]bool, busy bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	subs = map[int64]bool{}
+	for c := range h.users[uid] {
+		if c.visible {
+			subs[c.sub] = true
+			busy = busy || time.Since(c.active) < activeFor
+		}
+	}
+	return
+}
+
+const activeFor = time.Minute
+
+// state: máy khách tự báo khi hiện / ẩn app và mỗi 30 giây khi đang hiện.
+func (h *Hub) state(c *conn, b []byte) {
+	var in struct {
+		Visible bool  `json:"v"`
+		Sub     int64 `json:"s"`
+		Active  bool  `json:"a"`
+	}
+	if json.Unmarshal(b, &in) != nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	c.visible, c.sub = in.Visible, in.Sub
+	if in.Active {
+		c.active = time.Now()
+	}
+}
 
 // Hub giữ các kết nối đang mở theo người dùng (một tiến trình; chạy nhiều máy chủ thì cần thêm kênh chung).
 type Hub struct {
@@ -100,7 +139,16 @@ func (s *Service) WS(w http.ResponseWriter, r *http.Request) {
 	uid, ver := p.UserID, p.TokenVersion
 	c := s.Hub.add(uid)
 	defer s.Hub.remove(uid, c)
-	ctx = ws.CloseRead(ctx)
+	go func() {
+		defer cancel()
+		for {
+			_, b, err := ws.Read(ctx)
+			if err != nil {
+				return
+			}
+			s.Hub.state(c, b)
+		}
+	}()
 	if ws.Write(ctx, websocket.MessageText, []byte(`{"t":"ready"}`)) != nil {
 		return
 	}
