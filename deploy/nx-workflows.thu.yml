@@ -16,7 +16,7 @@ test:
 build:
   stage: build
   script:
-    - docker build -f deploy/Dockerfile -t "$APP_IMAGE" .
+    - DOCKER_BUILDKIT=1 docker build --progress=plain -f deploy/Dockerfile -t "$APP_IMAGE" .
 
 deploy:
   stage: deploy
@@ -35,8 +35,9 @@ deploy:
       cd "$DEPLOY_DIR"
       dc() { docker compose -p "$DEPLOY_PROJECT" "$@"; }
       dc up -d --no-build --wait --wait-timeout 120 || { dc ps -a; dc logs --tail 80 app db; exit 1; }
+      # </dev/null: exec không được đọc stdin, vì stdin chính là phần còn lại của script này
       for i in $(seq 30); do
-        if dc exec -T db wget -qO- http://app:5100/healthz; then ok=1; break; fi
+        if dc exec -T db wget -qO- http://app:5100/healthz </dev/null; then ok=1; break; fi
         sleep 1
       done
       [ -n "$ok" ] || { dc logs --tail 80 app; exit 1; }
