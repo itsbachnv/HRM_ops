@@ -49,7 +49,7 @@ func TestDeliver(t *testing.T) {
 			w.WriteHeader(http.StatusGone)
 			return
 		}
-		if !strings.HasPrefix(r.Header.Get("Authorization"), "vapid t=") || r.Header.Get("Topic") != "room-5" || r.Header.Get("Urgency") != "high" {
+		if !strings.HasPrefix(r.Header.Get("Authorization"), "vapid t=") || r.Header.Get("Topic") != topic("room-5") || r.Header.Get("Urgency") != "high" {
 			t.Errorf("thiếu tiêu đề: %v", r.Header)
 		}
 		// Giải mã đúng như trình duyệt (RFC 8291)

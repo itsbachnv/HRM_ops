@@ -5,6 +5,8 @@ package push
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -33,6 +35,15 @@ type Service struct {
 	client *http.Client
 	allow  func(*url.URL) bool
 	queue  chan job
+}
+
+// topic đổi nhãn thành tiêu đề Topic: Apple chỉ nhận chuỗi giải mã được theo base64url, tối đa 32 ký tự ("hello" bị từ chối).
+func topic(tag string) string {
+	if tag == "" {
+		return ""
+	}
+	h := sha256.Sum256([]byte(tag))
+	return base64.RawURLEncoding.EncodeToString(h[:24])
 }
 
 // Note là một thông báo. Tag giống nhau thì thông báo sau thay thông báo trước.
@@ -204,7 +215,7 @@ func (s *Service) deliver(ctx context.Context, j job) {
 			continue
 		}
 		res, err := webpush.SendNotificationWithContext(ctx, body, &webpush.Subscription{Endpoint: x.Endpoint, Keys: webpush.Keys{Auth: x.Auth, P256dh: x.P256dh}},
-			&webpush.Options{HTTPClient: s.client, Subscriber: x.Origin, Topic: j.note.Tag, TTL: ttl, Urgency: webpush.UrgencyHigh, VAPIDPublicKey: pub, VAPIDPrivateKey: priv})
+			&webpush.Options{HTTPClient: s.client, Subscriber: x.Origin, Topic: topic(j.note.Tag), TTL: ttl, Urgency: webpush.UrgencyHigh, VAPIDPublicKey: pub, VAPIDPrivateKey: priv})
 		if err != nil {
 			slog.Warn("push: gửi lỗi", "sub", x.ID, "err", err)
 			continue

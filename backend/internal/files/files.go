@@ -26,6 +26,19 @@ type Service struct {
 	Dir string
 }
 
+// CheckDir ghi thử vào thư mục lưu tệp, để sai quyền thì biết ngay lúc khởi động chứ không đợi người dùng gửi ảnh.
+func (s *Service) CheckDir() error {
+	if err := os.MkdirAll(s.Dir, 0o750); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(s.Dir, ".thu-ghi-*")
+	if err != nil {
+		return err
+	}
+	f.Close()
+	return os.Remove(f.Name())
+}
+
 type Stored struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`

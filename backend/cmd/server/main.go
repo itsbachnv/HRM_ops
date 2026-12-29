@@ -99,6 +99,9 @@ func main() {
 	engine := meta.NewEngine(db, ro)
 	authSvc := &auth.Service{DB: db, Secret: []byte(cfg.JWTSecret), CookieSecure: cfg.CookieSecure}
 	fileSvc := &files.Service{DB: db, Dir: cfg.FileDir}
+	if err := fileSvc.CheckDir(); err != nil {
+		slog.Error("Không ghi được vào thư mục lưu ảnh, tệp: mọi lần gửi ảnh sẽ lỗi", "dir", cfg.FileDir, "err", err)
+	}
 	var ext vehicle.Extractor = vehicle.NoneExtractor{}
 	if cfg.Extractor == "llm" {
 		ext = vehicle.NewClaudeExtractor(cfg.LLMAPIKey, cfg.LLMModel)

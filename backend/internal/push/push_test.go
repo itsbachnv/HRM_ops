@@ -1,6 +1,7 @@
 package push
 
 import (
+	"encoding/base64"
 	"net/url"
 	"testing"
 )
@@ -16,5 +17,17 @@ func TestKnownHost(t *testing.T) {
 		if u, _ := url.Parse(bad); knownHost(u) {
 			t.Errorf("phải từ chối %s", bad)
 		}
+	}
+}
+
+func TestTopic(t *testing.T) {
+	for _, tag := range []string{"hello", "room-5", "room-1234"} {
+		b, err := base64.RawURLEncoding.DecodeString(topic(tag))
+		if err != nil || len(b) != 24 || len(topic(tag)) > 32 {
+			t.Errorf("%s: Topic %q không hợp lệ với Apple", tag, topic(tag))
+		}
+	}
+	if topic("room-1") == topic("room-2") || topic("") != "" {
+		t.Error("Topic phải khác nhau giữa các phòng, nhãn trống thì bỏ")
 	}
 }
