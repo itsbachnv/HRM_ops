@@ -16,7 +16,7 @@ type Service struct{ DB *pgxpool.Pool }
 
 func (s *Service) Module() module.Module {
 	registerHooks()
-	return module.Module{Codes: []string{"12"}, Dashboard: func(ctx context.Context, p *rbac.Principal, out map[string]any) {
+	return module.Module{Codes: []string{"12"}, Routes: s.routes, Dashboard: func(ctx context.Context, p *rbac.Principal, out map[string]any) {
 		if a := s.alerts(ctx, p); len(a) > 0 {
 			out["hr_alerts"] = a
 		}

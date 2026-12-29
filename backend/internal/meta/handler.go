@@ -155,11 +155,12 @@ func (e *Engine) hCreate(w http.ResponseWriter, r *http.Request) error {
 	if err := platform.Decode(r, &in); err != nil {
 		return err
 	}
-	id, err := e.Save(r.Context(), p, s, "", in, platform.ClientIP(r))
+	ctx, extras := withExtras(r.Context(), false)
+	id, err := e.Save(ctx, p, s, "", in, platform.ClientIP(r))
 	if err != nil {
 		return err
 	}
-	platform.JSON(w, 201, map[string]any{"id": id})
+	platform.JSON(w, 201, extras.merge(map[string]any{"id": id}))
 	return nil
 }
 
@@ -422,6 +423,7 @@ func (e *Engine) hImport(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	commit := r.URL.Query().Get("commit") == "true"
+	saveCtx, extras := withExtras(r.Context(), !commit)
 	var errs []ImportRowError
 	ok := 0
 	tx, err := e.DB.Begin(r.Context())
@@ -458,7 +460,7 @@ func (e *Engine) hImport(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return err
 			}
-			if _, err := e.saveTx(r.Context(), sp, p, s, "", input); err != nil {
+			if _, err := e.saveTx(saveCtx, sp, p, s, "", input); err != nil {
 				rowErr = errMessage(err)
 				_ = sp.Rollback(r.Context())
 			} else {
@@ -481,7 +483,11 @@ func (e *Engine) hImport(w http.ResponseWriter, r *http.Request) error {
 	if errs == nil {
 		errs = []ImportRowError{}
 	}
-	platform.OK(w, map[string]any{"valid_rows": ok, "errors": errs, "committed": committed})
+	out := map[string]any{"valid_rows": ok, "errors": errs, "committed": committed}
+	if committed {
+		extras.merge(out)
+	}
+	platform.OK(w, out)
 	return nil
 }
 

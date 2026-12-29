@@ -41,6 +41,7 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
     await expect(row('Kế toán')).toContainText('CV01')
   })
 
+  let tempPw = ''
   test('tạo nhân viên (1201) — có thông tin nhạy cảm và nhân viên bốc xếp', async ({ page }) => {
     await login(page, ADMIN_USER, ADMIN_PW)
     await openCode(page, '1201')
@@ -61,6 +62,12 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
         dept_id: { pick: dept }, position_id: { pick: pos }, emp_type: { pick: type }, salary_type: { pick: sal },
         join_date: { date: '01/06/2026' }, id_number: `0790${String(i).padStart(8, '0')}`, base_salary: base, insurance_salary: ins,
       })
+      // Tài khoản tự tạo cùng hồ sơ, tên đăng nhập = mã NV
+      const acc = page.locator('.ant-modal').filter({ hasText: 'Đã tạo tài khoản' })
+      await expect(acc).toContainText(`nv000${i}`)
+      tempPw = (await acc.getByTestId('acc-password').textContent()) ?? ''
+      await acc.getByTestId('acc-close').click()
+      await expect(acc).toBeHidden()
     }
     await expect(page.locator('.ant-table-row')).toHaveCount(7)
     // Mã NV tự sinh
@@ -70,6 +77,13 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
     await page.getByTestId('crud-filter').click()
     await expect(page.locator('.ant-table-row')).toHaveCount(1)
     await page.screenshot({ path: 'e2e-shots/01-employees.png', fullPage: true })
+  })
+
+  test('nhân viên mới đăng nhập bằng mật khẩu tạm, bị bắt đổi, chỉ có quyền nhân viên', async ({ page }) => {
+    await login(page, 'nv0007', USER_PW, { firstPassword: tempPw })
+    await expect(page.locator('.side')).toBeVisible()
+    await page.goto('/f/1201')
+    await expect(page.getByText('Không có quyền').first()).toBeVisible()
   })
 
   test('gán trưởng phòng (1203)', async ({ page }) => {
@@ -86,7 +100,7 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
     await expect(page.locator('.ant-table-row').filter({ hasText: 'Kho vận' }).first()).toContainText('Trần Văn Quản')
   })
 
-  test('tạo tài khoản theo vai trò (1001)', async ({ page }) => {
+  test('gán vai trò, đổi tên đăng nhập cho tài khoản tự tạo (1001)', async ({ page }) => {
     await login(page, ADMIN_USER, ADMIN_PW)
     await openCode(page, '1001')
     const users: [string, string, string][] = [
@@ -97,9 +111,14 @@ test.describe.serial('01 · Dựng dữ liệu bằng giao diện (admin)', () =
       ['bx.boc', 'Hoàng Văn Bốc', 'Nhân viên'],
     ]
     for (const [u, emp, role] of users) {
-      await crudAdd(page, { username: u, password: USER_PW, employee_id: { pick: emp }, role_codes: { picks: [role] }, must_change_pw: false })
+      await page.locator('.ant-table-row').filter({ hasText: emp }).first().click()
+      await expect(page.getByTestId('crud-form')).toBeVisible()
+      await expect(page.getByTestId('fld-username')).toHaveValue(/^nv000\d$/)
+      await fillCrud(page, { username: u, password: USER_PW, ...(role === 'Nhân viên' ? {} : { role_codes: { picks: [role] } }), must_change_pw: false })
+      await page.getByTestId('crud-save').click()
+      await expect(page.getByTestId('crud-form')).toBeHidden()
     }
-    await expect(page.locator('.ant-table-row')).toHaveCount(6)
+    await expect(page.locator('.ant-table-row')).toHaveCount(8)
   })
 
   test('bảng giá bốc xếp (1402)', async ({ page }) => {

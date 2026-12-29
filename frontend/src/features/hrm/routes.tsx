@@ -16,6 +16,7 @@ export const HRM_SCREENS: Screens = {
   '1104': lazy(() => timesheet().then((m) => ({ default: m.TimesheetPage }))),
   '1106': lazy(() => timesheet().then((m) => ({ default: m.PeriodLockPage }))),
   '1108': lazy(() => import('./seasonal/SeasonalDaily').then((m) => ({ default: m.SeasonalDailyPage }))),
+  '1201': lazy(() => import('./people/Employees').then((m) => ({ default: m.EmployeesPage }))),
   '1301': lazy(() => import('./schedule/Calendar').then((m) => ({ default: m.CalendarPage }))),
   '1302': lazy(() => tasks().then((m) => ({ default: m.AssignTasksPage }))),
   '1303': lazy(() => tasks().then((m) => ({ default: m.MyTasksPage }))),

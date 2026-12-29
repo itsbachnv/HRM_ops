@@ -967,6 +967,8 @@ CREATE TABLE py_payroll_line (
 | `00019_module_toggle.sql` | `sys_module_group`; `sys_module.group_code, is_enabled, requires`; `sys_feature.shared_with`; view `v_module_on`, `v_feature_on`; tính năng 1008 |
 | `00026_seasonal_workers.sql` | `tv_worker`, `tv_day`, `tv_payment`, view `v_tv_day`; tính năng 1108, 1605 |
 | `00027_sales_receivables.sql` | `sl_account`, `sl_order`, `sl_order_line`, `sl_receipt`, view `v_sl_entry`; phân hệ 20, tính năng 2001, 2002 |
+| `00028_auto_codes.sql` | Mã danh mục tự sinh khi bỏ trống (`@CODE:`) |
+| `00029_employee_accounts.sql` | Cột Tài khoản ở màn 1201 |
 
 Mỗi file có phần `-- +goose Down` để quay lui khi cần.
 
@@ -1373,6 +1375,13 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 ## 22. Bảng trên điện thoại
 
 `components/DataTable.tsx` thay `Table` của antd: máy tính là bảng, màn ≤ 760px là thẻ. Cột khai báo vị trí trên thẻ bằng `m` (`title`, `sub`, `right`, `tag`, `wide`, `action`, `hide`…). `e2e/layout.spec.ts` báo lỗi nếu có vùng phải kéo ngang trên điện thoại.
+
+## 23. Tài khoản tự tạo từ hồ sơ nhân sự
+
+- Thêm hồ sơ ở 1201 (gõ tay hoặc import) là tạo luôn tài khoản trong cùng giao dịch: tên đăng nhập = mã NV viết thường (`nv0008`), chỉ vai trò EMPLOYEE, bắt đổi mật khẩu lần đầu. Ai có quyền thêm ở 1201 là tạo được; vai trò khác gán ở 1001.
+- Mật khẩu tạm ngẫu nhiên chỉ hiện một lần, không ghi vào DB hay nhật ký. Mất thì đặt lại ở 1001.
+- Loại NV “Thời vụ” không tự tạo. Nút **Tạo tài khoản** ở 1201 tạo cho hồ sơ cũ và người thời vụ (`GET /api/hr/accounts/missing`, `POST /api/hr/accounts`).
+- Chuyển “Nghỉ việc” hoặc xóa hồ sơ thì tài khoản bị khóa và đăng xuất ngay, trừ tài khoản có vai trò ADMIN. Đi làm lại thì mở khóa ở 1001.
 
 ---
 

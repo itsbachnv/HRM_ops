@@ -11,7 +11,14 @@ import { buildQuery, FieldInput, FilterInput, renderValue, textValue, type Meta,
 type ListRes = { rows: any[]; total: number; page: number; size: number }
 
 /** Màn Meta CRUD dùng chung: đọc khai báo SEARCH/SEARCHFLD và tự dựng lọc, lưới, form. */
-export function CrudView({ code, embedded, readOnly }: { code: string; embedded?: boolean; readOnly?: boolean }) {
+export type CrudExt = {
+  /** Nút thêm cạnh các nút chuẩn */
+  extraActions?: React.ReactNode
+  /** Phản hồi của API khi thêm mới / import xong (hook backend có thể trả thêm dữ liệu) */
+  onCreated?: (res: any) => void
+}
+
+export function CrudView({ code, embedded, readOnly, extraActions, onCreated }: { code: string; embedded?: boolean; readOnly?: boolean } & CrudExt) {
   const mobile = useMobile()
   const { message } = App.useApp()
   const qc = useQueryClient()
@@ -55,6 +62,7 @@ export function CrudView({ code, embedded, readOnly }: { code: string; embedded?
 
   const actions = (
     <>
+      {extraActions}
       {meta.allow_export && <Button icon={<DownloadOutlined />} onClick={exportX}>Xuất Excel</Button>}
       {meta.allow_import && !readOnly && <Button icon={<UploadOutlined />} onClick={() => setImportOpen(true)}>Import</Button>}
       {canAdd && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ id: null })} data-testid="crud-add">Thêm</Button>}
@@ -63,7 +71,7 @@ export function CrudView({ code, embedded, readOnly }: { code: string; embedded?
 
   const form = editing && (
     <CrudForm meta={meta} id={editing.id} readOnly={!canEdit && editing.id !== null} onClose={() => setEditing(null)}
-      onSaved={() => { setEditing(null); qc.invalidateQueries({ queryKey: ['crud', code] }); qc.invalidateQueries({ queryKey: ['lookup'] }) }} />
+      onSaved={(res) => { if (editing.id === null) onCreated?.(res); setEditing(null); qc.invalidateQueries({ queryKey: ['crud', code] }); qc.invalidateQueries({ queryKey: ['lookup'] }) }} />
   )
 
   if (mobile) {
@@ -83,6 +91,7 @@ export function CrudView({ code, embedded, readOnly }: { code: string; embedded?
             ))}
           </div>
         )}
+        {extraActions && <div style={{ marginBottom: 8 }}>{extraActions}</div>}
         <div className="small muted" style={{ margin: '0 4px 6px' }}>{listQ.data?.total ?? 0} bản ghi</div>
         <div className="m-card">
           {(listQ.data?.rows ?? []).map((r) => (
@@ -102,7 +111,7 @@ export function CrudView({ code, embedded, readOnly }: { code: string; embedded?
         )}
         {canAdd && <button className="m-fab" aria-label="Thêm" onClick={() => setEditing({ id: null })}><PlusOutlined /></button>}
         {form}
-        <ImportModal code={code} open={importOpen} onClose={() => setImportOpen(false)} />
+        <ImportModal code={code} open={importOpen} onClose={() => setImportOpen(false)} onDone={onCreated} />
       </div>
     )
   }
@@ -163,7 +172,7 @@ export function CrudView({ code, embedded, readOnly }: { code: string; embedded?
         />
       </div>
       {form}
-      <ImportModal code={code} open={importOpen} onClose={() => setImportOpen(false)} />
+      <ImportModal code={code} open={importOpen} onClose={() => setImportOpen(false)} onDone={onCreated} />
     </div>
   )
 }
@@ -174,7 +183,7 @@ function toFormValue(f: MetaField, v: any) {
   return v
 }
 
-export function CrudForm({ meta, id, onClose, onSaved, readOnly }: { meta: Meta; id: string | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+export function CrudForm({ meta, id, onClose, onSaved, readOnly }: { meta: Meta; id: string | null; onClose: () => void; onSaved: (res: any) => void; readOnly?: boolean }) {
   const mobile = useMobile()
   const { message } = App.useApp()
   const [form] = Form.useForm()
@@ -198,7 +207,7 @@ export function CrudForm({ meta, id, onClose, onSaved, readOnly }: { meta: Meta;
   }, [recQ.data, isNew])
   const save = useMutation({
     mutationFn: (vals: any) => (isNew ? api.post(`/crud/${meta.code}`, vals) : api.put(`/crud/${meta.code}/${id}`, vals)),
-    onSuccess: () => { message.success(isNew ? 'Đã thêm' : 'Đã lưu'); onSaved() },
+    onSuccess: (res: any) => { message.success(isNew ? 'Đã thêm' : 'Đã lưu'); onSaved(res) },
     onError: (e: any) => message.error(e.message),
   })
   const groups: { name: string; fields: MetaField[] }[] = []
@@ -256,7 +265,7 @@ function SwitchBridge({ code, f, checked, onChange, disabled }: any) {
   return <FieldInput code={code} f={f} value={checked} onChange={onChange} disabled={disabled} />
 }
 
-function ImportModal({ code, open, onClose }: { code: string; open: boolean; onClose: () => void }) {
+function ImportModal({ code, open, onClose, onDone }: { code: string; open: boolean; onClose: () => void; onDone?: (res: any) => void }) {
   const { message } = App.useApp()
   const qc = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
@@ -274,6 +283,7 @@ function ImportModal({ code, open, onClose }: { code: string; open: boolean; onC
       if (r.committed) {
         message.success(`Đã nhập ${r.valid_rows} dòng`)
         qc.invalidateQueries({ queryKey: ['crud', code] })
+        onDone?.(r)
         onClose()
       }
     } catch (e: any) {

@@ -12,7 +12,7 @@ import (
 )
 
 func registerHooks() {
-	// 1201 – Hồ sơ nhân sự: kiểm tra quản lý, ngày nghỉ việc.
+	// 1201 – Hồ sơ nhân sự: kiểm tra quản lý, ngày nghỉ việc; tự tạo tài khoản khi thêm, khóa khi nghỉ.
 	meta.RegisterHook("1201", meta.Hook{
 		BeforeSave: func(ctx context.Context, tx pgx.Tx, p *rbac.Principal, row meta.Row, in map[string]any, isNew bool) error {
 			if row.String("status") == "LEFT" && row.String("leave_date") == "" {
@@ -35,7 +35,28 @@ func registerHooks() {
 			if bad {
 				return platform.BadRequest("Nhân viên không thể là quản lý trực tiếp của chính mình")
 			}
+			var empID int64
+			var empType, status string
+			if err := tx.QueryRow(ctx, `SELECT id, COALESCE(emp_type, ''), status FROM hr_employee WHERE id = $1::bigint`, id).Scan(&empID, &empType, &status); err != nil {
+				return err
+			}
+			if status == "LEFT" {
+				return lockAccounts(ctx, tx, id)
+			}
+			// Thời vụ thường không dùng app: tạo sau bằng nút "Tạo tài khoản" nếu cần
+			if x := meta.ExtrasFrom(ctx); isNew && empType != "SEASONAL" && !x.Preview {
+				a, err := createAccount(ctx, tx, p.UserID, empID)
+				if err != nil {
+					return err
+				}
+				if a != nil {
+					x.Add("accounts", a)
+				}
+			}
 			return nil
+		},
+		BeforeDelete: func(ctx context.Context, tx pgx.Tx, p *rbac.Principal, id string) error {
+			return lockAccounts(ctx, tx, id)
 		},
 	})
 
