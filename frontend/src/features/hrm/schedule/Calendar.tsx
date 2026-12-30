@@ -10,6 +10,7 @@ import { EmployeeSelect, StatusTag } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { ATT_STATUS, fdate, iso, TASK_STATUS } from '../../../utils/format'
 import { TaskDetail } from '../tasks/TaskDetail'
+import { Keep, Swap } from '../../../app/motion'
 
 type Day = { date: string; scheduled: boolean; shift: any; att: any; tasks: any[] }
 
@@ -87,7 +88,7 @@ export function CalendarPage() {
             <b className="sg">Tháng {month.format('MM/YYYY')}</b>
             <button className="ibtn" onClick={() => setMonth(month.add(1, 'month'))} aria-label="Tháng sau"><RightOutlined /></button>
           </div>
-          <div className="mcal">
+          <Swap k={month.format('YYYY-MM')}><div className="mcal">
             {DOW.map((d) => <div key={d} className="small muted">{d}</div>)}
             {days.map((d) => {
               const k = iso(d)
@@ -98,10 +99,10 @@ export function CalendarPage() {
                 </div>
               )
             })}
-          </div>
+          </div></Swap>
         </div>
-        <div className="m-card" style={{ padding: 14 }}>{dayPanel}</div>
-        {task && <TaskDetail id={task} onClose={() => setTask(null)} />}
+        <div className="m-card" style={{ padding: 14 }}><Swap k={iso(sel)}>{dayPanel}</Swap></div>
+        <Keep>{task && <TaskDetail id={task} onClose={() => setTask(null)} />}</Keep>
       </div>
     )
   }
@@ -111,7 +112,7 @@ export function CalendarPage() {
         actions={<>{scope('1301') !== 'SELF' && <EmployeeSelect feature="1301" value={emp} onChange={setEmp} placeholder="Xem lịch của nhân viên…" />}{nav}</>} />
       <div className="grid2">
         <div className="card pad">
-          <div className="cal">
+          <Swap k={month.format('YYYY-MM')}><div className="cal">
             {DOW.map((d) => <div key={d} className="dow">{d}</div>)}
             {days.map((d) => {
               const k = iso(d)
@@ -132,11 +133,11 @@ export function CalendarPage() {
                 </div>
               )
             })}
-          </div>
+          </div></Swap>
         </div>
-        <div className="card pad">{dayPanel}</div>
+        <div className="card pad"><Swap k={iso(sel)}>{dayPanel}</Swap></div>
       </div>
-      {task && <TaskDetail id={task} onClose={() => setTask(null)} />}
+      <Keep>{task && <TaskDetail id={task} onClose={() => setTask(null)} />}</Keep>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { useMobile } from '../../../app/useMobile'
 import { DeptSelect } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { fdatetime, num } from '../../../utils/format'
+import { Fold, Keep } from '../../../app/motion'
 
 /** Bảng công trên mobile: mỗi người một dòng tổng, chạm để mở lịch tháng 7 cột. */
 function TimesheetMobile({ rows, days }: { rows: any[]; days: string[] }) {
@@ -27,7 +28,7 @@ function TimesheetMobile({ rows, days }: { rows: any[]; days: string[] }) {
               <div className="rt"><b className="sg" style={{ fontSize: 18 }}>{num(r.work_days) || 0}</b><div className="small muted">công</div></div>
               {isOpen ? <UpOutlined className="muted" /> : <DownOutlined className="muted" />}
             </button>
-            {isOpen && (
+            <Keep>{isOpen && (<Fold>
               <div className="tsm">
                 {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => <div key={x} className={'dow' + (x === 'CN' ? ' sun' : '')}>{x}</div>)}
                 {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
@@ -36,7 +37,7 @@ function TimesheetMobile({ rows, days }: { rows: any[]; days: string[] }) {
                   return <div key={d} className={'d ' + (v === '/' ? 'H' : v)}>{dayjs(d).date()}<b>{v || ' '}</b></div>
                 })}
               </div>
-            )}
+            </Fold>)}</Keep>
           </div>
         )
       })}

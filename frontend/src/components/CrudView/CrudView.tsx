@@ -1,6 +1,6 @@
-import { App, Button, Col, Drawer, Empty, Form, Input, Modal, Popconfirm, Row, Space, Spin, Table, Tabs, Tag, Upload } from 'antd'
+import { App, Button, Col, Empty, Form, Input, Modal, Popconfirm, Row, Space, Spin, Table, Tabs, Tag, Upload } from 'antd'
 import { DeleteOutlined, DownloadOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
-import { Popup } from 'antd-mobile'
+import { Popup, SideDrawer } from '../Popup'
 import { SheetHead } from '../Sheet'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
@@ -8,6 +8,7 @@ import { api, download } from '../../api/client'
 import { useMobile } from '../../app/useMobile'
 import { PageHeader } from '../PageHeader'
 import { buildQuery, FieldInput, FilterInput, renderValue, textValue, type Meta, type MetaField } from './fields'
+import { Dock, Keep, Swap } from '../../app/motion'
 
 type ListRes = { rows: any[]; total: number; page: number; size: number }
 
@@ -70,10 +71,10 @@ export function CrudView({ code, embedded, readOnly, extraActions, onCreated }: 
     </>
   )
 
-  const form = editing && (
+  const form = <Keep>{editing && (
     <CrudForm meta={meta} id={editing.id} readOnly={!canEdit && editing.id !== null} onClose={() => setEditing(null)}
       onSaved={(res) => { if (editing.id === null) onCreated?.(res); setEditing(null); qc.invalidateQueries({ queryKey: ['crud', code] }); qc.invalidateQueries({ queryKey: ['lookup'] }) }} />
-  )
+  )}</Keep>
 
   if (mobile) {
     const titleF = meta.m_title_field ?? listFields[0]?.field_name
@@ -94,7 +95,7 @@ export function CrudView({ code, embedded, readOnly, extraActions, onCreated }: 
         )}
         {extraActions && <div style={{ marginBottom: 8 }}>{extraActions}</div>}
         <div className="small muted" style={{ margin: '0 4px 6px' }}>{listQ.data?.total ?? 0} bản ghi</div>
-        <div className="m-card">
+        <Swap k={JSON.stringify(applied)} busy={listQ.isPlaceholderData}><div className="m-card">
           {(listQ.data?.rows ?? []).map((r) => (
             <button key={r[pk]} className="m-row" onClick={() => setEditing({ id: String(r[pk]) })}>
               <div className="av">{String(textValue(fieldMap[titleF], r[titleF]) || '?').trim().split(' ').pop()?.slice(0, 2).toUpperCase()}</div>
@@ -106,11 +107,11 @@ export function CrudView({ code, embedded, readOnly, extraActions, onCreated }: 
             </button>
           ))}
           {listQ.data && listQ.data.rows.length === 0 && <Empty style={{ padding: 24 }} description="Không có dữ liệu" />}
-        </div>
+        </div></Swap>
         {listQ.data && listQ.data.total > page * size && (
           <Button block onClick={() => { setSize(size + meta.page_size) }}>Xem thêm</Button>
         )}
-        {canAdd && <button className="m-fab" aria-label="Thêm" onClick={() => setEditing({ id: null })}><PlusOutlined /></button>}
+        {canAdd && <Dock><button className="m-fab" aria-label="Thêm" onClick={() => setEditing({ id: null })}><PlusOutlined /></button></Dock>}
         {form}
         <ImportModal code={code} open={importOpen} onClose={() => setImportOpen(false)} onDone={onCreated} />
       </div>
@@ -252,14 +253,14 @@ export function CrudForm({ meta, id, onClose, onSaved, readOnly }: { meta: Meta;
   )
   if (mobile) {
     return (
-      <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '94vh', display: 'flex', flexDirection: 'column' }}>
+      <Popup onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '94vh', display: 'flex', flexDirection: 'column' }}>
         <SheetHead title={title} onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{body}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer || <Button block onClick={onClose}>Đóng</Button>}</div>
       </Popup>
     )
   }
-  return <Drawer open width={620} title={title} onClose={onClose} footer={footer} destroyOnClose>{body}</Drawer>
+  return <SideDrawer width={620} title={title} onClose={onClose} footer={footer} destroyOnClose>{body}</SideDrawer>
 }
 
 function SwitchBridge({ code, f, checked, onChange, disabled }: any) {

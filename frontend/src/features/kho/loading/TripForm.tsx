@@ -1,7 +1,7 @@
-import { Alert, App, Button, DatePicker, Divider, Drawer, Form, Input, Popconfirm, Segmented, Select, Space, Spin, Tag } from 'antd'
+import { Alert, App, Button, DatePicker, Divider, Form, Input, Popconfirm, Segmented, Select, Space, Spin, Tag } from 'antd'
 import { NumInput } from '../../../components/NumInput'
 import { DataTable } from '../../../components/DataTable'
-import { Popup } from 'antd-mobile'
+import { Popup, SideDrawer } from '../../../components/Popup'
 import { SheetHead } from '../../../components/Sheet'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -184,11 +184,11 @@ export function TripForm({ id, prefill, onClose, onSaved }: { id: number | null;
   const title = id ? `Chuyến ${t?.trip_no ?? ''}` : 'Chuyến bốc xếp mới'
   if (mobile)
     return (
-      <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '94vh', display: 'flex', flexDirection: 'column' }}>
+      <Popup onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '94vh', display: 'flex', flexDirection: 'column' }}>
         <SheetHead title={title} onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{formBody}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer}</div>
       </Popup>
     )
-  return <Drawer open width={680} title={title} onClose={onClose} footer={footer} destroyOnClose>{formBody}</Drawer>
+  return <SideDrawer width={680} title={title} onClose={onClose} footer={footer} destroyOnClose>{formBody}</SideDrawer>
 }

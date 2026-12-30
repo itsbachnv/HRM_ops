@@ -1,5 +1,5 @@
-import { App, Button, Checkbox, DatePicker, Drawer, Empty, Form, Input, List, Popconfirm, Progress, Select, Space, Spin, Tag } from 'antd'
-import { Popup } from 'antd-mobile'
+import { App, Button, Checkbox, DatePicker, Empty, Form, Input, List, Popconfirm, Progress, Select, Space, Spin, Tag } from 'antd'
+import { Popup, SideDrawer } from '../../../components/Popup'
 import { SheetHead } from '../../../components/Sheet'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -52,13 +52,13 @@ export function TaskForm({ id, init, heading, onClose, onSaved }: { id: number |
   )
   if (mobile)
     return (
-      <Popup visible onMaskClick={onClose} className={heading ? 'ch-task' : 'm-sheet'} bodyStyle={{ height: heading ? '100dvh' : '90vh', display: 'flex', flexDirection: 'column' }}>
+      <Popup onMaskClick={onClose} className={heading ? 'ch-task' : 'm-sheet'} bodyStyle={{ height: heading ? '100dvh' : '90vh', display: 'flex', flexDirection: 'column' }}>
         <SheetHead title={heading ?? (id ? 'Sửa việc' : 'Giao việc mới')} onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{q.isLoading ? <Spin /> : body}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer}</div>
       </Popup>
     )
-  return <Drawer open width={560} title={heading ?? (id ? 'Sửa việc' : 'Giao việc mới')} onClose={onClose} footer={footer} destroyOnClose>{q.isLoading ? <Spin /> : body}</Drawer>
+  return <SideDrawer width={560} title={heading ?? (id ? 'Sửa việc' : 'Giao việc mới')} onClose={onClose} footer={footer} destroyOnClose>{q.isLoading ? <Spin /> : body}</SideDrawer>
 }
 
 /** Checklist (việc con): tick hoàn thành, thêm/xóa mục. */
@@ -180,10 +180,10 @@ export function TaskDetail({ id, onClose, onEdit }: { id: number; onClose: () =>
   )
   if (mobile)
     return (
-      <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '92vh', display: 'flex', flexDirection: 'column' }}>
+      <Popup onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '92vh', display: 'flex', flexDirection: 'column' }}>
         <SheetHead title="Chi tiết công việc" onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}>{body}</div>
       </Popup>
     )
-  return <Drawer open width={600} onClose={onClose} title="Chi tiết công việc" destroyOnClose>{body}</Drawer>
+  return <SideDrawer width={600} onClose={onClose} title="Chi tiết công việc" destroyOnClose>{body}</SideDrawer>
 }

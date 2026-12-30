@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import dayjs from 'dayjs'
+import { useClosing } from '../../app/motion'
 import { useMobile } from '../../app/useMobile'
 import { Content } from './Bubble'
 import { useEsc } from './Full'
@@ -14,6 +15,7 @@ export function Menu({ m, mine, at, actions, onReact, onClose }: { m: Msg; mine:
   const mobile = useMobile()
   const box = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number }>()
+  const out = useClosing()
   useEsc(onClose)
   useLayoutEffect(() => {
     const b = box.current!
@@ -23,7 +25,7 @@ export function Menu({ m, mine, at, actions, onReact, onClose }: { m: Msg; mine:
     setPos({ left: Math.max(8, Math.min(mine ? at.right - w : at.left, window.innerWidth - w - 8)), top: Math.max(8, Math.min(at.bottom + 4, window.innerHeight - h - 8)) })
   }, [at, mine, mobile])
   return createPortal(
-    <div className={'ch-menu' + (mobile ? '' : ' pc') + (mine ? ' me' : '')} onClick={(e) => { if (e.target === e.currentTarget || e.target === box.current) onClose() }}>
+    <div className={'ch-menu' + (mobile ? '' : ' pc') + (mine ? ' me' : '') + (out ? ' leaving' : '')} aria-hidden={out || undefined} onClick={(e) => { if (e.target === e.currentTarget || e.target === box.current) onClose() }}>
       <div className="in" ref={box} style={mobile ? undefined : pos ?? { visibility: 'hidden' }} role="dialog" aria-label="Thao tác với tin này">
         <div className="pk">{REACTIONS.map((r) => <button key={r.k} aria-pressed={m.my_reaction === r.k} onClick={() => onReact(m.my_reaction === r.k ? '' : r.k)}>{r.t}</button>)}</div>
         {mobile && <div className={'ch-m' + (mine ? ' me' : '')} {...({ inert: '' } as object)}><div className="b"><Content m={m} still /></div></div>}

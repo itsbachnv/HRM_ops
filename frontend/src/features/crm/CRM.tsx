@@ -7,6 +7,7 @@ import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { useMobile } from '../../app/useMobile'
 import { PageHeader } from '../../components/PageHeader'
+import { Swap } from '../../app/motion'
 
 type Customer = { id: number; name: string; phone: string; email: string; address: string; industry: string; owner_name: string }
 type Opportunity = {
@@ -151,7 +152,7 @@ export function SalesPipelinePage() {
             {Object.entries(STAGES).map(([k, s]) => <button key={k} className={'chip' + (mStage === k ? ' on' : '')} onClick={() => setMStage(k)}>{s.title} {(opps.data ?? []).filter((o) => o.stage === k).length}</button>)}
           </div>
         )}
-        {viewMode === 'BOARD' ? (
+        <Swap k={viewMode + (mobile ? mStage : '')}>{viewMode === 'BOARD' ? (
           <div style={{ display: 'grid', gridTemplateColumns: mobile ? 'minmax(0, 1fr)' : 'repeat(5, minmax(220px, 1fr))', gap: 10, overflowX: mobile ? undefined : 'auto', paddingBottom: 8 }}>
             {Object.entries(STAGES).filter(([k]) => !mobile || k === mStage).map(([stageKey, stage]) => {
               const items = (opps.data ?? []).filter((o) => o.stage === stageKey)
@@ -197,7 +198,7 @@ export function SalesPipelinePage() {
           { m: 'right', title: 'Giá trị', dataIndex: 'expected_value', align: 'right', render: (v: number) => `${Number(v).toLocaleString('vi-VN')} đ` },
           { title: 'Ngày dự kiến', dataIndex: 'expected_close_date' },
           { title: 'Phụ trách', dataIndex: 'owner_name' },
-        ]} />}
+        ]} />}</Swap>
       </div>
       <div className="card pad">
         <h3 style={{ marginTop: 0 }}>Lịch chăm sóc tiếp theo</h3>

@@ -8,6 +8,7 @@ import { api } from '../api/client'
 import { FeatureSearch } from '../components/FeatureSearch'
 import { Logo } from '../components/Logo'
 import { groupFeatures } from './nav'
+import { Fold, Keep } from '../app/motion'
 import { PushSwitch } from '../features/chat/push'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
 
@@ -63,16 +64,16 @@ export function DesktopShell({ children }: { children: ReactNode }) {
                   {!isOpen && total > 0 && <span className="n">{total}</span>}
                   <DownOutlined className="cv" />
                 </button>
-                {isOpen && (
-                  <div className="nav-sub">
+                <Keep>{isOpen && (
+                  <Fold><div className="nav-sub">
                     {g.items.map((f) => (
                       <Link key={f.code} to={f.route || `/f/${f.code}`} className={curCode === f.code ? 'on' : ''}>
                         <span className="c">{f.code}</span>{f.name}
                         {badges[f.code] ? <span className="n">{badges[f.code]}</span> : null}
                       </Link>
                     ))}
-                  </div>
-                )}
+                  </div></Fold>
+                )}</Keep>
               </div>
               </Fragment>
             )

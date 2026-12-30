@@ -10,6 +10,7 @@ import { useMobile } from '../../../app/useMobile'
 import { PageHeader } from '../../../components/PageHeader'
 import { iso, money, num, unaccent } from '../../../utils/format'
 import { AddWorkers, EditWorker, type Rates } from './WorkerSheet'
+import { Dock, Keep } from '../../../app/motion'
 
 type Row = {
   employee_id: number; emp_code: string; full_name: string; is_active: boolean; work_value: number | null; ot_hours: number; kg: number; note: string
@@ -116,10 +117,10 @@ export function SeasonalDailyPage() {
         </div>
       </Spin>
       {q.data && rows.length === 0 && <Empty style={{ padding: 30 }} description="Chưa có người thời vụ nào">{can('1108', 'A') && <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => setAdding(true)}>Thêm người</Button>}</Empty>}
-      {mobile && n > 0 && <div className="m-bar"><Button onClick={() => setEdits({})}>Bỏ</Button>{saveBtn}</div>}
-      {mobile && !n && rows.length > 0 && can('1108', 'A') && <button className="m-fab" aria-label="Thêm người" onClick={() => setAdding(true)}><PlusOutlined /></button>}
-      {adding && <AddWorkers onClose={() => setAdding(false)} onSaved={() => { setAdding(false); q.refetch() }} />}
-      {editing !== null && <EditWorker id={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); q.refetch() }} />}
+      {mobile && n > 0 && <Dock><div className="m-bar"><Button onClick={() => setEdits({})}>Bỏ</Button>{saveBtn}</div></Dock>}
+      {mobile && !n && rows.length > 0 && can('1108', 'A') && <Dock><button className="m-fab" aria-label="Thêm người" onClick={() => setAdding(true)}><PlusOutlined /></button></Dock>}
+      <Keep>{adding && <AddWorkers onClose={() => setAdding(false)} onSaved={() => { setAdding(false); q.refetch() }} />}</Keep>
+      <Keep>{editing !== null && <EditWorker id={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); q.refetch() }} />}</Keep>
     </div>
   )
 }

@@ -9,3 +9,8 @@ it('khung trượt nào cũng có nút X', () => {
   expect(Object.entries(src).filter(([, s]) => /closable=\{false\}|closeIcon=\{(null|false)\}/.test(s) && !s.includes('data-testid="sheet-x"')).map(([f]) => f)).toEqual([])
   expect(used.filter((u) => !/<SheetHead|aria-label="Đóng"/.test(u.x)).map((u) => u.f)).toEqual([])
 })
+
+it('khung mở theo điều kiện đều bọc trong Keep để đóng có hiệu ứng', () => {
+  const bare = Object.entries(src).flatMap(([f, s]) => [...s.matchAll(/(.{0,6})\{[^{}\n]*&& (?:\(\s*)?<[A-Z]\w+\b[^>]*?\bonClose=/g)].filter((m) => !m[1].endsWith('<Keep>')).map((m) => `${f}: ${m[0].slice(0, 80)}`))
+  expect(bare).toEqual([])
+})

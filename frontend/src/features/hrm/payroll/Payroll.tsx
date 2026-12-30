@@ -1,4 +1,4 @@
-import { Alert, App, Button, DatePicker, Descriptions, Drawer, Empty, Modal, Popconfirm, Space, Table, Tag } from 'antd'
+import { Alert, App, Button, DatePicker, Descriptions, Empty, Modal, Popconfirm, Space, Table, Tag } from 'antd'
 import { DataTable } from '../../../components/DataTable'
 import { CalculatorOutlined, DownloadOutlined, LockOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -11,6 +11,8 @@ import { EmployeeSelect } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { fdatetime, money, num } from '../../../utils/format'
 import { sg, SuggestInput } from '../../../components/Suggest'
+import { SideDrawer } from '../../../components/Popup'
+import { Keep } from '../../../app/motion'
 
 /** Trạng thái xác nhận phiếu lương của nhân viên. */
 function AckTag({ l }: { l: any }) {
@@ -132,9 +134,9 @@ export function PayrollPage() {
         {replyTo && <p>“{replyTo.ack_feedback}”</p>}
         <SuggestInput textarea rows={3} source={sg.key('payslip.reply')} value={replyText} onChange={setReplyText} placeholder="Nội dung trả lời" data-testid="ack-reply-text" />
       </Modal>
-      <Drawer open={!!detail} onClose={() => setDetail(null)} width={560} title={detail ? `${detail.emp_code} · ${detail.full_name}` : ''}>
-        {detail && <><Steps detail={detail.detail} /><h3 style={{ textAlign: 'right' }}>Thực lĩnh nháp: {money(detail.net_amount)} đ</h3></>}
-      </Drawer>
+      <Keep>{detail && <SideDrawer onClose={() => setDetail(null)} width={560} title={`${detail.emp_code} · ${detail.full_name}`}>
+        <Steps detail={detail.detail} /><h3 style={{ textAlign: 'right' }}>Thực lĩnh nháp: {money(detail.net_amount)} đ</h3>
+      </SideDrawer>}</Keep>
     </div>
   )
 }

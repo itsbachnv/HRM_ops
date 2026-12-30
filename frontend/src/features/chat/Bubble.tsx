@@ -1,6 +1,6 @@
 import { Image } from 'antd'
 import dayjs from 'dayjs'
-import { useRef, type ReactNode } from 'react'
+import { memo, useRef, useState, type ReactNode } from 'react'
 import { fileUrl } from '../../api/client'
 import { CardView } from './CardPicker'
 import { Ic } from './ic'
@@ -43,29 +43,32 @@ export function Content({ m, still, onView }: { m: Msg; still?: boolean; onView?
   )
 }
 
-export function Bubble({ m, mine, head, tail, name, status, onAct, onView }: { m: Msg; mine: boolean; head: boolean; tail: boolean; name: string | null; status?: ReactNode; onAct: (el: HTMLElement) => void; onView: (file: number) => void }) {
+/** memo: phòng nhiều tin mà mở bảng thao tác, trả lời… thì chỉ vẽ lại tin có đổi. onAct, onView phải là hàm cố định (useStable). */
+export const Bubble = memo(function Bubble({ m, mine, head, tail, name, status, born, onAct, onView }: { m: Msg; mine: boolean; head: boolean; tail: boolean; name: string | null; status?: ReactNode; born?: number; onAct: (m: Msg, el: HTMLElement) => void; onView: (m: Msg, file: number) => void }) {
+  // born = lúc bong bóng tạm hiện ra (0 = tin vừa tới). Tin thật thay bong bóng tạm giữa chừng thì chạy tiếp, không giật
+  const [age] = useState(() => (born == null ? null : born && performance.now() - born))
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const held = useRef(false)
   const stop = () => clearTimeout(timer.current)
   const rx = REACTIONS.filter((x) => m.reactions[x.k])
   return (
-    <div className={'ch-m' + (mine ? ' me' : '') + (head ? ' head' : '') + (tail ? ' tail' : '')} data-mid={m.id} data-testid="chat-msg">
+    <div className={'ch-m' + (mine ? ' me' : '') + (head ? ' head' : '') + (tail ? ' tail' : '') + (age != null && age < 200 ? ' in' : '')} style={age ? { animationDelay: `-${age}ms` } : undefined} data-mid={m.id} data-testid="chat-msg">
       {!mine && <span className="a">{tail && <Avatar id={m.sender_id!} name={m.sender_name ?? ''} size={30} />}</span>}
       <div className="c">
         {!mine && head && name && <span className="n">{name}</span>}
         <div className="r">
           <div className="b" title={dayjs(m.created_at).format('HH:mm DD/MM/YYYY')}
-            onTouchStart={(e) => { held.current = false; const el = e.currentTarget; if (!m.recalled) timer.current = setTimeout(() => { held.current = true; onAct(el) }, 450) }}
+            onTouchStart={(e) => { held.current = false; const el = e.currentTarget; if (!m.recalled) timer.current = setTimeout(() => { held.current = true; onAct(m, el) }, 450) }}
             // Nhấc tay sau khi giữ: không để thành một cú bấm vào ảnh, thẻ hay nền bảng thao tác
             onTouchEnd={(e) => { stop(); if (held.current) e.preventDefault() }} onTouchMove={stop} onTouchCancel={stop}
             onContextMenu={(e) => { if (!m.recalled && window.matchMedia('(pointer: coarse)').matches) e.preventDefault() }}>
-            <Content m={m} onView={onView} />
+            <Content m={m} onView={(f) => onView(m, f)} />
           </div>
-          {!m.recalled && <button className="ch-ib o" aria-label="Thao tác với tin này" onClick={(e) => onAct(e.currentTarget)}><Ic n="dots" s={20} w={2.6} /></button>}
+          {!m.recalled && <button className="ch-ib o" aria-label="Thao tác với tin này" onClick={(e) => onAct(m, e.currentTarget)}><Ic n="dots" s={20} w={2.6} /></button>}
         </div>
         {rx.length > 0 && <span className="ch-rx">{rx.map((x) => <i key={x.k} className={m.my_reaction === x.k ? 'on' : ''}>{x.t}{m.reactions[x.k]! > 1 && ' ' + m.reactions[x.k]}</i>)}</span>}
         {tail && <span className="tl"><time>{dayjs(m.created_at).format('HH:mm')}</time>{status}</span>}
       </div>
     </div>
   )
-}
+})

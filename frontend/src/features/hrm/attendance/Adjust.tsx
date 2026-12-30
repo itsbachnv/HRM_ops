@@ -1,9 +1,9 @@
-import { Alert, App, Button, DatePicker, Drawer, Empty, Form, Input, Modal, Segmented, Select, Space, Table, Tag, TimePicker } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Form, Input, Modal, Segmented, Select, Space, Table, Tag, TimePicker } from 'antd'
 import { NumInput } from '../../../components/NumInput'
 import { PlusOutlined } from '@ant-design/icons'
-import { Popup } from 'antd-mobile'
+import { Popup, SideDrawer } from '../../../components/Popup'
 import { SheetHead } from '../../../components/Sheet'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { api, fileUrl, qs } from '../../../api/client'
@@ -13,6 +13,7 @@ import { EmployeeSelect, FileInput, StatusTag } from '../../../components/common
 import { PageHeader } from '../../../components/PageHeader'
 import { ADJ_STATUS, ATT_STATUS, fdate, fdatetime, num } from '../../../utils/format'
 import { sg, SuggestInput } from '../../../components/Suggest'
+import { Dock, Keep, Swap } from '../../../app/motion'
 
 function AdjustForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const { message } = App.useApp()
@@ -68,13 +69,13 @@ function AdjustForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
   )
   if (mobile)
     return (
-      <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '90vh', display: 'flex', flexDirection: 'column' }}>
+      <Popup onMaskClick={onClose} className="m-sheet" bodyStyle={{ height: '90vh', display: 'flex', flexDirection: 'column' }}>
         <SheetHead title="Xin điều chỉnh công" onClose={onClose} />
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{body}</div>
         <div style={{ padding: '10px 16px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>{footer}</div>
       </Popup>
     )
-  return <Drawer open width={480} title="Xin điều chỉnh công" onClose={onClose} footer={footer} destroyOnClose>{body}</Drawer>
+  return <SideDrawer width={480} title="Xin điều chỉnh công" onClose={onClose} footer={footer} destroyOnClose>{body}</SideDrawer>
 }
 
 function AdjustList({ rows, loading, actions }: { rows: any[]; loading?: boolean; actions?: (r: any) => React.ReactNode }) {
@@ -121,8 +122,8 @@ export function AdjustRequestPage() {
       <PageHeader code="1102" title="Điều chỉnh công" desc="Xin sửa công khi quên chấm, sai giờ… Người duyệt (1103) không được là người tạo."
         actions={can('1102', 'A') && !mobile && <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)} data-testid="adj-add">Tạo yêu cầu</Button>} />
       <div className={mobile ? '' : 'card'}><AdjustList rows={q.data ?? []} loading={q.isFetching} /></div>
-      {can('1102', 'A') && mobile && <button className="m-fab" aria-label="Tạo yêu cầu" onClick={() => setOpen(true)}><PlusOutlined /></button>}
-      {open && <AdjustForm onClose={() => setOpen(false)} onSaved={() => { setOpen(false); q.refetch() }} />}
+      {can('1102', 'A') && mobile && <Dock><button className="m-fab" aria-label="Tạo yêu cầu" onClick={() => setOpen(true)}><PlusOutlined /></button></Dock>}
+      <Keep>{open && <AdjustForm onClose={() => setOpen(false)} onSaved={() => { setOpen(false); q.refetch() }} />}</Keep>
     </div>
   )
 }
@@ -134,7 +135,7 @@ export function AdjustApprovePage() {
   const [view, setView] = useState<'pending' | 'decided'>('pending')
   const [reject, setReject] = useState<any>(null)
   const [reason, setReason] = useState('')
-  const q = useQuery({ queryKey: ['adjust', view], queryFn: () => api.get<any[]>('/attendance/adjust' + qs({ view })) })
+  const q = useQuery({ queryKey: ['adjust', view], queryFn: () => api.get<any[]>('/attendance/adjust' + qs({ view })), placeholderData: keepPreviousData })
   const done = () => { q.refetch(); qc.invalidateQueries({ queryKey: ['badges'] }) }
   const approve = useMutation({
     mutationFn: (id: number) => api.post(`/attendance/adjust/${id}/approve`),
@@ -151,14 +152,14 @@ export function AdjustApprovePage() {
       <PageHeader code="1103" title="Duyệt điều chỉnh công" desc="Yêu cầu trong phạm vi của bạn. Không hiện yêu cầu do chính bạn tạo." actions={
         <Segmented value={view} onChange={(v) => setView(v as any)} options={[{ value: 'pending', label: 'Chờ duyệt' }, { value: 'decided', label: 'Đã xử lý' }]} />
       } />
-      <div className="card">
+      <Swap k={view} busy={q.isPlaceholderData}><div className="card">
         <AdjustList rows={q.data ?? []} loading={q.isFetching} actions={view === 'pending' ? (r) => (
           <Space>
             <Button type="primary" size="small" onClick={() => approve.mutate(r.id)} loading={approve.isPending} data-testid={`approve-${r.req_no}`}>Duyệt</Button>
             <Button danger size="small" onClick={() => setReject(r)}>Từ chối</Button>
           </Space>
         ) : undefined} />
-      </div>
+      </div></Swap>
       <Modal open={!!reject} title={`Từ chối ${reject?.req_no ?? ''}`} onCancel={() => setReject(null)} onOk={() => rej.mutate()} okButtonProps={{ danger: true, disabled: !reason.trim(), loading: rej.isPending }} okText="Từ chối">
         <SuggestInput textarea rows={3} source={sg.key('adj.reject')} value={reason} onChange={setReason} placeholder="Lý do từ chối (bắt buộc)" data-testid="adj-reject-reason" />
       </Modal>

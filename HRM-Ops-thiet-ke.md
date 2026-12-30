@@ -136,7 +136,7 @@ flowchart LR
 | Router | React Router v6 |
 | Ngày giờ | dayjs (locale `vi`) |
 | Form động (Meta CRUD) | AntD Form sinh từ SEARCHFLD |
-| Giao diện mobile | `antd-mobile` 5 (TabBar, List, Popup, SwipeAction, Calendar) cho bố cục điện thoại |
+| Giao diện mobile | `antd-mobile` 5 (TabBar, List, SwipeAction, Calendar) cho bố cục điện thoại |
 | Cài như app | `vite-plugin-pwa` (manifest, icon, service worker) |
 
 ---
@@ -690,6 +690,25 @@ THỰC LĨNH (nháp)  = Lương theo công + OT + Phụ cấp + Bốc xếp − 
 | 1004 | Dùng được nhưng khuyến nghị làm trên máy tính |
 
 **PWA:** có `manifest.webmanifest` (tên, icon, màu nền, `display: standalone`) → "Thêm vào màn hình chính" là mở như app, không có thanh địa chỉ. Service worker chỉ cache giao diện (không cache dữ liệu nghiệp vụ). Giai đoạn 2 có thể thêm thông báo đẩy (Web Push) cho đơn chờ duyệt.
+
+#### Chuyển động
+
+Dùng chung ở `app/motion.tsx`, thời lượng ở đầu `global.css` (`--t-*`). Chỉ chạy bằng `transform` / `opacity`; đóng nhanh hơn mở.
+
+| Chỗ | Nhịp |
+|---|---|
+| Đổi màn, tab con | hiện dần + nhích lên 6–8px, 200–220 ms |
+| Form trên điện thoại | trượt lên 300 ms, xuống 200 ms |
+| Phòng chat trên điện thoại | trượt từ phải 280 ms, ra 220 ms, danh sách lùi 22% |
+| Khay "+", thao tác với tin | 200–240 ms, đóng 150–170 ms |
+| Tin mới | 200 ms, chỉ với tin gửi hoặc tới sau khi mở phòng |
+
+- **Khung mở theo điều kiện phải bọc `Keep`**: `<Keep>{open && <Form onClose=… />}</Keep>`, không thì đóng là biến mất (`Sheet.test.ts` kiểm tra). Mở lại khi khung cũ còn đang trượt ra thì luôn là khung mới, không dính dữ liệu lần nhập trước.
+- Khung trượt dùng `components/Popup.tsx` (`Popup`, `SideDrawer`), không dùng `Popup` của antd-mobile.
+- Tab con bọc `<Swap k={tab}>`. Nút nổi `.m-fab` và thanh `.m-bar` bọc `<Dock>` để không trôi theo trang.
+- Màn mới khai bằng `screen(() => import(…))` trong `routes.tsx`: app tải trước lúc rảnh, và giữ màn cũ tới khi màn mới sẵn sàng.
+- Đổi màn thì về đầu trang; bấm quay lại thì về đúng chỗ đang xem.
+- Máy bật "Giảm chuyển động" thì tắt hết. Kiểm tra: `npx playwright test --project=motion`.
 
 ### 7.10 Bộ nhận diện trắng – xanh dương
 

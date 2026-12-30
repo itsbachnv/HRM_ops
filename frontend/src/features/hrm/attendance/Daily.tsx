@@ -12,6 +12,7 @@ import { DeptSelect, StatusTag } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { ATT_STATUS, fdate, iso, num } from '../../../utils/format'
 import { sg, SuggestInput } from '../../../components/Suggest'
+import { Dock, Swap } from '../../../app/motion'
 
 type Geo = { in: string | null; in_dist: number | null; in_site: string | null; out: string | null; out_dist: number | null; out_site: string | null }
 type Row = { geo?: Geo; employee_id: number; emp_code: string; full_name: string; dept_name: string; emp_type: string; shift_code: string | null; shift_start: string | null; shift_end: string | null; day_off: boolean; status: string | null; check_in: string | null; check_out: string | null; work_value: number | null; ot_hours: number | null; source: string | null; note: string | null }
@@ -178,10 +179,10 @@ export function DailyBoard() {
         })}
         {list.length === 0 && <Empty description="Không có nhân viên" />}
         {n > 0 && (
-          <div className="m-bar">
+          <Dock><div className="m-bar">
             <Button onClick={() => setEdits({})}>Bỏ</Button>
             <Button type="primary" loading={save.isPending} onClick={() => save.mutate()} data-testid="att-save">Lưu {n} người</Button>
-          </div>
+          </div></Dock>
         )}
       </div>
     )
@@ -236,7 +237,7 @@ export function AttendancePage() {
           <Segmented block value={tab} onChange={(v) => setTab(v as any)} style={{ marginBottom: 12 }} size="large"
             options={[{ value: 'me', label: 'Của tôi' }, { value: 'team', label: 'Điểm danh tổ' }]} />
         )}
-        {tab === 'me' && me?.employee_id ? <MyAttendanceCard /> : team ? <DailyBoard /> : <Empty description="Tài khoản chưa gắn nhân viên" />}
+        <Swap k={tab}>{tab === 'me' && me?.employee_id ? <MyAttendanceCard /> : team ? <DailyBoard /> : <Empty description="Tài khoản chưa gắn nhân viên" />}</Swap>
       </div>
     )
   }

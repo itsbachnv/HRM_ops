@@ -13,6 +13,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { DIRECTION, fdate, fdatetime, iso, money, num, TRIP_STATUS, UNIT } from '../../../utils/format'
 import { TripForm } from './TripForm'
 import { sg, SuggestInput } from '../../../components/Suggest'
+import { Dock, Keep } from '../../../app/motion'
 
 /** 1401 Chuyến bốc xếp */
 export function TripsPage() {
@@ -54,7 +55,7 @@ export function TripsPage() {
             ))}
           </div>
           {rows.length === 0 && <Empty description="Chưa có chuyến" />}
-          {can('1401', 'A') && <button className="m-fab" aria-label="Thêm chuyến" onClick={() => setOpen({ id: null })}><PlusOutlined /></button>}
+          {can('1401', 'A') && <Dock><button className="m-fab" aria-label="Thêm chuyến" onClick={() => setOpen({ id: null })}><PlusOutlined /></button></Dock>}
         </>
       ) : (
         <div className="card">
@@ -77,7 +78,7 @@ export function TripsPage() {
             ]} />
         </div>
       )}
-      {open && <TripForm id={open.id} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); q.refetch() }} />}
+      <Keep>{open && <TripForm id={open.id} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); q.refetch() }} />}</Keep>
     </div>
   )
 }

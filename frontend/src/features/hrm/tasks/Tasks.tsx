@@ -1,6 +1,6 @@
 import { Button, Empty, Input, Segmented, Select, Space, Table, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, qs } from '../../../api/client'
@@ -10,6 +10,7 @@ import { EmployeeSelect, StatusTag } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { fdate, PRIORITY, TASK_STATUS } from '../../../utils/format'
 import { TaskDetail, TaskForm } from './TaskDetail'
+import { Dock, Keep, Swap } from '../../../app/motion'
 
 type Task = { id: number; task_no: string; title: string; priority: number; status: string; start_date: string; due_date: string; overdue: boolean; created_by_name: string; assignees: any[]; my_status: string | null; comment_count: number; check_total?: number; check_done?: number }
 
@@ -41,7 +42,7 @@ export function MyTasksPage() {
   const { open, setOpen } = useTaskState()
   const [st, setSt] = useState('OPEN')
   const statusQ = st === 'OPEN' ? 'NEW,DOING' : st === 'ALL' ? '' : st
-  const q = useQuery({ queryKey: ['tasks', 'mine', statusQ], queryFn: () => api.get<Task[]>('/tasks' + qs({ view: 'mine', status: statusQ })) })
+  const q = useQuery({ queryKey: ['tasks', 'mine', statusQ], queryFn: () => api.get<Task[]>('/tasks' + qs({ view: 'mine', status: statusQ })), placeholderData: keepPreviousData })
   const list = q.data ?? []
   return (
     <div>
@@ -51,12 +52,12 @@ export function MyTasksPage() {
           <button key={k} className={'chip' + (st === k ? ' on' : '')} onClick={() => setSt(k)}>{t}</button>
         ))}
       </div>
-      {list.length === 0 && !q.isLoading ? <Empty description="Không có việc" /> : (
+      <Swap k={st} busy={q.isPlaceholderData}>{list.length === 0 && !q.isLoading ? <Empty description="Không có việc" /> : (
         <div className={mobile ? 'm-card' : 'card'} style={mobile ? undefined : { overflow: 'hidden' }}>
           {list.map((t) => <TaskCard key={t.id} t={t} onClick={() => setOpen(t.id)} />)}
         </div>
-      )}
-      {open && <TaskDetail id={open} onClose={() => setOpen(null)} />}
+      )}</Swap>
+      <Keep>{open && <TaskDetail id={open} onClose={() => setOpen(null)} />}</Keep>
     </div>
   )
 }
@@ -76,6 +77,7 @@ export function AssignTasksPage() {
   const q = useQuery({
     queryKey: ['tasks', 'assign', view, status, emp, kw, overdue],
     queryFn: () => api.get<Task[]>('/tasks' + qs({ view, status, employee_id: emp, q: kw, overdue: overdue ? 1 : '' })),
+    placeholderData: keepPreviousData,
   })
   const list = q.data ?? []
   const canAdd = can('1302', 'A')
@@ -100,12 +102,12 @@ export function AssignTasksPage() {
   return (
     <div>
       {header}
-      {mobile ? (
+      <Swap k={mode}>{mobile ? (
         <>
           {filters}
           <div className="m-card">{list.map((t) => <TaskCard key={t.id} t={t} onClick={() => setOpen(t.id)} />)}</div>
           {list.length === 0 && <Empty description="Không có việc" />}
-          {canAdd && <button className="m-fab" aria-label="Giao việc" onClick={() => setForm({ id: null })}><PlusOutlined /></button>}
+          {canAdd && <Dock><button className="m-fab" aria-label="Giao việc" onClick={() => setForm({ id: null })}><PlusOutlined /></button></Dock>}
         </>
       ) : mode === 'kanban' ? (
         <>
@@ -143,9 +145,9 @@ export function AssignTasksPage() {
               { title: 'Người giao', dataIndex: 'created_by_name', width: 120 },
             ]} />
         </div>
-      )}
-      {open && <TaskDetail id={open} onClose={() => setOpen(null)} onEdit={() => { setForm({ id: open }); setOpen(null) }} />}
-      {form && <TaskForm id={form.id} onClose={() => setForm(null)} onSaved={() => { setForm(null); q.refetch() }} />}
+      )}</Swap>
+      <Keep>{open && <TaskDetail id={open} onClose={() => setOpen(null)} onEdit={() => { setForm({ id: open }); setOpen(null) }} />}</Keep>
+      <Keep>{form && <TaskForm id={form.id} onClose={() => setForm(null)} onSaved={() => { setForm(null); q.refetch() }} />}</Keep>
     </div>
   )
 }

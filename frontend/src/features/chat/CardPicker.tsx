@@ -1,9 +1,10 @@
 import { Empty, Spin } from 'antd'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useDeferredValue, useState } from 'react'
+import { useDeferredValue, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, qs } from '../../api/client'
 import { useAuth } from '../../app/auth'
+import { Keep, useClosing } from '../../app/motion'
 import { Full, useEsc } from './Full'
 import { Ic, type IcName } from './ic'
 import { Line, Search } from './Pick'
@@ -17,15 +18,24 @@ export function AttachTray({ onFile, onFormat, onCard, onClose }: { onFile: () =
   const kinds = CARD_KINDS.filter((k) => k.need.some((c) => can(c)))
   const [kind, setKind] = useState<Kind | null>(null)
   useEsc(() => { if (!kind) onClose() })
-  if (kind) return <CardPicker kind={kind} onCard={onCard} onBack={() => setKind(null)} onClose={onClose} />
   const b = (n: IcName, c: string, t: string, f: () => void) => <button key={t} onClick={f}><i style={{ background: c }}><Ic n={n} s={27} /></i>{t}</button>
   return (
-    <div className="ch-dim" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="ch-tray" role="dialog" aria-label="Gửi kèm">
+    <>
+      <Keep>{!kind && <Tray onClose={onClose}>
         {b('file', '#3d5a80', 'Tệp', onFile)}
         {kinds.map((k) => b(k.ic, k.c, k.t, () => setKind(k)))}
         {b('text', '#7a4bd0', 'Định dạng', onFormat)}
-      </div>
+      </Tray>}</Keep>
+      <Keep>{kind && <CardPicker kind={kind} onCard={onCard} onBack={() => setKind(null)} onClose={onClose} />}</Keep>
+    </>
+  )
+}
+
+function Tray({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const out = useClosing()
+  return (
+    <div className={'ch-dim' + (out ? ' leaving' : '')} aria-hidden={out || undefined} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="ch-tray" role="dialog" aria-label="Gửi kèm">{children}</div>
     </div>
   )
 }

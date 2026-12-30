@@ -10,6 +10,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { fdate, fdatetime, iso, money, num } from '../../../utils/format'
 import { Money, Sheet } from '../../../components/Sheet'
 import { EditWorker } from './WorkerSheet'
+import { Keep, Swap } from '../../../app/motion'
 
 type Range = [dayjs.Dayjs, dayjs.Dayjs]
 const monday = (d: dayjs.Dayjs) => d.subtract((d.day() + 6) % 7, 'day')
@@ -48,7 +49,7 @@ export function SeasonalPayPage() {
         <Segmented value={tab} onChange={(v) => setTab(v as any)} options={[{ value: 'open', label: 'Tính lương' }, { value: 'paid', label: 'Phiếu đã trả' }]} />
         {tab === 'open' && <DatePicker.RangePicker value={range} onChange={(r) => r && setRange(r as Range)} format="DD/MM/YYYY" allowClear={false} inputReadOnly />}
       </>} />
-      {tab === 'open' ? <>
+      <Swap k={tab}>{tab === 'open' ? <>
         <div className="chips">
           {PRESETS.map(([t, f]) => { const r = f(); const on = iso(r[0]) === p.from && iso(r[1]) === p.to; return <button key={t} className={'chip' + (on ? ' on' : '')} onClick={() => setRange(r)}>{t}</button> })}
         </div>
@@ -93,10 +94,10 @@ export function SeasonalPayPage() {
             { title: '', m: 'action', render: (_, r: any) => !r.cancelled_at && can('1605', 'P') && <Button danger onClick={() => setCancel(r)} data-testid={`tv-cancel-${r.pay_no}`}>Hủy phiếu</Button> },
           ]} />
         </div>
-      )}
-      {sel && <PaySheet row={sel} range={p} onClose={() => setSel(null)} onPaid={() => { setSel(null); q.refetch(); hq.refetch() }} />}
-      {rateOf !== null && <EditWorker id={rateOf} onClose={() => setRateOf(null)} onSaved={() => { setRateOf(null); q.refetch() }} />}
-      {cancel && (
+      )}</Swap>
+      <Keep>{sel && <PaySheet row={sel} range={p} onClose={() => setSel(null)} onPaid={() => { setSel(null); q.refetch(); hq.refetch() }} />}</Keep>
+      <Keep>{rateOf !== null && <EditWorker id={rateOf} onClose={() => setRateOf(null)} onSaved={() => { setRateOf(null); q.refetch() }} />}</Keep>
+      <Keep>{cancel && (
         <Sheet title={`Hủy phiếu ${cancel.pay_no}?`} onClose={() => setCancel(null)} footer={<>
           <Button onClick={() => setCancel(null)}>Không</Button>
           <Button danger type="primary" disabled={!reason.trim()} loading={doCancel.isPending} onClick={() => doCancel.mutate()} data-testid="tv-cancel-ok">Hủy phiếu</Button>
@@ -104,7 +105,7 @@ export function SeasonalPayPage() {
           <p style={{ marginTop: 0 }}>{cancel.full_name} · {money(cancel.net)} đ. Các ngày công trong phiếu sẽ trở lại “chưa trả”.</p>
           <label className="tv-l">Lý do hủy<Input size="large" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="tv-cancel-reason" /></label>
         </Sheet>
-      )}
+      )}</Keep>
     </div>
   )
 }

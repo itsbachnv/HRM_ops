@@ -1,8 +1,9 @@
 import { Button, Checkbox, Empty, Spin, Table, type TableProps } from 'antd'
 import { DownOutlined, RightOutlined, UpOutlined } from '@ant-design/icons'
-import type { ColumnType } from 'antd/es/table'
-import { isValidElement, useState, type ReactNode } from 'react'
+import type { ColumnType, TableRef } from 'antd/es/table'
+import { isValidElement, useRef, useState, type ReactNode } from 'react'
 import { useMobile } from '../app/useMobile'
+import { Fold, Keep, useRise } from '../app/motion'
 
 /**
  * Vai trò của cột khi hiện dạng thẻ trên mobile:
@@ -38,8 +39,13 @@ function resolveRoles<T>(columns: DataColumn<T>[]): { c: DataColumn<T>; role?: R
 export function DataTable<T extends object = any>(props: Props<T>) {
   const mobile = useMobile()
   if (mobile) return <CardList {...props} />
-  const { mSummary: _, ...rest } = props
-  return <Table<T> {...rest} />
+  return <WideTable {...props} />
+}
+
+function WideTable<T extends object>({ mSummary: _, ...rest }: Props<T>) {
+  const ref = useRef<TableRef>(null)
+  useRise(() => ref.current?.nativeElement.querySelector('.ant-table-tbody'), (rest.dataSource?.length ?? 0) > 0)
+  return <Table<T> ref={ref} {...rest} />
 }
 
 function CardList<T extends object>({ columns, dataSource, rowKey, loading, onRow, rowClassName, rowSelection, expandable, pagination, mSummary }: Props<T>) {
@@ -49,9 +55,11 @@ function CardList<T extends object>({ columns, dataSource, rowKey, loading, onRo
   const rows = pagination === false ? all : all.slice(0, limit)
   const cols = resolveRoles(columns)
   const keyOf = (r: T, i: number) => (typeof rowKey === 'function' ? rowKey(r, i) : (r as any)[(rowKey as string) ?? 'key'])
+  const box = useRef<HTMLDivElement>(null)
+  useRise(() => box.current, all.length > 0)
   return (
     <Spin spinning={!!loading}>
-      <div className="dt">
+      <div className="dt" ref={box}>
         {rows.map((r, i) => {
           const k = keyOf(r, i)
           return <Card key={k} k={k} row={r} i={i} cols={cols} onClick={onRow?.(r, i)?.onClick as any} rowSelection={rowSelection}
@@ -103,7 +111,7 @@ function Card<T extends object>({ k, row, i, cols, onClick, className, rowSelect
         {onClick && <RightOutlined className="dt-go" />}
       </div>
       {(fields.length > 0 || (open && more.length > 0)) && <div className="dt-g">{fields.map(field)}{open && more.map(field)}</div>}
-      {open && detail && <div className="dt-d" {...stop}>{detail(true)}</div>}
+      <Keep>{open && detail && <Fold><div className="dt-d" {...stop}>{detail(true)}</div></Fold>}</Keep>
       {(acts.length > 0 || more.length > 0 || detail) && (
         <div className="dt-a" {...stop}>
           {(more.length > 0 || detail) && <Button size="small" type="text" icon={open ? <UpOutlined /> : <DownOutlined />} onClick={() => setOpen(!open)}>{open ? 'Thu gọn' : detail ? 'Chi tiết' : 'Xem thêm'}</Button>}

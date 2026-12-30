@@ -1,7 +1,7 @@
 import { CloseOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { NumInput } from './NumInput'
-import { Popup } from 'antd-mobile'
+import { Popup } from './Popup'
 import type { ReactNode } from 'react'
 import { useMobile } from '../app/useMobile'
 import {  } from '../utils/format'
@@ -15,7 +15,7 @@ export function SheetHead({ title, onClose }: { title: ReactNode; onClose: () =>
 export function Sheet({ title, onClose, children, footer }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const mobile = useMobile()
   return (
-    <Popup visible onMaskClick={onClose} className="m-sheet" bodyStyle={{ maxHeight: '92vh', display: 'flex', flexDirection: 'column', ...(mobile ? {} : { maxWidth: 560, margin: '0 auto', left: 0, right: 0 }) }}>
+    <Popup onMaskClick={onClose} className="m-sheet" bodyStyle={{ maxHeight: '92vh', display: 'flex', flexDirection: 'column', ...(mobile ? {} : { maxWidth: 560, margin: '0 auto', left: 0, right: 0 }) }}>
       <SheetHead title={title} onClose={onClose} />
       <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{children}</div>
       <div className="tv-foot">{footer ?? <Button onClick={onClose}>Đóng</Button>}</div>

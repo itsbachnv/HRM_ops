@@ -1,4 +1,5 @@
-import { lazy, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
+import { screen } from './screen'
 import { HRM_SCREENS } from '../features/hrm/routes'
 import { KHO_SCREENS } from '../features/kho/routes'
 import { ModulesPage } from '../features/system/Modules'
@@ -16,15 +17,15 @@ export const CUSTOM_SCREENS: Screens = {
   '1005': ParamsPage,
   '1008': ModulesPage,
   '1009': NotificationsPage,
-  '1801': lazy(() => import('../features/crm/CRM').then((m) => ({ default: m.CustomersPage }))),
-  '1802': lazy(() => import('../features/crm/CRM').then((m) => ({ default: m.SalesPipelinePage }))),
-  '1901': lazy(() => import('../features/procurement/Requests').then((m) => ({ default: m.PurchaseRequestsPage }))),
-  '1902': lazy(() => import('../features/procurement/Orders').then((m) => ({ default: m.PurchaseOrdersPage }))),
-  '1903': lazy(() => import('../features/procurement/Quotes').then((m) => ({ default: m.SupplierQuotesPage }))),
-  '1904': lazy(() => import('../features/procurement/Suppliers').then((m) => ({ default: m.SuppliersPage }))),
-  '1905': lazy(() => import('../features/procurement/Invoices').then((m) => ({ default: m.SupplierInvoicesPage }))),
-  '2101': lazy(() => import('../features/chat/Chat').then((m) => ({ default: m.ChatPage }))),
-  '2102': lazy(() => import('../features/chat/Teams').then((m) => ({ default: m.TeamsPage }))),
+  '1801': screen(() => import('../features/crm/CRM').then((m) => ({ default: m.CustomersPage }))),
+  '1802': screen(() => import('../features/crm/CRM').then((m) => ({ default: m.SalesPipelinePage }))),
+  '1901': screen(() => import('../features/procurement/Requests').then((m) => ({ default: m.PurchaseRequestsPage }))),
+  '1902': screen(() => import('../features/procurement/Orders').then((m) => ({ default: m.PurchaseOrdersPage }))),
+  '1903': screen(() => import('../features/procurement/Quotes').then((m) => ({ default: m.SupplierQuotesPage }))),
+  '1904': screen(() => import('../features/procurement/Suppliers').then((m) => ({ default: m.SuppliersPage }))),
+  '1905': screen(() => import('../features/procurement/Invoices').then((m) => ({ default: m.SupplierInvoicesPage }))),
+  '2101': screen(() => import('../features/chat/Chat').then((m) => ({ default: m.ChatPage }))),
+  '2102': screen(() => import('../features/chat/Teams').then((m) => ({ default: m.TeamsPage }))),
   ...HRM_SCREENS,
   ...KHO_SCREENS,
 }

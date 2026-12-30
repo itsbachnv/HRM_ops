@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useClosing } from '../../app/motion'
 import { useMobile } from '../../app/useMobile'
 import { Ic } from './ic'
 
@@ -18,9 +19,17 @@ export function Full({ title, onClose, onBack, children, footer }: { title: stri
   const mobile = useMobile()
   const box = useRef<HTMLDivElement>(null)
   useEsc(onClose)
-  useEffect(() => { const old = document.activeElement as HTMLElement | null; box.current?.focus(); return () => old?.focus?.({ preventScroll: true }) }, [])
+  const out = useClosing()
+  // Trả con trỏ ngay khi bắt đầu đóng, không chờ hết hiệu ứng, để không giật con trỏ khỏi ô người dùng vừa chạm
+  useEffect(() => {
+    if (box.current) box.current.inert = out
+    if (out) return
+    const old = document.activeElement as HTMLElement | null
+    box.current?.focus({ preventScroll: true })
+    return () => old?.focus?.({ preventScroll: true })
+  }, [out])
   return createPortal(
-    <div className={'ch-full' + (mobile ? '' : ' pc')} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <div className={'ch-full' + (mobile ? '' : ' pc') + (out ? ' leaving' : '')} aria-hidden={out || undefined} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="ch-panel" role="dialog" aria-modal aria-label={title} tabIndex={-1} ref={box}>
         <header>
           <button className="ch-ib" aria-label={onBack ? 'Quay lại' : 'Đóng'} onClick={onBack ?? onClose}><Ic n={onBack ? 'back' : 'x'} s={25} w={2} /></button>

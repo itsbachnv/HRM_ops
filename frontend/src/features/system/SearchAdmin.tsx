@@ -1,4 +1,4 @@
-import { App, Button, Checkbox, Col, Drawer, Input, InputNumber, Popconfirm, Row, Select, Space, Switch, Tag } from 'antd'
+import { App, Button, Checkbox, Col, Input, InputNumber, Popconfirm, Row, Select, Space, Switch, Tag } from 'antd'
 import { DataTable } from '../../components/DataTable'
 import { PlusOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -7,6 +7,8 @@ import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { PageHeader } from '../../components/PageHeader'
 import { fdatetime } from '../../utils/format'
+import { SideDrawer } from '../../components/Popup'
+import { Keep } from '../../app/motion'
 
 const CTRL = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'DATETIME', 'SELECT', 'LOOKUP', 'MLOOKUP', 'CHECKBOX', 'FILE', 'PASSWORD']
 const DTYPE = ['TEXT', 'INT', 'DECIMAL', 'DATE', 'DATETIME', 'BOOL']
@@ -54,7 +56,7 @@ function Editor({ code, onClose }: { code: string | null; onClose: () => void })
   const up = (i: number, p: any) => setS({ ...s, fields: s.fields.map((f: any, j: number) => (j === i ? { ...f, ...p } : f)) })
   const editable = can('1004', 'E') || can('1004', 'A')
   return (
-    <Drawer open width="min(1400px, 100vw)" onClose={onClose} title={code ? `Khai báo SEARCH ${code}` : 'SEARCH mới'} destroyOnClose
+    <SideDrawer width="min(1400px, 100vw)" onClose={onClose} title={code ? `Khai báo SEARCH ${code}` : 'SEARCH mới'} destroyOnClose
       footer={editable && <Space style={{ float: 'right' }}><Button onClick={onClose}>Hủy</Button><Button type="primary" loading={save.isPending} onClick={() => save.mutate()} data-testid="search-save">Lưu</Button></Space>}>
       <Row gutter={[12, 10]}>
         <Col xs={24} sm={12} md={8} xl={4}><div className="small muted">Mã SEARCH</div><Input value={s.code} disabled={!!code} onChange={(e) => setS({ ...s, code: e.target.value.toUpperCase() })} /></Col>
@@ -111,7 +113,7 @@ function Editor({ code, onClose }: { code: string | null; onClose: () => void })
             <Button size="small" type="text" disabled={i === 0} onClick={() => { const fs = [...s.fields]; [fs[i - 1], fs[i]] = [fs[i], fs[i - 1]]; setS({ ...s, fields: fs }) }}>↑</Button>
             <Button size="small" type="text" danger onClick={() => setS({ ...s, fields: s.fields.filter((_: any, j: number) => j !== i) })}>×</Button></Space> },
         ]} />
-    </Drawer>
+    </SideDrawer>
   )
 }
 
@@ -138,7 +140,7 @@ export function SearchAdminPage() {
           { title: '', render: (_, r) => can('1004', 'D') && <Popconfirm title={`Xóa SEARCH ${r.code}?`} onConfirm={(e) => { e?.stopPropagation(); del.mutate(r.code) }}><Button size="small" danger type="text" onClick={(e) => e.stopPropagation()}>Xóa</Button></Popconfirm> },
         ]} />
       </div>
-      {open && <Editor code={open.code} onClose={() => { setOpen(null); q.refetch() }} />}
+      <Keep>{open && <Editor code={open.code} onClose={() => { setOpen(null); q.refetch() }} />}</Keep>
     </div>
   )
 }

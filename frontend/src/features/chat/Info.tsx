@@ -12,6 +12,7 @@ import { Line, Mark, Search } from './Pick'
 import { TeamEditor } from './Teams'
 import type { Hit, RoomFile, RoomInfo } from './types'
 import { Avatar, TeamIcon, when } from './ui'
+import { Keep } from '../../app/motion'
 
 export const useRoomInfo = (id: number) => useQuery({ queryKey: ['chat', 'room', id], queryFn: () => api.get<RoomInfo>(`/chat/rooms/${id}`), retry: false })
 
@@ -75,7 +76,7 @@ export function Info({ id, onClose, onDM, onJump }: { id: number; onClose: () =>
         <h2>{r.kind === 'TEAM' ? 'Thành viên' : 'Người xem được'}</h2>
         {d.members.map((m) => <Line key={m.id} testId="chat-member" a={<Avatar id={m.id} name={m.name} size={42} online={m.online} />} title={m.name + (m.id === me!.user_id ? ' (bạn)' : '')} sub={[m.is_lead && 'Trưởng đội', m.dept].filter(Boolean).join(', ')} onClick={() => { if (m.id !== me!.user_id) onDM(m.id) }} />)}
       </>)}
-      {edit && <TeamEditor id={r.team_id!} onClose={() => setEdit(false)} />}
+      <Keep>{edit && <TeamEditor id={r.team_id!} onClose={() => setEdit(false)} />}</Keep>
     </>
   )
 }

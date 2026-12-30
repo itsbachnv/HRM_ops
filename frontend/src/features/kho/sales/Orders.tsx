@@ -11,6 +11,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { Sheet } from '../../../components/Sheet'
 import { fdate, iso, money, num, unaccent } from '../../../utils/format'
 import { OrderForm, useCustomers, type Order } from './OrderForm'
+import { Dock, Keep, Swap } from '../../../app/motion'
 
 type Range = [dayjs.Dayjs, dayjs.Dayjs]
 export const RANGES: [string, () => Range][] = [
@@ -67,7 +68,7 @@ export function SalesOrdersPage() {
         <div className="stat"><div className="l">Số phiếu</div><div className="v">{live.length}</div></div>
       </div>
       <Segmented block value={view} onChange={(v) => setView(String(v))} style={{ marginBottom: 10 }} options={[{ value: 'list', label: 'Từng phiếu' }, { value: 'customer', label: 'Theo khách' }, { value: 'product', label: 'Theo loại hạt' }]} />
-      <div className="card">
+      <Swap k={view}><div className="card">
         {view === 'list' ? (
           <DataTable rowKey="id" loading={q.isFetching} dataSource={rows} pagination={{ pageSize: 20 }} onRow={(r) => ({ onClick: () => setDetail(r), style: { cursor: 'pointer' } })} columns={[
             { title: 'Số phiếu', dataIndex: 'order_no', m: 'sub' },
@@ -90,11 +91,11 @@ export function SalesOrdersPage() {
             { title: view === 'customer' ? 'Tổng tiền' : 'Tiền hàng (chưa VAT)', dataIndex: 'amount', align: 'right', m: 'right', render: (v) => <b>{money(v)}</b> },
           ]} />
         )}
-      </div>
+      </div></Swap>
       {can('2001', 'X') && live.length > 0 && <Button block size="large" icon={<DownloadOutlined />} style={{ marginTop: 12 }} onClick={() => download('/sales/orders' + qs({ ...p, format: 'xlsx' })).catch((e) => message.error(e.message))}>Xuất Excel</Button>}
-      {mobile && can('2001', 'A') && <button className="m-fab" aria-label="Xuất hàng" onClick={() => setForm({ order: null })} data-testid="sl-add"><PlusOutlined /></button>}
-      {detail && <OrderDetail o={detail} onClose={() => setDetail(null)} onEdit={() => { setForm({ order: detail }); setDetail(null) }} onChanged={() => { setDetail(null); refresh() }} />}
-      {form && <OrderForm order={form.order} onClose={() => setForm(null)} onSaved={() => { setForm(null); refresh() }} />}
+      {mobile && can('2001', 'A') && <Dock><button className="m-fab" aria-label="Xuất hàng" onClick={() => setForm({ order: null })} data-testid="sl-add"><PlusOutlined /></button></Dock>}
+      <Keep>{detail && <OrderDetail o={detail} onClose={() => setDetail(null)} onEdit={() => { setForm({ order: detail }); setDetail(null) }} onChanged={() => { setDetail(null); refresh() }} />}</Keep>
+      <Keep>{form && <OrderForm order={form.order} onClose={() => setForm(null)} onSaved={() => { setForm(null); refresh() }} />}</Keep>
     </div>
   )
 }

@@ -12,6 +12,7 @@ import { Money, Sheet } from '../../../components/Sheet'
 import { fdate, iso, money, unaccent } from '../../../utils/format'
 import { newKey, useCustomers } from './OrderForm'
 import { RangeChips, RANGES } from './Orders'
+import { Keep, Swap } from '../../../app/motion'
 
 type Debt = { customer_id: number; name: string; phone: string; address: string; opening_debt: number; term_days: number | null; sold: number; received: number; debt: number; overdue: number; last_order: string; last_receipt: string }
 
@@ -41,7 +42,7 @@ export function DebtsPage() {
       </div>
       <Segmented block value={show} onChange={(v) => setShow(String(v))} style={{ marginBottom: 10 }} options={[{ value: 'owing', label: 'Còn nợ' }, { value: 'overdue', label: 'Quá hạn' }, { value: 'all', label: 'Tất cả' }]} />
       <Input size="large" allowClear placeholder="Tìm khách hàng…" value={kw} onChange={(e) => setKw(e.target.value)} style={{ marginBottom: 10 }} />
-      <div className="card">
+      <Swap k={show}><div className="card">
         <DataTable rowKey="customer_id" loading={q.isFetching} dataSource={rows} pagination={{ pageSize: 20 }} onRow={(r) => ({ onClick: () => setOpen(r), style: { cursor: 'pointer' } })} columns={[
           { title: 'Khách hàng', dataIndex: 'name', m: 'title' },
           { title: 'Điện thoại', dataIndex: 'phone', m: 'sub' },
@@ -55,12 +56,12 @@ export function DebtsPage() {
             {can('2002', 'A') && <Button type="primary" onClick={() => setPay(r)} data-testid={`sl-pay-${r.customer_id}`}>Thu tiền</Button>}
           </div> },
         ]} />
-      </div>
+      </div></Swap>
       {can('2002', 'X') && all.length > 0 && <Button block size="large" icon={<DownloadOutlined />} style={{ marginTop: 12 }} onClick={() => download('/sales/debts?format=xlsx').catch((e) => message.error(e.message))}>Xuất Excel công nợ</Button>}
-      {open && <Ledger d={open} onClose={() => setOpen(null)} onChanged={refresh} />}
-      {adding && <PickCustomer skip={all.map((r) => r.customer_id)} onClose={() => setAdding(false)} onPick={(d) => { setAdding(false); setEdit(d) }} />}
-      {pay && <ReceiptSheet d={pay} onClose={() => setPay(null)} onSaved={() => { setPay(null); refresh() }} />}
-      {edit && <AccountSheet d={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); refresh() }} />}
+      <Keep>{open && <Ledger d={open} onClose={() => setOpen(null)} onChanged={refresh} />}</Keep>
+      <Keep>{adding && <PickCustomer skip={all.map((r) => r.customer_id)} onClose={() => setAdding(false)} onPick={(d) => { setAdding(false); setEdit(d) }} />}</Keep>
+      <Keep>{pay && <ReceiptSheet d={pay} onClose={() => setPay(null)} onSaved={() => { setPay(null); refresh() }} />}</Keep>
+      <Keep>{edit && <AccountSheet d={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); refresh() }} />}</Keep>
     </div>
   )
 }

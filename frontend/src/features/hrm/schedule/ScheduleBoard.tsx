@@ -9,6 +9,7 @@ import { useMobile } from '../../../app/useMobile'
 import { DeptSelect, useShifts } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { iso } from '../../../utils/format'
+import { Dock } from '../../../app/motion'
 
 type Row = { employee_id: number; emp_code: string; full_name: string; dept_name: string; cells: Record<string, number> }
 
@@ -138,10 +139,10 @@ export function ScheduleBoardPage() {
         )}
       </div>
       {mobile && nChanges > 0 && (
-        <><div style={{ height: 76 }} /><div className="m-bar">
+        <><div style={{ height: 76 }} /><Dock><div className="m-bar">
           <Button onClick={() => setChanges({})}>Bỏ thay đổi</Button>
           <Button type="primary" icon={<SaveOutlined />} onClick={save} data-testid="schedule-save">Lưu {nChanges} ô</Button>
-        </div></>
+        </div></Dock></>
       )}
     </div>
   )

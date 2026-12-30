@@ -1,10 +1,11 @@
-import { TabBar, Popup } from 'antd-mobile'
+import { TabBar } from 'antd-mobile'
 import { AppstoreOutlined, AppstoreFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined } from '@ant-design/icons'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth'
 import { FeatureSearch } from '../components/FeatureSearch'
 import { Logo } from '../components/Logo'
+import { Popup } from '../components/Popup'
 import { groupFeatures } from './nav'
 import { FeatureIcon } from './icons'
 import { tabIcon, tabTitle, useMobileTabs } from './tabs'
@@ -25,7 +26,10 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const cur = features.find((f) => f.code === curCode)
   const tabs = useMobileTabs().map((f) => ({ key: f.route || `/f/${f.code}`, code: f.code, title: tabTitle(f) }))
   const home = loc.pathname === '/'
-  const active = more ? 'more' : home ? '/' : tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? 'more'
+  // Bấm là tab sáng ngay, không chờ màn mới tải xong
+  const [tap, setTap] = useState<string>()
+  useEffect(() => setTap(undefined), [loc.key])
+  const active = more ? 'more' : tap ? tap : home ? '/' : tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? 'more'
   const isTab = home || tabs.some((t) => loc.pathname === t.key)
   const chat = curCode === '2101' // màn Tin nhắn có đầu trang riêng, nền trắng
   const name = me?.employee_name || me?.username || ''
@@ -44,7 +48,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
       </header>}
       <main className="m-page">{children}</main>
       <div className="m-tabbar">
-        <TabBar activeKey={active} onChange={(k) => { if (k !== 'more') { setMore(false); nav(k) } }}>
+        <TabBar activeKey={active} onChange={(k) => { if (k !== 'more') { setMore(false); setTap(k); nav(k) } }}>
           <TabBar.Item key="/" icon={(on: boolean) => (on ? <HomeFilled /> : <HomeOutlined />)} title="Trang chủ" />
           {tabs.map((t) => (
             <TabBar.Item key={t.key} icon={(on: boolean) => tabIcon(t.code, on)} title={t.title} badge={badges[t.code] ? badges[t.code] : undefined} />

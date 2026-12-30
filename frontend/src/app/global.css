@@ -4,6 +4,8 @@
   --bg:#fff;--panel:#f3f6fb;--card:#fff;--ink:#0f1e3a;--muted:#53627c;--line:#dfe6f1;
   --ok:#137a4b;--ok-bg:#e0f5ea;--warn:#8f5500;--warn-bg:#fff0d4;--half:#c27a00;--bad:#c4291d;--bad-bg:#fde6e3;--info:#1457d9;--info-bg:#e3edfe;
   --leave:#6b46c1;--leave-bg:#efe9fd;
+  /* Nhịp chuyển động. Đóng luôn nhanh hơn mở. Xem thêm app/motion.tsx */
+  --t-fast:.16s;--t-in:.28s;--t-out:.2s;--e-out:cubic-bezier(.2,.8,.2,1);--e-in:cubic-bezier(.4,0,1,1);
   --font:"Inter Variable",Inter,system-ui,sans-serif;--font-head:"Be Vietnam Pro","Inter Variable",system-ui,sans-serif;
 }
 :root:root{--adm-color-primary:#1457d9;--adm-color-danger:#c4291d;--adm-font-family:var(--font)}
@@ -33,7 +35,7 @@ h1,h2,h3,.sg{font-family:var(--font-head);letter-spacing:-.01em}
 .nav-h:hover,.nav a:hover{background:var(--brand-tint-2)}
 .nav-h .c{background:var(--panel);color:var(--muted)}
 .nav-h.cur .c{background:var(--brand);color:#fff}
-.nav-h .cv{margin-left:auto;color:var(--muted);transition:transform .15s;flex:none;font-size:11px}
+.nav-h .cv{margin-left:auto;color:var(--muted);transition:transform var(--t-out) var(--e-out);flex:none;font-size:11px}
 .nav-h .n{margin-left:auto}.nav-h .n+.cv{margin-left:6px}
 .nav-h.open .cv{transform:rotate(180deg)}
 .nav-sub{padding:2px 0 8px 10px;border-left:1px solid var(--line);margin-left:18px}
@@ -140,7 +142,7 @@ h1,h2,h3,.sg{font-family:var(--font-head);letter-spacing:-.01em}
 .m-big{width:100%;height:120px;border-radius:22px;font:700 22px var(--font)}
 .m-clock{font:700 44px var(--font);text-align:center;line-height:1}
 .m-app input,.m-app select,.m-app textarea,.m-app .ant-select-selection-search-input,.m-app .ant-input,.m-app .ant-picker-input>input{font-size:16px!important}
-.m-sheet .adm-popup-body{border-radius:20px 20px 0 0}
+.m-sheet .m-pop-body{border-radius:20px 20px 0 0}
 .m-code{font:700 12px ui-monospace,monospace;background:var(--brand-tint-2);color:var(--brand);border-radius:6px;padding:2px 6px;flex:none}
 .m-more{background:var(--panel)}
 .m-more-me{display:flex;align-items:center;gap:12px;padding:12px 4px 6px}
@@ -269,7 +271,7 @@ td.ant-table-cell{word-break:normal}
   .stat:only-child{grid-column:1/-1}
   .stat{padding:12px}.stat .v{font-size:19px;overflow-wrap:anywhere}.stat .l{font-size:12.5px}
   .chips{flex-wrap:wrap;overflow:visible}
-  .m-app .card.pad>.ant-spin-nested-loading{margin:0 -16px -16px}
+  .m-app .card.pad>.ant-spin-nested-loading,.m-app .card.pad>.swap>.ant-spin-nested-loading{margin:0 -16px -16px}
   .m-app .card.pad>.ant-spin-nested-loading:first-child{margin-top:-16px}
   .m-app .card.pad>.dt-d{margin:0}
   /* Cụm lọc / nút đầu trang */
@@ -353,11 +355,12 @@ td.ant-table-cell{word-break:normal}
 .m-chat{background:#fff}.m-chat .m-page{padding:0}
 .ch,.ch-full,.ch-menu{--gray:#f0f2f6;--hair:#e8ecf2}
 :where(.ch,.ch-full,.ch-menu) button:where(:not(.ant-btn)){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-.ch{display:grid;grid-template-columns:348px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100dvh - 59px);min-height:420px;background:#fff;position:relative;overflow:hidden}
+.ch{display:grid;grid-template-columns:348px minmax(0,1fr) 0px;transition:grid-template-columns var(--t-in) var(--e-out);grid-template-rows:minmax(0,1fr);height:calc(100dvh - 59px);min-height:420px;background:#fff;position:relative;overflow:hidden}
 .ch.with-info{grid-template-columns:348px minmax(0,1fr) 300px}
 .ch.mob{display:block;height:auto;min-height:0;overflow:visible}
 @media(max-width:1100px){.ch{grid-template-columns:290px minmax(0,1fr)}}
-@media(max-width:1330px){.ch.with-info{grid-template-columns:290px minmax(0,1fr)}.ch-info{position:absolute;inset:0 0 0 auto;width:320px;z-index:5;box-shadow:-10px 0 30px rgba(15,30,58,.14)}}
+.ch-side{min-width:0;overflow:hidden;display:flex;height:100%}.ch-side .ch-info{width:300px;flex:none;height:100%}
+@media(max-width:1330px){.ch.with-info{grid-template-columns:290px minmax(0,1fr)}.ch-side{position:absolute;inset:0 0 0 auto;width:320px;z-index:5;box-shadow:-10px 0 30px rgba(15,30,58,.14);animation:slide-in var(--t-in) var(--e-out)}.ch-side.leaving{animation:slide-out var(--t-out) var(--e-in) forwards}.ch-side .ch-info{width:auto}}
 .ch .ch-ib,.ch-full .ch-ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--brand)}
 .ch-ib:hover,.ch-ib:active{background:var(--gray)}
 .ch .ch-btn,.ch-full .ch-btn{height:40px;padding:0 18px;border-radius:20px;background:var(--brand);color:#fff;font-weight:600;font-size:14.5px;white-space:nowrap;flex:none}
@@ -426,7 +429,7 @@ td.ant-table-cell{word-break:normal}
 .ch-m .r{display:flex;align-items:center;gap:2px;max-width:100%}.ch-m.me .r{flex-direction:row-reverse}
 .ch .ch-m .o{opacity:0;width:34px;height:34px;color:var(--muted)}.ch-m:hover .o,.ch-m .o:focus-visible{opacity:1}
 @media(hover:none){.ch-m .o{display:none!important}.ch-m .b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
-.ch-m .b{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.ch-m .b.wait{opacity:.6}
+.ch-m .b{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .ch-m .x{max-width:100%;background:var(--gray);border-radius:6px 20px 20px 6px;padding:9px 14px;font-size:16px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .ch-m.head .x{border-top-left-radius:20px}.ch-m.tail .x{border-bottom-left-radius:20px}
 .ch-m.me .x{background:var(--brand);color:#fff;border-radius:20px 6px 6px 20px}.ch-m.me.head .x{border-top-right-radius:20px}.ch-m.me.tail .x{border-bottom-right-radius:20px}
@@ -515,3 +518,62 @@ body:has(.ch-vw) .ant-image-preview-close{top:calc(12px + env(safe-area-inset-to
 .ch-psw>span:not(.anticon){flex:1;min-width:0}.ch-psw small{display:block;color:var(--muted);line-height:1.35}
 .user-pop{background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(15,30,58,.16);max-width:290px}
 .user-pop .ant-dropdown-menu{box-shadow:none}.user-pop .ch-psw{border-bottom:0;border-top:1px solid var(--line)}
+
+
+/* ===== Chuyển động (app/motion.tsx) =====
+   Chỉ dùng transform / opacity để trình duyệt tự chạy mượt cả khi app đang bận. Khung đang đóng có thêm lớp .leaving. */
+@keyframes fade-in{from{opacity:0}}
+@keyframes fade-out{to{opacity:0}}
+/* chỉ mờ phần nền, khay bên trong vẫn đặc */
+@keyframes dim-in{from{background-color:transparent}}
+@keyframes dim-out{to{background-color:transparent}}
+@keyframes up-in{from{transform:translateY(100%)}}
+@keyframes up-out{to{transform:translateY(100%)}}
+@keyframes slide-in{from{transform:translateX(100%)}}
+@keyframes slide-out{to{transform:translateX(100%)}}
+@keyframes pop-in{from{opacity:0;transform:scale(.95)}}
+@keyframes pop-out{to{opacity:0;transform:scale(.97)}}
+@keyframes msg-in{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes drop-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes fold-in{from{grid-template-rows:0fr;opacity:0}}
+@keyframes fold-out{to{grid-template-rows:0fr;opacity:0}}
+.leaving,.leaving *{pointer-events:none!important}
+/* khung trượt từ dưới lên */
+.m-pop{position:fixed;inset:0;z-index:1000}
+.m-pop-mask{position:absolute;inset:0;background:rgba(15,30,58,.5);animation:fade-in .22s linear}
+.m-pop-body{position:absolute;left:0;right:0;bottom:0;background:#fff;animation:up-in .3s var(--e-out)}
+.m-pop.leaving .m-pop-mask{animation:fade-out var(--t-out) linear forwards}
+.m-pop.leaving .m-pop-body{animation:up-out var(--t-out) var(--e-in) forwards}
+/* phần xổ ra trong trang */
+.fold{display:grid;grid-template-rows:1fr;animation:fold-in .22s var(--e-out)}.fold>div{min-height:0;overflow:hidden}
+.fold.leaving{animation:fold-out .18s var(--e-in) forwards}
+/* tab con */
+.swap{transition:opacity var(--t-fast)}.swap.busy{opacity:.45;pointer-events:none}
+.chip,.ch-fil button,.nav a,.nav-h,.att-btns button,.permg button{transition:background-color var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
+.mcal .d{transition:background-color var(--t-fast)}
+/* tab dưới */
+.m-tabbar .adm-tab-bar-item{transition:color var(--t-fast)}.m-tabbar .adm-tab-bar-item-icon{transition:transform .2s var(--e-out)}
+.m-tabbar .adm-tab-bar-item-active .adm-tab-bar-item-icon{transform:scale(1.1)}
+.m-fab{animation:pop-in .2s var(--e-out)}.m-fab,.m-row,.dt-card.tap,.mq button{transition:background-color var(--t-fast)}
+.m-bar{animation:drop-in .2s var(--e-out)}
+/* tải nhanh dưới 0,2 giây thì không nháy vòng xoay */
+.ant-spin-spinning{animation:fade-in .2s .2s linear backwards}
+.ant-spin-container.ant-spin-blur{transition-delay:.2s}
+/* tin nhắn */
+.ch-th.full{animation:slide-in var(--t-in) var(--e-out);box-shadow:-6px 0 24px rgba(15,30,58,.1)}.ch-th.full.calm:not(.leaving){animation:none}.ch-th.full.leaving{animation:slide-out .22s var(--e-in) forwards}
+.ch.mob .ch-list{transition:transform var(--t-in) var(--e-out)}.ch.mob.deep .ch-list{transform:translateX(-22%)}
+.ch-m.in{animation:msg-in .2s var(--e-out)}.ch-m.me.in{transform-origin:100% 100%}.ch-m.in:not(.me){transform-origin:0 100%}
+.ch-m .x,.ch-m .q{transition:border-radius var(--t-fast)}
+.ch-re,.ch-fmt,.ch-pin,.ch-off,.ch-rx{animation:drop-in .18s var(--e-out)}
+.ch .ch-new{animation:fade-in .18s linear}
+.ch-snd{transition:background-color var(--t-fast),color var(--t-fast)}
+.ch-dim{animation:dim-in .2s linear}.ch-dim.leaving{animation:dim-out .17s linear forwards}
+.ch-tray{animation:up-in .24s var(--e-out)}.ch-dim.leaving .ch-tray{animation:up-out .17s var(--e-in) forwards}
+.ch-th:not(.full) .ch-tray{transform-origin:0 100%;animation-name:pop-in}.ch-th:not(.full) .ch-dim.leaving .ch-tray{animation-name:pop-out}
+.ch-menu:not(.pc){animation:fade-in .16s linear}.ch-menu.leaving{animation:fade-out .15s linear forwards}
+.ch-menu .in{animation:pop-in .2s var(--e-out)}.ch-menu.me .in{transform-origin:100% 50%}.ch-menu:not(.me) .in{transform-origin:0 50%}
+.ch-full{animation:slide-in var(--t-in) var(--e-out)}.ch-full.leaving{animation:slide-out .22s var(--e-in) forwards}
+.ch-full.pc{animation:fade-in .18s linear}.ch-full.pc .ch-panel{animation:pop-in .22s var(--e-out)}
+.ch-full.pc.leaving{animation:fade-out .16s linear forwards}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}:not(.ant-spin-dot,.ant-spin-dot *,.anticon-spin,.anticon-spin *){animation-duration:.01ms!important;animation-delay:0s!important}}
+html[data-still] :is(.ch-th,.ch-list,.ch-full,.m-pop-mask,.m-pop-body){animation-duration:.01ms!important;transition-duration:.01ms!important}

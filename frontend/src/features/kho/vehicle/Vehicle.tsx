@@ -2,7 +2,7 @@ import { Alert, App, Button, DatePicker, Empty, Input, Modal, Segmented, Select,
 import { NumInput } from '../../../components/NumInput'
 import { DataTable } from '../../../components/DataTable'
 import { CameraOutlined, CheckOutlined, DownloadOutlined, InboxOutlined, ReloadOutlined, RotateRightOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -16,6 +16,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { fdatetime, iso, money, num, VT_STATUS } from '../../../utils/format'
 import { TripForm, type TripPrefill } from '../loading/TripForm'
 import { sg, SuggestInput } from '../../../components/Suggest'
+import { Keep, Swap } from '../../../app/motion'
 
 /** 1501 Tải phiếu cân: chụp/tải ảnh, theo dõi bóc tách. */
 export function UploadPage() {
@@ -200,7 +201,7 @@ export function ReviewPage() {
   const [sp, setSp] = useSearchParams()
   const id = sp.get('id') ? Number(sp.get('id')) : null
   const [status, setStatus] = useState('REVIEW')
-  const q = useQuery({ queryKey: ['vt-tickets', status], queryFn: () => api.get<any[]>('/vehicle/tickets' + qs({ status })), refetchInterval: 15000 })
+  const q = useQuery({ queryKey: ['vt-tickets', status], queryFn: () => api.get<any[]>('/vehicle/tickets' + qs({ status })), refetchInterval: 15000, placeholderData: keepPreviousData })
   const mobile = useMobile()
   if (id) return <TicketReview id={id} queue={(q.data ?? []).map((t) => t.id)} onGo={(n) => setSp(n ? { id: String(n) } : {})} />
   return (
@@ -208,7 +209,7 @@ export function ReviewPage() {
       <PageHeader code="1502" title="Soát phiếu cân" desc="Phiếu chờ soát. Ô đỏ phải kiểm tra (bấm ✓ hoặc sửa) trước khi xác nhận." actions={
         <Segmented value={status} onChange={(v) => setStatus(v as string)} options={[{ value: 'REVIEW', label: 'Chờ soát' }, { value: 'CONFIRMED', label: 'Đã xác nhận' }, { value: 'REJECTED', label: 'Từ chối' }]} />
       } />
-      <div className={mobile ? 'm-card' : 'card'}>
+      <Swap k={status} busy={q.isPlaceholderData}><div className={mobile ? 'm-card' : 'card'}>
         {mobile ? (q.data ?? []).map((t) => (
           <button key={t.id} className="m-row" onClick={() => setSp({ id: String(t.id) })}>
             <div className="mid"><div className="tt">{t.ticket_no || `Phiếu #${t.id}`}</div><div className="st">{t.vehicle_plate || '—'} · {fdatetime(t.weigh_time)}</div></div>
@@ -227,7 +228,7 @@ export function ReviewPage() {
           ]} />
         )}
         {(q.data ?? []).length === 0 && !q.isLoading && <Empty style={{ padding: 20 }} description="Không có phiếu" />}
-      </div>
+      </div></Swap>
     </div>
   )
 }
@@ -385,7 +386,7 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
       <Modal open={rejecting} title="Từ chối phiếu" onCancel={() => setRejecting(false)} onOk={() => reject.mutate()} okButtonProps={{ danger: true, disabled: !rejectNote.trim() }}>
         <SuggestInput textarea rows={3} source={sg.key('vt.note')} value={rejectNote} onChange={setRejectNote} placeholder="Lý do (ảnh mờ, phiếu trùng, không phải phiếu cân…)" />
       </Modal>
-      {trip && <TripForm id={null} prefill={trip} onClose={() => { setTrip(null); q.refetch() }} onSaved={() => { setTrip(null); message.success('Đã tạo chuyến bốc xếp'); q.refetch(); next() }} />}
+      <Keep>{trip && <TripForm id={null} prefill={trip} onClose={() => { setTrip(null); q.refetch() }} onSaved={() => { setTrip(null); message.success('Đã tạo chuyến bốc xếp'); q.refetch(); next() }} />}</Keep>
     </div>
   )
 }
@@ -413,7 +414,7 @@ export function VehicleReportPage() {
         <div className="stat"><div className="l">Khối lượng</div><div className="v">{num(tot.tons, 2)} tấn</div></div>
         <div className="stat"><div className="l">Thành tiền</div><div className="v">{money(tot.amount)}</div></div>
       </div>
-      <div className="card" style={{ marginBottom: 16 }}>
+      <Swap k={group}><div className="card" style={{ marginBottom: 16 }}>
         <DataTable rowKey="key" size="middle" loading={q.isFetching} dataSource={rows} pagination={false} columns={[
           { title: group === 'day' ? 'Ngày' : group === 'customer' ? 'Khách hàng' : group === 'partner' ? 'Công ty' : 'Mặt hàng', dataIndex: 'key', render: (v) => (group === 'day' ? dayjs(v).format('DD/MM/YYYY') : v || '(trống)') },
           { title: 'Số phiếu', dataIndex: 'tickets', align: 'right' },
@@ -424,7 +425,7 @@ export function VehicleReportPage() {
           { m: 'right', title: 'Sau trừ lồ', dataIndex: 'amount_after', align: 'right', render: (v) => <b>{money(v)}</b> },
           { title: 'Chưa có chuyến BX', dataIndex: 'unlinked', align: 'right', render: (v) => (v > 0 ? <Tag color="gold">{v}</Tag> : 0) },
         ]} />
-      </div>
+      </div></Swap>
       {(q.data?.unlinked ?? []).length > 0 && (
         <>
           <h3>Phiếu đã xác nhận nhưng chưa tạo chuyến bốc xếp</h3>

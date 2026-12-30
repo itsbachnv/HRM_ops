@@ -6,6 +6,7 @@ import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { useMobile } from '../../app/useMobile'
 import { PageHeader } from '../../components/PageHeader'
+import { Dock } from '../../app/motion'
 
 type PermRow = { feature_code: string; module_code: string; module_name: string; name: string; screen_type: string; off: boolean; V: boolean; A: boolean; E: boolean; D: boolean; P: boolean; X: boolean; scope: string }
 const OPS: [keyof PermRow, string][] = [['V', 'Xem'], ['A', 'Thêm'], ['E', 'Sửa'], ['D', 'Xóa'], ['P', 'Duyệt'], ['X', 'Xuất']]
@@ -107,10 +108,10 @@ export function RolesPage() {
         )}
       </div>
       {mobile && editable && dirty && (
-        <><div style={{ height: 76 }} /><div className="m-bar">
+        <><div style={{ height: 76 }} /><Dock><div className="m-bar">
           <Button onClick={() => { setRows(perms.data ?? []); setDirty(false) }}>Bỏ thay đổi</Button>
           <Button type="primary" icon={<SaveOutlined />} loading={save.isPending} onClick={() => save.mutate()} data-testid="perm-save">Lưu</Button>
-        </div></>
+        </div></Dock></>
       )}
       <Modal open={add} title="Vai trò mới" onCancel={() => setAdd(false)} onOk={() => create.mutate()} okButtonProps={{ disabled: !nr.name.trim() }}>
         <Space direction="vertical" style={{ width: '100%' }}>

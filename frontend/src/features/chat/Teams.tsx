@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Sheet } from '../../components/Sheet'
 import type { Person } from './types'
 import { Avatar, TEAM_ICONS, TeamIcon } from './ui'
+import { Keep } from '../../app/motion'
 
 type Team = { id: number; name: string; icon: string; everyone: boolean; auto_role_id: number | null; auto_dept_id: number | null; accept_ask: boolean; lead_only: boolean; members: number; is_lead: boolean }
 type Data = { teams: Team[]; roles: { id: number; name: string }[]; depts: { id: number; name: string }[] }
@@ -29,7 +30,7 @@ export function TeamsPage() {
           <TeamIcon icon={t.icon} size={48} /><span><b>{t.name}</b><small>{t.members} người · {from(t)}</small><small>{t.lead_only ? 'Chỉ trưởng đội gửi' : t.accept_ask ? 'Có hộp thư chung' : 'Chỉ chat nội bộ'}</small></span>
         </button>
       ))}</div>}
-      {edit != null && <TeamEditor id={edit} onClose={() => setEdit(null)} />}
+      <Keep>{edit != null && <TeamEditor id={edit} onClose={() => setEdit(null)} />}</Keep>
     </div>
   )
 }

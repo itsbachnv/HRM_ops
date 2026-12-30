@@ -1,0 +1,86 @@
+import { devices, expect, test, type Browser, type Page } from '@playwright/test'
+import { ADMIN_PW, ADMIN_USER, login } from './helpers'
+
+// Chuyển động phải chạy thật (nhiều khung trung gian), không bật ra, và không làm hỏng dữ liệu đang nhập.
+const phone = async (browser: Browser, extra = {}) => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', ...extra })
+  const page = await ctx.newPage()
+  await login(page, ADMIN_USER, ADMIN_PW)
+  return page
+}
+/** Số vị trí khác nhau mà phần tử đi qua trong lúc làm `act`. */
+async function steps(page: Page, sel: string, act: () => Promise<unknown>) {
+  const n = page.evaluate((sel) => new Promise<number>((done) => {
+    const seen = new Set<string>(), t0 = performance.now()
+    const f = () => {
+      const e = document.querySelector(sel)
+      if (e) { const r = e.getBoundingClientRect(); seen.add([Math.round(r.left), Math.round(r.top), getComputedStyle(e).opacity].join()) }
+      if (performance.now() - t0 < 1000) requestAnimationFrame(f); else done(seen.size)
+    }
+    f()
+  }), sel)
+  await act()
+  return n
+}
+
+test('mở lại form khi form cũ còn đang trượt ra: form mới phải trống', async ({ page }) => {
+  await login(page, ADMIN_USER, ADMIN_PW)
+  await page.goto('/f/1401')
+  await page.getByTestId('trip-add').click()
+  await page.getByPlaceholder('29C-123.45').fill('29C-999.99')
+  // Đóng rồi mở lại ngay trong cùng một nhịp, không chờ hiệu ứng
+  await page.evaluate(async () => {
+    (document.querySelector('.ant-drawer-close') as HTMLElement).click()
+    await new Promise((r) => setTimeout(r, 40))
+    ;(document.querySelector('[data-testid=trip-add]') as HTMLElement).click()
+  })
+  await page.waitForTimeout(700)
+  await expect(page.getByPlaceholder('29C-123.45')).toHaveCount(1)
+  await expect(page.getByPlaceholder('29C-123.45')).toHaveValue('')
+})
+
+test('điện thoại: form, tab và phòng chat trượt mượt, đóng xong không sót khung', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.goto('/f/1302')
+  const add = page.getByRole('button', { name: 'Giao việc' }).last()
+  await add.waitFor()
+  expect(await steps(page, '.m-pop-body', () => add.click())).toBeGreaterThan(5)
+  expect(await steps(page, '.m-pop-body', () => page.getByTestId('sheet-x').click())).toBeGreaterThan(5)
+  await expect(page.locator('.m-pop')).toHaveCount(0)
+
+  expect(await steps(page, '.m-page > div', () => page.locator('.m-tabbar').getByText('Trang chủ').click())).toBeGreaterThan(5)
+
+  await page.goto('/f/2101')
+  await page.locator('.ch-list button.ch-row, [data-testid=chat-item], .ch-tile').first().waitFor()
+  expect(await steps(page, '.ch-th', () => page.locator('.ch-list button.ch-row, [data-testid=chat-item], .ch-tile').first().click())).toBeGreaterThan(5)
+  // Mở xong phải thấy trọn tin cuối, không bị ô nhập che
+  await page.getByTestId('chat-input').waitFor()
+  await expect.poll(() => page.locator('.ch-ms').evaluate((e) => Math.round(e.scrollHeight - e.scrollTop - e.clientHeight))).toBeLessThan(3)
+  expect(await steps(page, '.ch-th', () => page.getByRole('button', { name: 'Quay lại' }).click())).toBeGreaterThan(5)
+  await expect(page.locator('.ch-th')).toHaveCount(0)
+  await page.context().close()
+})
+
+test('đổi màn thì về đầu trang, quay lại thì về đúng chỗ đang xem', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.goto('/f/1005')
+  await page.locator('.m-row').nth(10).waitFor()
+  await page.evaluate(() => scrollTo(0, 400))
+  await page.waitForTimeout(100)
+  await page.locator('.m-tabbar').getByText('Trang chủ').click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await page.goBack()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400)
+  await page.context().close()
+})
+
+test('máy bật Giảm chuyển động: mở, đóng ngay, không trượt', async ({ browser }) => {
+  const page = await phone(browser, { reducedMotion: 'reduce' })
+  await page.goto('/f/1302')
+  const add = page.getByRole('button', { name: 'Giao việc' }).last()
+  await add.waitFor()
+  expect(await steps(page, '.m-pop-body', () => add.click())).toBeLessThan(4)
+  await page.getByTestId('sheet-x').click()
+  await expect(page.locator('.m-pop')).toHaveCount(0)
+  await page.context().close()
+})

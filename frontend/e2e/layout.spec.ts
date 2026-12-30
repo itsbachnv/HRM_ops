@@ -101,7 +101,7 @@ for (const vp of VIEWPORTS) {
         issues.push(...(await audit(page, `${vp.name}/${code}+form`)))
         await page.screenshot({ path: `${SHOTS}/${vp.name}-${code}-form.png`, fullPage: false })
         // Form nào mở ra cũng phải có nút X nằm trong màn hình, bấm là tắt
-        const box = page.locator('.ant-modal-content:visible, .ant-drawer-content:visible, .m-sheet .adm-popup-body:visible').last()
+        const box = page.locator('.ant-modal-content:visible, .ant-drawer-content:visible, .m-sheet .m-pop-body:visible').last()
         if (await box.isVisible()) {
           opened++
           const x = box.locator('.ant-modal-close, .ant-drawer-close, [data-testid=sheet-x], [aria-label="Đóng"]').first()

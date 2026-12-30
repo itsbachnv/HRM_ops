@@ -12,6 +12,7 @@ import { useMobile } from '../../../app/useMobile'
 import { StatusTag } from '../../../components/common'
 import { PageHeader } from '../../../components/PageHeader'
 import { fdatetime, iso, money, num, VT_STATUS } from '../../../utils/format'
+import { Dock, Swap } from '../../../app/motion'
 
 export type Partner = { id: number; code: string; name: string; lo_mode: 'PER_UNIT' | 'PERCENT' | 'NONE'; lo_kg_each: number | null; lo_percent: number | null; unit_price: number | null; price_unit: 'KG' | 'TON' }
 
@@ -233,7 +234,7 @@ export function DailyApprovePage() {
           {review.length > 0 && <Button type="link" onClick={() => setSel(review.filter(ready).map((r) => r.id))}>Chọn phiếu sẵn sàng ({review.filter(ready).length})</Button>}
         </Space>
       )}
-      <div className="card">
+      <Swap k={status}><div className="card">
         <DataTable rowKey="id" size="small" loading={q.isFetching && !q.data} dataSource={rows} columns={columns} scroll={{ x: 2100 }} pagination={{ pageSize: 100, hideOnSinglePage: true }}
           rowSelection={canApprove ? { selectedRowKeys: sel, onChange: (k) => setSel(k as number[]), getCheckboxProps: (r: any) => ({ disabled: r.status !== 'REVIEW' }) } : undefined}
           mSummary={[
@@ -258,12 +259,12 @@ export function DailyApprovePage() {
             </Table.Summary.Row>
           )} />
         {!rows.length && !q.isLoading && <Empty style={{ padding: 20 }} description={status === 'REVIEW' ? 'Không còn phiếu chờ duyệt 🎉' : 'Không có phiếu'} />}
-      </div>
+      </div></Swap>
       {mobile && canApprove && sel.length > 0 && (
-        <><div style={{ height: 76 }} /><div className="m-bar">
+        <><div style={{ height: 76 }} /><Dock><div className="m-bar">
           <Button onClick={() => setSel([])}>Bỏ chọn</Button>
           <Button type="primary" icon={<CheckOutlined />} loading={approve.isPending && !approve.variables?.all} onClick={() => approve.mutate({ ids: sel })} data-testid="vt-approve-selected">Duyệt {sel.length} phiếu</Button>
-        </div></>
+        </div></Dock></>
       )}
     </div>
   )
@@ -342,7 +343,7 @@ export function StatementPage() {
           </ul>}
           action={can('1505', 'V') && <Button onClick={() => nav('/f/1505')}>Đi duyệt (1505)</Button>} />
       )}
-      {total && (
+      <Swap k={scope}>{total && (
         <div className="grid-stats" style={{ marginBottom: 14 }}>
           <div className="stat"><div className="l">Số phiếu</div><div className="v">{total.tickets}</div></div>
           <div className="stat"><div className="l">KL sau trừ lồ</div><div className="v">{num(total.net_after_kg / 1000, 3)} tấn</div></div>
@@ -387,6 +388,7 @@ export function StatementPage() {
             { m: 'tag', title: 'Kỳ HT', dataIndex: 'settlement_code', width: 110, render: (v: string) => v && <Tag icon={<LockOutlined />}>{v}</Tag> },
           ]} />
       </div>
+      </Swap>
       <h3>Các kỳ đã chốt</h3>
       <div className="card">
         <DataTable rowKey="id" size="small" loading={sq.isFetching} dataSource={sq.data ?? []} scroll={{ x: 1100 }} pagination={{ pageSize: 20, hideOnSinglePage: true }} columns={[
