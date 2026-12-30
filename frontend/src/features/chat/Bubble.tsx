@@ -2,6 +2,7 @@ import { Image } from 'antd'
 import dayjs from 'dayjs'
 import { memo, useRef, useState, type ReactNode } from 'react'
 import { fileUrl } from '../../api/client'
+import { CallLine } from '../call/CallLine'
 import { CardView } from './CardPicker'
 import { Ic } from './ic'
 import { richText, unmark, type Part } from './logic'
@@ -34,7 +35,7 @@ export function Content({ m, still, onView }: { m: Msg; still?: boolean; onView?
     <>
       {m.fwd_name && <div className="fw"><Ic n="fwd" s={15} />Chuyển tiếp từ {m.fwd_name}</div>}
       {m.reply_to && <Quote label="Trả lời " name={m.reply_name} body={m.reply_body} />}
-      {m.card && <CardView c={m.card} />}
+      {m.card && (m.card.kind === 'CALL' ? <CallLine m={m} /> : <CardView c={m.card} />)}
       {m.files_gone > 0 && <div className="x off">{m.files_gone} tệp đã hết hạn lưu</div>}
       {imgs.length > 0 && <div className={'ch-imgs n' + Math.min(imgs.length, 4)}>{imgs.map((f) => (still ? <img key={f.id} src={fileUrl(f.id)} alt="" /> : <Image key={f.id} src={fileUrl(f.id)} alt={f.name} preview={{ mask: null }} onClick={() => onView?.(f.id)} />))}</div>}
       {m.files.filter((f) => !isImage(f)).map((f) => <button className="ch-f" key={f.id} onClick={() => window.open(fileUrl(f.id), '_blank', 'noopener')}><FileBox f={f} /></button>)}
@@ -59,13 +60,13 @@ export const Bubble = memo(function Bubble({ m, mine, head, tail, name, status, 
         {!mine && head && name && <span className="n">{name}</span>}
         <div className="r">
           <div className="b" title={dayjs(m.created_at).format('HH:mm DD/MM/YYYY')}
-            onTouchStart={(e) => { held.current = false; stop(); from.current = [e.touches[0]?.clientX ?? 0, e.touches[0]?.clientY ?? 0]; const el = e.currentTarget; if (!m.recalled) timer.current = setTimeout(() => { held.current = true; onAct(m, el) }, 450) }}
+            onTouchStart={(e) => { held.current = false; stop(); from.current = [e.touches[0]?.clientX ?? 0, e.touches[0]?.clientY ?? 0]; const el = e.currentTarget; if (!m.recalled && m.card?.kind !== 'CALL') timer.current = setTimeout(() => { held.current = true; onAct(m, el) }, 450) }}
             // Nhấc tay sau khi giữ: không để thành một cú bấm vào ảnh, thẻ hay nền bảng thao tác
             onTouchEnd={(e) => { stop(); if (held.current) e.preventDefault() }} onTouchMove={(e) => { const t = e.touches[0]; if (Math.hypot(t.clientX - from.current[0], t.clientY - from.current[1]) > 10) stop() }} onTouchCancel={stop}
             onContextMenu={(e) => { if (!m.recalled && window.matchMedia('(pointer: coarse)').matches) e.preventDefault() }}>
             <Content m={m} onView={(f) => onView(m, f)} />
           </div>
-          {!m.recalled && <button className="ch-ib o" aria-label="Thao tác với tin này" onClick={(e) => onAct(m, e.currentTarget)}><Ic n="dots" s={20} w={2.6} /></button>}
+          {!m.recalled && m.card?.kind !== 'CALL' && <button className="ch-ib o" aria-label="Thao tác với tin này" onClick={(e) => onAct(m, e.currentTarget)}><Ic n="dots" s={20} w={2.6} /></button>}
         </div>
         {rx.length > 0 && <span className="ch-rx">{rx.map((x) => <i key={x.k} className={m.my_reaction === x.k ? 'on' : ''}>{x.t}{m.reactions[x.k]! > 1 && ' ' + m.reactions[x.k]}</i>)}</span>}
         {tail && <span className="tl"><time>{dayjs(m.created_at).format('HH:mm')}</time>{status}</span>}

@@ -1,9 +1,11 @@
 import { App, Button, Image, Spin } from 'antd'
 import { useQueryClient } from '@tanstack/react-query'
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import dayjs from 'dayjs'
 import { api, ApiError, fileUrl } from '../../api/client'
 import { useAuth } from '../../app/auth'
+import { CallTo } from '../call/CallLine'
+import { dial, useCall } from '../call/engine'
 import { isStill, Keep, useClosing, useRise, useStable } from '../../app/motion'
 import { useMobile } from '../../app/useMobile'
 import { TaskForm } from '../hrm/tasks/TaskDetail'
@@ -318,7 +320,11 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
     return l.filter((x): x is Action => !!x).map((x) => ({ ...x, f: () => { setAct(null); x.f() } }))
   }
 
+  const inCall = !!useCall()
+  const callTo = useMemo(() => (d?.can_call && room?.peer_id ? (video: boolean) => { dial(id, { id: room.peer_id!, name: room.peer_name ?? '', dept: room.peer_dept ?? '' }, video) } : null), [d?.can_call, id, room?.peer_id, room?.peer_name, room?.peer_dept])
+
   return (
+    <CallTo.Provider value={callTo}>
     <section ref={sec} className={'ch-th' + (mobile ? ' full' : '') + (quiet ? ' calm' : '') + (out ? ' leaving' : '')} aria-hidden={out || undefined} aria-label={title ? `Trò chuyện: ${title}` : 'Trò chuyện'} data-testid="chat-thread">
       <header>
         {mobile && <button className="ch-ib" aria-label="Quay lại" onClick={onBack}><Ic n="back" s={26} w={2.2} /></button>}
@@ -329,6 +335,8 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
             {ask && (d!.in_team ? `Hỏi ${room!.team_name}${room!.peer_dept ? ', ' + room!.peer_dept : ''}` : room!.status === 'DOING' ? `${room!.assignee_name} đang trả lời` : `${d!.members.length - 1} người cùng nhận tin`)}
             {room?.kind === 'DM' && (room.online ? 'Đang mở app' : room.peer_dept || 'Nhắn riêng')}
           </span></span></button>
+        {callTo && <button className="ch-ib" aria-label="Gọi thoại" disabled={inCall} onClick={() => callTo(false)} data-testid="call-voice"><Ic n="phone" s={23} /></button>}
+        {callTo && <button className="ch-ib" aria-label="Gọi video" disabled={inCall} onClick={() => callTo(true)} data-testid="call-video"><Ic n="video" s={25} /></button>}
         {onInfo && <button className="ch-ib" aria-label="Thông tin" onClick={onInfo} data-testid="chat-info"><Ic n="info" /></button>}
       </header>
       {ask && d!.in_team && (
@@ -414,5 +422,6 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
       <Keep>{job && <TaskForm id={null} heading="Giao thành việc" init={{ title: taskTitle(job.body), description: job.body ? `${job.body}\n\n(Từ tin nhắn của ${job.sender_name})` : `Từ tin nhắn của ${job.sender_name}` }} onClose={() => setJob(null)}
         onSaved={(t) => { setJob(null); if (t && d?.can_send) send('', [], { kind: 'TASK', id: t.id, title: t.task_no, sub: '', feature: '1303', link: `/f/1303?task=${t.id}` }, job) }} />}</Keep>
     </section>
+    </CallTo.Provider>
   )
 }

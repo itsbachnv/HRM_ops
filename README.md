@@ -148,3 +148,12 @@ make up        # db + app + caddy (đặt DOMAIN, JWT_SECRET, COOKIE_SECURE=true
 ```
 
 Sao lưu: `deploy/backup.sh` (pg_dump + file ảnh, giữ 14 bản) — đặt cron hằng đêm.
+
+## Gọi thoại, gọi video
+
+Có sẵn trong tin nhắn riêng, cần mở app qua HTTPS. Hai máy cùng Wi-Fi thường gọi được ngay. Hai máy ở hai mạng khác nhau, nhất là 4G, cần một máy chủ chuyển tiếp (TURN). Chọn một trong hai cách, đặt biến trong `.env` rồi khởi động lại:
+
+- **Cloudflare Realtime TURN** (không phải dựng máy chủ, tính tiền theo dung lượng): vào Cloudflare, mục Realtime › TURN Server, tạo khóa, rồi đặt `CF_TURN_KEY_ID`, `CF_TURN_KEY_SECRET`. Bản thử trên Phà dùng biến bí mật `THU_CF_TURN_KEY_ID`, `THU_CF_TURN_KEY_SECRET`.
+- **coturn tự dựng** (cần máy có IP công khai, mở cổng 3478 và dải cổng chuyển tiếp): chạy coturn với `--use-auth-secret --static-auth-secret=<bí mật>`, rồi đặt `RTC_TURN=turn:<địa chỉ>:3478?transport=udp,turn:<địa chỉ>:3478?transport=tcp` và `RTC_TURN_SECRET=<bí mật>`.
+
+Lúc khởi động, nhật ký báo "chưa có máy chủ TURN" nếu chưa đặt. Kiểm thử: `npx playwright test --project=call`; có TURN thì thêm `E2E_RELAY=1` để thử riêng đường chuyển tiếp.

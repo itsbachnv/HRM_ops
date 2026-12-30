@@ -1435,6 +1435,14 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 - **Thông tin phòng**: ảnh và tệp đã gửi (`GET /chat/rooms/{id}/files`, chỉ người trong phòng), tìm trong phòng, tắt báo. **Chuyển tiếp** một lần tới tối đa 10 nơi.
 - **Hạn lưu ảnh, tệp**: 1005 `CHAT_FILE_DAYS`, mặc định 0 = giữ mãi; từ 32 ngày trở lên thì mỗi giờ xóa hẳn tệp quá hạn, trừ tệp còn được dùng ở phiếu cân hoặc tin chuyển tiếp mới hơn.
 - Tệp đính kèm ở mọi màn chỉ nhận tệp do chính người đó tải lên (`platform.OwnFile`), để không gắn số tệp bất kỳ rồi mở đọc trộm.
+- **Gọi thoại, gọi video** (`frontend/src/features/call`, `backend/internal/chat/calls.go`, `backend/internal/rtc`): chỉ hai người, trong phòng `DM`; ai nhắn riêng được cho nhau thì gọi được. Tắt cả hệ thống ở 1005 `CHAT_CALL = 0`.
+  - Tiếng và hình đi thẳng giữa hai máy bằng WebRTC (mã hóa), **không ghi lại**. Máy chủ chỉ chuyển lời bắt tay qua WebSocket sẵn có (`t = call`, `t = sig`) và `POST /chat/calls…`; mỗi lời có số thứ tự, máy mất mạng lấy bù ở `GET /chat/calls/now`.
+  - Đổ chuông 45 giây ở mọi máy đang mở app, nghe ở một máy thì máy khác tắt. Máy đóng app nhận thông báo đẩy (trừ phòng đã tắt báo). Đang gọi thì người thứ ba nhận "đang bận".
+  - Kết quả là một tin có `card.kind = CALL`, `sub` = `OK / MISSED / CANCEL / REJECT / BUSY / FAIL`, `rows.sec` = số giây. Không thu hồi, không chuyển tiếp được. Cuộc gọi nhỡ tính là tin chưa đọc.
+  - Cuộc gọi đang diễn ra nằm trong bộ nhớ một tiến trình (như Hub). Khởi động lại máy chủ giữa chừng: hai bên vẫn nói tiếp được nhưng cuộc đó không có dòng ghi lại.
+  - Cần HTTPS. STUN mặc định của Cloudflare (Cloudflare thấy địa chỉ IP của máy gọi, không thấy nội dung). **Phải có TURN** thì hai máy ở hai mạng chặn nối thẳng (thường gặp ở 4G) mới gọi được: xem README, mục Gọi thoại, gọi video.
+  - Giới hạn của web trên iPhone: đóng app thì chỉ có thông báo, không đổ chuông liên tục như cuộc gọi điện thoại; không chọn được loa trong / loa ngoài; khóa màn hình hoặc sang app khác thì tiếng có thể ngắt.
+  - Chưa làm: gọi cả đội.
 - Chưa làm: thẻ phiếu tạm ứng (tạm ứng hiện là một dòng khấu trừ ở 1602, chưa có phiếu riêng).
 
 ---

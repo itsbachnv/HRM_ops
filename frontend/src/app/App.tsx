@@ -15,6 +15,7 @@ import { preload } from './screen'
 import { pickTabs } from '../layout/pickTabs'
 import { useChatSocket } from '../features/chat/socket'
 import { PushOpen } from '../features/chat/push'
+import { CallLayer } from '../features/call/CallLayer'
 
 function FeatureRoute() {
   const { code = '' } = useParams()
@@ -56,6 +57,7 @@ export function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <PushOpen />
+      {can('2101') && <CallLayer />}
       <Shell>
         <Stage tabs={['/', ...pickTabs(me.mobile_tabs, features).map((f) => f.route || `/f/${f.code}`)]}>
         {/* Một Suspense chung cho mọi màn: đang tải gói của màn mới thì giữ màn cũ, không nháy vòng xoay */}

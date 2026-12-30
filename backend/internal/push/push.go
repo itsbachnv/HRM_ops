@@ -52,6 +52,8 @@ type Note struct {
 	Body  string `json:"body"`
 	URL   string `json:"url"`
 	Tag   string `json:"tag"`
+	Call  bool   `json:"call,omitempty"` // đang đổ chuông: rung và giữ thông báo trên màn hình
+	TTL   int    `json:"-"`              // giây; 0 = mặc định. Cuộc gọi quá giờ chuông thì không báo nữa
 }
 
 type job struct {
@@ -210,12 +212,16 @@ func (s *Service) deliver(ctx context.Context, j job) {
 		return
 	}
 	body, _ := json.Marshal(j.note)
+	keep := ttl
+	if j.note.TTL > 0 {
+		keep = j.note.TTL
+	}
 	for _, x := range subs {
 		if u, err := url.Parse(x.Endpoint); j.skip[x.ID] || err != nil || !s.allow(u) {
 			continue
 		}
 		res, err := webpush.SendNotificationWithContext(ctx, body, &webpush.Subscription{Endpoint: x.Endpoint, Keys: webpush.Keys{Auth: x.Auth, P256dh: x.P256dh}},
-			&webpush.Options{HTTPClient: s.client, Subscriber: x.Origin, Topic: topic(j.note.Tag), TTL: ttl, Urgency: webpush.UrgencyHigh, VAPIDPublicKey: pub, VAPIDPrivateKey: priv})
+			&webpush.Options{HTTPClient: s.client, Subscriber: x.Origin, Topic: topic(j.note.Tag), TTL: keep, Urgency: webpush.UrgencyHigh, VAPIDPublicKey: pub, VAPIDPrivateKey: priv})
 		if err != nil {
 			slog.Warn("push: gửi lỗi", "sub", x.ID, "err", err)
 			continue

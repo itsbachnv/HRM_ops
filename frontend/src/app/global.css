@@ -589,3 +589,51 @@ html[data-hold] :is(.m-fab,.m-bar){display:none}
 .ch-full.pc.leaving{animation:fade-out .16s linear forwards}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}:not(.ant-spin-dot,.ant-spin-dot *,.anticon-spin,.anticon-spin *){animation-duration:.01ms!important;animation-delay:0s!important}}
 html[data-still] :is(.ch-th,.ch-list,.ch-full,.m-pop-mask,.m-pop-body){animation-duration:.01ms!important;transition-duration:.01ms!important}
+
+/* Gọi thoại, gọi video */
+.cl{--navy:#10203f;position:fixed;z-index:1200;color:#fff;background:var(--navy);font:14px/1.45 var(--font);display:flex;flex-direction:column}
+.cl button,.cl-mini,.cl-line button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}.cl :focus-visible,.cl-mini:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.cl.big{inset:0;height:100dvh;align-items:center;animation:cl-in .38s var(--e-ios)}.cl.big.leaving{animation:cl-out .3s var(--e-ios) forwards}
+/* Vừa bấm nghe: màn cuộc gọi thay thẳng màn chuông, không để lộ app phía sau */
+.cl.big.on{z-index:1201}.cl.big.on:not(.leaving){animation:none}
+@keyframes cl-in{from{opacity:0;transform:translateY(40px) scale(.96)}}@keyframes cl-out{to{opacity:0;transform:translateY(40px) scale(.96)}}
+.cl h1{margin:0;font:700 27px/1.25 var(--font-head);letter-spacing:-.02em;color:#fff}.cl p{margin:0}
+.cl-st{font-size:17px;font-variant-numeric:tabular-nums;color:#d3e2ff}
+.cl-who{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;padding:72px 24px 0}.cl-who>div{display:grid;gap:5px}.cl-who p{font-size:17px;color:#d3e2ff}
+.cl-ring{position:relative;border-radius:50%}.cl-ring::before{content:'';position:absolute;inset:0;border-radius:50%;background:#7fb0ff;animation:cl-ring 1.6s ease-out infinite}.cl-ring.off::before{display:none}.cl-ring .ch-av{position:relative}
+@keyframes cl-ring{from{opacity:.5}to{opacity:0;transform:scale(1.6)}}
+.cl>header{position:relative;z-index:2;width:100%;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 0}
+.cl .cl-ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(8,18,40,.5);flex:none}
+.cl-tag{display:flex;align-items:center;gap:10px;min-width:0;height:48px;padding:0 18px;border-radius:24px;background:rgba(8,18,40,.6)}.cl-tag b{font:600 16px var(--font-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cl-tag .cl-st{font-size:15px;white-space:nowrap}
+.cl>footer{position:relative;z-index:2;width:100%;display:flex;justify-content:center;gap:6px;padding:20px 0 calc(30px + env(safe-area-inset-bottom));background:rgba(8,18,40,.5);margin-top:auto}
+.cl .cl-b{display:grid;justify-items:center;gap:8px;width:84px;font-size:13.5px;font-weight:500}.cl-b>span{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;transition:background-color var(--t-fast),color var(--t-fast),transform var(--t-fast)}
+.cl-b:active>span{transform:scale(.94)}.cl-b.on>span{background:#fff;color:var(--navy)}.cl-b.red>span{background:#c4291d;color:#fff}.cl-b.red svg{transform:rotate(135deg)}.cl-b.white>span{background:#fff;color:#137a4b}.cl-b.green>span{background:#1c8a58}.cl-b:disabled{opacity:.45;cursor:default}
+.cl-ans{width:100%;display:grid;gap:34px;padding:0 24px calc(48px + env(safe-area-inset-bottom))}.cl-ans>div{display:flex;justify-content:space-around}.big .cl-ans .cl-b>span{width:76px;height:76px}
+.cl .cl-later{justify-self:center;height:48px;padding:0 22px;border-radius:24px;background:rgba(255,255,255,.14);display:flex;align-items:center;gap:10px;font-weight:600;font-size:15.5px}
+.cl-far{position:absolute;inset:0;background:#0a152b}.cl video{display:block;width:100%;height:100%;object-fit:cover;background:#0a152b}.cl video.mir{transform:scaleX(-1)}
+.cl.big .cl-far video{object-fit:contain}
+.cl-near{position:absolute;z-index:2;right:16px;top:calc(76px + env(safe-area-inset-top));width:108px;height:152px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.55);transition:width .38s var(--e-ios),height .38s var(--e-ios),top .38s var(--e-ios),right .38s var(--e-ios),border-radius .38s,opacity .3s}
+/* Bên kia chưa có hình: camera của mình làm nền mờ */
+.cl.big:not(.v) .cl-near{z-index:0;inset:0 0 auto auto;width:100%;height:100%;border-radius:0;box-shadow:none;opacity:.4}
+.cl .cl-note{position:relative;z-index:2;display:flex;align-items:center;gap:8px;margin:0 16px 14px;padding:9px 16px;border-radius:18px;background:rgba(8,18,40,.7);font-size:14.5px;text-align:center}
+.cl.v.big .cl-note{margin-top:auto}.cl.v.big .cl-note~footer{margin-top:0}
+.cl .cl-shot{position:absolute;z-index:2;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);height:52px;padding:0 22px 0 18px;border-radius:26px;background:#fff;color:#0f1e3a;display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;white-space:nowrap}
+.cl.v.big .cl-note{margin-bottom:72px}
+/* Máy tính: hộp nhỏ ở góc, vẫn làm việc được */
+.cl.card{border:0;right:24px;bottom:24px;width:400px;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px rgba(15,30,58,.35);animation:cl-side .34s var(--e-ios)}.cl.card.leaving{animation:cl-side-out .26s var(--e-ios) forwards}
+@keyframes cl-side{from{opacity:0;transform:translateX(40px)}}@keyframes cl-side-out{to{opacity:0;transform:translateX(40px)}}
+.cl.card.in{top:24px;bottom:auto;padding:20px;gap:18px}.cl.card .cl-who{flex-direction:row;text-align:left;gap:14px;padding:0}.cl.card h1{font-size:18px}.cl.card .cl-who p,.cl.card .cl-st{font-size:14.5px}
+.cl.card .cl-ans{padding:0;gap:14px}.cl.card .cl-later{order:2;height:40px;background:none;color:#d3e2ff}
+.cl.card:not(.in) .cl-who{flex:none;padding:16px 64px 6px 18px}.cl.card>header{position:absolute;right:10px;top:10px;width:auto;padding:0}.cl.card .cl-ib{width:40px;height:40px}
+.cl.card .cl-far{position:relative;inset:auto;height:260px;flex:none}.cl.card .cl-near{right:12px;top:178px;width:104px;height:70px;border-radius:12px}.cl.card .cl-far.own .cl-near{inset:0;width:100%;height:100%;border-radius:0;box-shadow:none}
+.cl.card>footer{padding:12px 0 16px;background:none}.cl.card:not(.in) .cl-b>span{width:50px;height:50px}.cl.card:not(.in) .cl-b svg{width:22px;height:22px}
+.cl.card .cl-shot{bottom:auto;top:12px;left:12px;transform:none;height:40px;padding:0 14px 0 12px;font-size:14px}
+/* Thu nhỏ trên điện thoại */
+.cl-mini{position:fixed;z-index:1190;top:calc(68px + env(safe-area-inset-top));right:12px;height:44px;padding:0 16px!important;border-radius:22px;background:#137a4b!important;color:#fff!important;display:flex;align-items:center;gap:8px;font:600 15px var(--font)!important;font-variant-numeric:tabular-nums;box-shadow:0 6px 20px rgba(15,30,58,.3);animation:pop-in .24s var(--e-ios)}
+.cl-mini.leaving{animation:pop-out .16s linear forwards}
+.cl-mini.v{width:104px;height:148px;padding:0!important;border-radius:18px;overflow:hidden;background:#0a152b!important}.cl-mini.v video{width:100%;height:100%;object-fit:cover}.cl-mini.v span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;text-shadow:0 1px 4px #000}
+/* Dòng cuộc gọi trong đoạn chat */
+.cl-line{width:262px;max-width:100%;border:1px solid #d9e0ea;border-radius:20px;background:#fff;color:var(--ink);overflow:hidden}
+.cl-line .h{display:flex;align-items:center;gap:12px;padding:12px 14px}.cl-line .h>span{display:grid;gap:1px}.cl-line i{width:42px;height:42px;border-radius:50%;background:var(--brand-tint);color:var(--brand);display:grid;place-items:center;flex:none}.cl-line b{font-size:15.5px;font-weight:600}.cl-line small{font-size:13.5px;color:var(--muted)}
+.cl-line.bad b{color:var(--bad)}.cl-line.bad i{background:var(--bad-bg);color:var(--bad)}.cl-line button{display:block;width:100%;height:44px;border-top:1px solid var(--hair,#e8ecf2);color:var(--brand);font-weight:600;font-size:15px}
+.ch-ib:disabled{opacity:.4;cursor:default}

@@ -3,8 +3,9 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { api, getToken } from '../../api/client'
 import { useAuth } from '../../app/auth'
 import { pushId, pushResume } from './pushClient'
+import type { CallEvent } from '../call/engine'
 
-export type ChatEvent = { t: 'ready' | 'room' | 'read' | 'list'; room?: number }
+export type ChatEvent = { t: 'ready' | 'room' | 'read' | 'list' | 'call' | 'sig'; room?: number } & CallEvent
 
 const subs = new Set<(e: ChatEvent) => void>()
 const stateSubs = new Set<() => void>()
@@ -57,7 +58,7 @@ export function useChatSocket() {
         let e: ChatEvent
         try { e = JSON.parse(ev.data) } catch { return }
         if (e.t === 'ready') { wait = 1000; setLive(true); report(); pushResume().then(report) }
-        refreshList()
+        if (e.t !== 'call' && e.t !== 'sig') refreshList()
         subs.forEach((f) => f(e))
       }
       s.onclose = async (ev) => {

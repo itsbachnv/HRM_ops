@@ -14,8 +14,10 @@ import (
 
 // Event chỉ báo "có gì đó đổi ở phòng này"; nội dung máy khách lấy qua API nên luôn được kiểm tra quyền lại.
 type Event struct {
-	T    string `json:"t"` // room: có tin / đổi tin; read: có người đọc; list: danh sách phòng đổi
-	Room int64  `json:"room,omitempty"`
+	T    string    `json:"t"` // room: có tin / đổi tin; read: có người đọc; list: danh sách phòng đổi
+	Room int64     `json:"room,omitempty"`
+	Call *CallView `json:"call,omitempty"` // call: cuộc gọi đổi trạng thái
+	Sig  *sigEvent `json:"sig,omitempty"`  // sig: lời bắt tay của cuộc gọi
 }
 
 type conn struct {

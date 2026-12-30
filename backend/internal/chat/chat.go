@@ -18,6 +18,7 @@ import (
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/push"
 	"hrm-ops/internal/rbac"
+	"hrm-ops/internal/rtc"
 )
 
 const (
@@ -40,6 +41,8 @@ type Service struct {
 	// ToTickets đưa ảnh vào soát phiếu cân (phân hệ 15).
 	ToTickets func(ctx context.Context, p *rbac.Principal, fileIDs []int64) (created int, dup string, err error)
 	FileDir   string
+	RTC       *rtc.Service
+	calls     calls
 }
 
 func (s *Service) Module() module.Module {
@@ -80,6 +83,11 @@ func (s *Service) routes(r chi.Router) {
 	r.Post("/chat/messages/{id}/react", s.h(rbac.View, s.react))
 	r.Post("/chat/messages/{id}/recall", s.h(rbac.Add, s.recall))
 	r.Get("/chat/teams", s.h(rbac.View, s.teams))
+	r.Get("/chat/calls/now", s.h(rbac.View, s.callNow))
+	r.Post("/chat/calls", s.h(rbac.Add, s.callStart))
+	r.Post("/chat/calls/{id}/answer", s.h(rbac.View, s.callAnswer))
+	r.Post("/chat/calls/{id}/hang", s.h(rbac.View, s.callHang))
+	r.Post("/chat/calls/{id}/signal", s.h(rbac.View, s.callSignal))
 	r.Get("/chat/cards", s.h(rbac.View, s.cards))
 	r.Post("/chat/messages/{id}/forward", s.h(rbac.Add, s.forward))
 	r.Post("/chat/messages/{id}/tickets", s.h(rbac.Add, s.tickets))
@@ -388,7 +396,7 @@ func (s *Service) room(w http.ResponseWriter, r *http.Request, p *rbac.Principal
 			pinned = &l[0]
 		}
 	}
-	platform.OK(w, map[string]any{"room": rs[0], "members": ms, "pinned": pinned, "can_send": a.canSend(p), "closed": a.Closed,
+	platform.OK(w, map[string]any{"room": rs[0], "members": ms, "pinned": pinned, "can_send": a.canSend(p), "can_call": a.Kind == "DM" && a.canSend(p) && s.callsOn(ctx), "closed": a.Closed,
 		"in_team": a.inTeam(p.UserID), "can_manage": a.Kind == "TEAM" && !a.Closed && (a.Lead || p.Can("2102", rbac.Edit))})
 	return nil
 }
@@ -610,6 +618,9 @@ func (s *Service) post(ctx context.Context, p *rbac.Principal, id int64, in draf
 				FROM chat_message m JOIN sys_user u ON u.id = m.sender_id LEFT JOIN hr_employee e ON e.id = u.employee_id
 				WHERE m.id = $1 AND m.recalled_at IS NULL FOR SHARE OF m`, in.Forward).Scan(&in.Body, &in.Card, &in.fwdName, &files); err != nil {
 				return platform.NotFound("Tin nhắn không còn")
+			}
+			if in.Card != nil && in.Card.Kind == "CALL" {
+				return platform.BadRequest("Không chuyển tiếp được dòng cuộc gọi")
 			}
 			if in.Body == "" && in.Card == nil && files == 0 {
 				return platform.BadRequest("Tệp trong tin này đã hết hạn lưu")
@@ -890,12 +901,15 @@ func (s *Service) react(w http.ResponseWriter, r *http.Request, p *rbac.Principa
 // recall xóa hẳn nội dung và liên kết tệp, chỉ để lại dấu "đã thu hồi".
 func (s *Service) recall(w http.ResponseWriter, r *http.Request, p *rbac.Principal) error {
 	return s.touch(w, r, p, func(ctx context.Context, tx pgx.Tx, id int64) error {
-		var mine, fresh bool
-		if err := tx.QueryRow(ctx, `SELECT sender_id = $2, created_at > now() - make_interval(hours => $3) FROM chat_message WHERE id = $1`, id, p.UserID, recallHours).Scan(&mine, &fresh); err != nil {
+		var mine, fresh, call bool
+		if err := tx.QueryRow(ctx, `SELECT sender_id = $2, created_at > now() - make_interval(hours => $3), COALESCE(card->>'kind' = 'CALL', false) FROM chat_message WHERE id = $1`, id, p.UserID, recallHours).Scan(&mine, &fresh, &call); err != nil {
 			return err
 		}
 		if !mine {
 			return platform.Forbidden("Chỉ thu hồi được tin của mình")
+		}
+		if call {
+			return platform.BadRequest("Không thu hồi được dòng cuộc gọi")
 		}
 		if !fresh {
 			return platform.BadRequest("Chỉ thu hồi được tin trong %d giờ", recallHours)

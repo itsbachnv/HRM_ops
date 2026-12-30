@@ -17,7 +17,7 @@ export type Msg = {
 /** Bản ghi gửi kèm tin; thông tin chụp lại lúc gửi. */
 export type Card = { kind: string; id: number; title: string; sub: string; feature: string; link: string; name?: string; rows?: [string, string][] }
 export type Member = { id: number; name: string; dept: string; last_read_id: number; is_lead: boolean; online: boolean }
-export type RoomInfo = { room: Room; members: Member[]; pinned: Msg | null; can_send: boolean; closed: boolean; in_team: boolean; can_manage: boolean }
+export type RoomInfo = { room: Room; members: Member[]; pinned: Msg | null; can_send: boolean; can_call: boolean; closed: boolean; in_team: boolean; can_manage: boolean }
 export type RoomFile = FileRef & { message_id: number; created_at: string; sender_name: string }
 export type Hit = { id: number; room_id: number; sender_id: number; sender_name: string; body: string; created_at: string; room_name: string }
 export type Person = { id: number; name: string; dept: string; online: boolean }

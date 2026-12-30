@@ -20,6 +20,18 @@ const MinFileDays = 32
 // Start dọn ảnh và tệp quá hạn lưu (tham số CHAT_FILE_DAYS; 0 = giữ mãi).
 func (s *Service) Start(ctx context.Context) {
 	go func() {
+		t := time.NewTicker(15 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				s.sweep()
+			}
+		}
+	}()
+	go func() {
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
 		for {

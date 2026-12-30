@@ -17,6 +17,12 @@ type Admin struct {
 	Sync bool
 }
 
+// RTC: máy chủ hỗ trợ gọi thoại, gọi video (xem README, mục Gọi).
+type RTC struct {
+	STUN, TURN, TURNSecret string // RTC_STUN, RTC_TURN (cách nhau dấu phẩy), RTC_TURN_SECRET của coturn
+	CFKeyID, CFKeySecret   string // CF_TURN_KEY_ID, CF_TURN_KEY_SECRET
+}
+
 type Config struct {
 	AppPort         string
 	DBURL           string
@@ -35,6 +41,7 @@ type Config struct {
 	SeedDemo        bool
 	CookieSecure    bool
 	DevCORSOrigin   string
+	RTC             RTC
 }
 
 // LoadDotEnv đọc file .env (nếu có) vào biến môi trường, không ghi đè biến đã có.
@@ -110,5 +117,7 @@ func Load() Config {
 		SeedDemo:      get("SEED_DEMO", "false") == "true",
 		CookieSecure:  get("COOKIE_SECURE", "false") == "true",
 		DevCORSOrigin: get("DEV_CORS_ORIGIN", ""),
+		RTC: RTC{STUN: get("RTC_STUN", "stun:stun.cloudflare.com:3478"), TURN: get("RTC_TURN", ""), TURNSecret: get("RTC_TURN_SECRET", ""),
+			CFKeyID: get("CF_TURN_KEY_ID", ""), CFKeySecret: get("CF_TURN_KEY_SECRET", "")},
 	}
 }

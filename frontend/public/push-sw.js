@@ -4,6 +4,7 @@ self.addEventListener('push', (e) => {
   try { d = e.data.json() } catch { /* giữ mặc định */ }
   e.waitUntil(self.registration.showNotification(d.title || 'HRM-Ops', {
     body: d.body || 'Có tin nhắn mới', tag: d.tag || 'hrm', renotify: true, icon: '/icon-192.png', data: { url: d.url },
+    ...(d.call ? { requireInteraction: true, vibrate: [600, 400, 600, 400, 600, 400, 600] } : {}),
   }))
 })
 

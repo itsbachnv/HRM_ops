@@ -36,6 +36,7 @@ import (
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/procurement"
 	"hrm-ops/internal/push"
+	"hrm-ops/internal/rtc"
 	"hrm-ops/internal/suggest"
 	"hrm-ops/internal/system"
 	"hrm-ops/migrations"
@@ -118,7 +119,11 @@ func main() {
 	att := &attendance.Service{DB: db}
 	pushSvc := push.New(db)
 	pushSvc.Start(ctx)
-	chatSvc := &chat.Service{DB: db, Hub: chat.NewHub(), Verify: authSvc.Verify, Stop: ctx.Done(), Push: pushSvc, ToTickets: vehSvc.FromChat, FileDir: cfg.FileDir, Cards: map[string]module.CardFinder{}}
+	calls := &rtc.Service{STUN: rtc.List(cfg.RTC.STUN), TURN: rtc.List(cfg.RTC.TURN), Secret: cfg.RTC.TURNSecret, KeyID: cfg.RTC.CFKeyID, KeySecret: cfg.RTC.CFKeySecret}
+	if !calls.HasRelay() {
+		slog.Warn("Gọi thoại, gọi video: chưa có máy chủ TURN, hai máy ở hai mạng khác nhau (nhất là 4G) có thể không nối được")
+	}
+	chatSvc := &chat.Service{RTC: calls, DB: db, Hub: chat.NewHub(), Verify: authSvc.Verify, Stop: ctx.Done(), Push: pushSvc, ToTickets: vehSvc.FromChat, FileDir: cfg.FileDir, Cards: map[string]module.CardFinder{}}
 	chatSvc.Start(ctx)
 	mods := []module.Module{
 		chatSvc.Module(),

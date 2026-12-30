@@ -42,6 +42,9 @@ services:
       # AI đọc phiếu cân: thêm biến bí mật THU_LLM_API_KEY trên Phà rồi deploy lại là bật; bỏ biến là tắt
       EXTRACTOR: auto
       LLM_API_KEY: ${THU_LLM_API_KEY:-}
+      # Gọi thoại, gọi video qua 4G: thêm hai biến bí mật này trên Phà (README, mục Gọi thoại, gọi video)
+      CF_TURN_KEY_ID: ${THU_CF_TURN_KEY_ID:-}
+      CF_TURN_KEY_SECRET: ${THU_CF_TURN_KEY_SECRET:-}
       FILE_DIR: /data/files
       TZ: Asia/Ho_Chi_Minh
     volumes:
