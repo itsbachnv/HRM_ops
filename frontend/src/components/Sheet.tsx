@@ -12,10 +12,10 @@ export function SheetHead({ title, onClose }: { title: ReactNode; onClose: () =>
 }
 
 /** Khung trượt từ dưới lên (mobile) / hộp giữa màn (desktop), nút luôn nằm trong tầm ngón cái. */
-export function Sheet({ title, onClose, children, footer }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Sheet({ title, onClose, children, footer, wide }: { title: ReactNode; /** Khung có bảng nhiều cột */ wide?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const mobile = useMobile()
   return (
-    <Popup onMaskClick={onClose} className="m-sheet" bodyStyle={{ maxHeight: '92vh', display: 'flex', flexDirection: 'column', ...(mobile ? {} : { maxWidth: 560, margin: '0 auto', left: 0, right: 0 }) }}>
+    <Popup onMaskClick={onClose} className="m-sheet" bodyStyle={{ maxHeight: '92vh', display: 'flex', flexDirection: 'column', ...(mobile ? {} : { maxWidth: wide ? 900 : 560, margin: '0 auto', left: 0, right: 0 }) }}>
       <SheetHead title={title} onClose={onClose} />
       <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>{children}</div>
       <div className="tv-foot">{footer ?? <Button onClick={onClose}>Đóng</Button>}</div>

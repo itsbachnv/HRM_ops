@@ -16,6 +16,8 @@
     "@fontsource-variable/inter": "^6.0.1",
     "@fontsource/be-vietnam-pro": "^6.0.1",
     "@tanstack/react-query": "^5.108.9",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "antd": "^5.29.3",
     "antd-mobile": "^5.43.0",
     "dayjs": "^1.11.23",

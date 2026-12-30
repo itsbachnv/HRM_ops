@@ -16,13 +16,3 @@ export function WmsLinkPage() {
     </div>
   )
 }
-
-/** 1702 Đồng bộ WMS (giai đoạn sau) */
-export function WmsSyncPage() {
-  return (
-    <div>
-      <PageHeader code="1702" title="Đồng bộ WMS" />
-      <Result status="warning" title="Chưa triển khai" subTitle="Đồng bộ chứng từ nhập/xuất với WMS sẽ làm ở giai đoạn sau. Hiện tại có thể ghi số chứng từ WMS trên chuyến bốc xếp / phiếu cân." />
-    </div>
-  )
-}

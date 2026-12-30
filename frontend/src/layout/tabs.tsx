@@ -8,7 +8,7 @@ import { pickTabs } from './pickTabs'
 const SHORT: Record<string, string> = {
   1009: 'Thông báo', 1101: 'Chấm công', 1102: 'Chấm bù', 1103: 'Duyệt bù', 1104: 'Bảng công', 1108: 'Thời vụ', 1201: 'Nhân sự', 1301: 'Lịch', 1303: 'Công việc',
   1401: 'Chuyến', 1404: 'Chi trả', 1501: 'Xe hàng', 1502: 'Soát phiếu', 1503: 'DS xe', 1504: 'Báo cáo xe', 1505: 'Duyệt phiếu', 1506: 'Bảng kê', 1603: 'Bảng lương', 1605: 'Lương TV',
-  1701: 'Kho', 1802: 'Cơ hội', 1901: 'Mua hàng', 1902: 'Đơn đặt', 1903: 'Báo giá', 1904: 'Nhà CC', 1905: 'Hóa đơn', 2001: 'Xuất bán', 2002: 'Công nợ',
+  1701: 'WMS', 1711: 'Tồn kho', 1712: 'Nhập kho', 1713: 'Xuất kho', 1714: 'Chuyển kho', 1717: 'Vị trí', 1718: 'Mặt hàng', 1802: 'Cơ hội', 1901: 'Mua hàng', 1902: 'Đơn đặt', 1903: 'Báo giá', 1904: 'Nhà CC', 1905: 'Hóa đơn', 2001: 'Xuất bán', 2002: 'Công nợ',
 }
 const FILLED: Record<string, ReactNode> = { 2101: <MessageFilled />, 1303: <CheckSquareFilled />, 1302: <CheckSquareFilled />, 1101: <ClockCircleFilled />, 1501: <CarFilled /> }
 

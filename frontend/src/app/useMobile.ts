@@ -6,7 +6,8 @@ export function useMobile() {
   const [m, setM] = useState(() => window.matchMedia(q).matches)
   useEffect(() => {
     const mq = window.matchMedia(q)
-    const h = () => setM(mq.matches)
+    // Lúc in, trình duyệt tính theo bề rộng tờ giấy: không đổi bố cục, nếu không khung đang in bị gỡ mất
+    const h = () => { if (!window.matchMedia('print').matches) setM(mq.matches) }
     mq.addEventListener('change', h)
     return () => mq.removeEventListener('change', h)
   }, [])

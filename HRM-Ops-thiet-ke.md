@@ -202,7 +202,12 @@ flowchart LR
 | 1605 | Lương thời vụ | Màn riêng | Tính theo khoảng ngày bất kỳ, trả từng người, hủy phiếu *(mục 20)* |
 | **17** | **Kho** (hệ thống kho hiện có) | | |
 | 1701 | Mở hệ thống kho | Liên kết | |
-| 1702 | Đồng bộ phiếu nhập/xuất | Màn riêng | Giai đoạn 2 |
+| 1711 | Tồn kho | Màn riêng | Theo mặt hàng, lô, vị trí; quét mã để tra; xuất Excel |
+| 1712 | Nhập kho | Màn riêng | Phiếu nhập, nhập tồn đầu kỳ từ Excel, in tem |
+| 1713 | Xuất kho | Màn riêng | Tự chia lô theo FIFO / LIFO / FEFO |
+| 1714 | Chuyển kho | Màn riêng | Giữa các vị trí hoặc giữa các kho |
+| 1717 | Kho & vị trí | Màn riêng | Khu, kệ, ô; sức chứa; tem QR |
+| 1718 | Mặt hàng kho | Màn riêng | Theo dõi lô / serial, quy cách cất |
 | **18** | **CRM** | | |
 | 1801 | Khách hàng | Màn riêng | Danh bạ khách hàng |
 | 1802 | Cơ hội & chăm sóc | Màn riêng | Pipeline, dự báo và hoạt động follow-up |
@@ -643,6 +648,13 @@ THỰC LĨNH (nháp)  = Lương theo công + OT + Phụ cấp + Bốc xếp − 
 ### 7.8 Kho (17xx)
 
 - **Giai đoạn 1:** menu 1701 mở hệ thống kho hiện có (tab mới). Chuyến hàng và phiếu cân có trường **số phiếu kho** để đối chiếu bằng tay.
+- **Kho trong app (đợt 1, migration 00035):** mã nguồn `backend/internal/kho/wms/`, `frontend/src/features/kho/wms/`. Nghiệp vụ theo đặc tả WMS của NFactory (nhánh `fix/wms-layout-stocktake`).
+  - Trạng thái phiếu: Nháp → Chờ duyệt → Sẵn sàng → Hoàn tất (không quay lại được). Phiếu nhập, xuất lùi được từng bước trước khi hoàn tất; phiếu chuyển thì không. Gửi duyệt cần quyền sửa; duyệt, hoàn tất, trả về cần thêm quyền duyệt.
+  - Tồn chỉ đổi khi hoàn tất. Phiếu xuất và phiếu chuyển đã duyệt thì giữ hàng. Mọi biến động ghi vào sổ `wh_move`; tổng sổ của một lô luôn bằng tồn của lô.
+  - Tham số ở 1005: `WH_CAP_VOLUME/WEIGHT/SIZE/STRUCT` (OFF / WARN / BLOCK), `WH_ISSUE_ORDER` (thứ tự xuất), `WH_CODE_SOURCE` (số lô, serial của nhà CC hay tự sinh).
+  - Mã quét: tem vị trí `…/f/1711?u=<id>`, tem hàng `Mã hàng: X; Lô/Serial: Y; Số lượng: Z`, GTIN / GS1, mã hàng, số lô, serial. Nhận bằng camera, máy quét cầm tay hoặc gõ tay.
+  - Dữ liệu bắt đầu trống; tồn đầu kỳ nhập từ Excel thành phiếu nhập nháp.
+  - Chưa làm: kiểm kê và Quick Scan (đợt 2); yêu cầu vật tư, lịch tồn, tổng quan, nhật ký (đợt 3); sơ đồ 2D/3D (đợt 4). Không làm RFID và phần cần lệnh sản xuất / BOM.
 - **Giai đoạn 2:** API đồng bộ phiếu nhập/xuất (nếu hệ thống kho có API) → tự gợi ý ghép chuyến hàng ↔ phiếu kho theo biển số + ngày.
 
 ### 7.9 Giao diện web & mobile (PWA)
@@ -1244,7 +1256,7 @@ Các điểm dưới đây đã được đồng ý (“mọi đề xuất và m
 - Phiếu cân: “Tạo chuyến” trả về dữ liệu điền sẵn (ngày, xe, tài xế, KL tấn, loại hàng đoán theo tên hàng) để người dùng chọn đội rồi lưu — không tự tạo chuyến khi chưa có đội.
 - Biển số tự chuẩn hóa: `29c 12345` → `29C-123.45`, `51C123456` → `51C1-234.56`, `30A1234` → `30A-1234`.
 - Lương: khóa bảng lương (1603 P) **chỉ khi kỳ công đã khóa (1106)**; khi khóa, các dòng bốc xếp “vào lương” được đánh dấu đã trả (kiểm tra lại không bị trả tiền mặt trong lúc chờ). Mở khóa kỳ công bị chặn nếu bảng lương kỳ đó đã khóa. Phiếu lương 1604 chỉ hiện khi bảng lương đã khóa (kế toán xem được bản nháp). Thực lĩnh nháp có thể âm (vd tạm ứng lớn) — để kế toán xử lý.
-- 1702 (đồng bộ WMS) mới là màn giữ chỗ — làm ở giai đoạn 2.
+- 1702 (đồng bộ WMS) đã ẩn: kho được làm thẳng trong app ở 1711–1718.
 
 ## 16. Kiểm thử
 
