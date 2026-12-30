@@ -37,7 +37,7 @@ export function ScanBar({ onScan, placeholder = 'Quét hoặc gõ mã rồi Ente
 
 const FORMATS = ['qr_code', 'code_128', 'ean_13', 'ean_8', 'upc_a', 'data_matrix', 'code_39']
 
-function CameraSheet({ onClose, onCode, last }: { onClose: () => void; onCode: (c: string) => void; last: { ok: boolean; t: string } | null }) {
+export function CameraSheet({ onClose, onCode, last }: { onClose: () => void; onCode: (c: string) => void; last: { ok: boolean; t: string } | null }) {
   const video = useRef<HTMLVideoElement>(null)
   const [err, setErr] = useState('')
   useEffect(() => {

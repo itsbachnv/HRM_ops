@@ -54,6 +54,9 @@ type itemInput struct {
 	Active    *bool    `json:"is_active"`
 }
 
+// Check cho phân hệ bán hàng tạo mặt hàng kho.
+func (in_ *itemInput) Check() error { return in_.check() }
+
 func (in_ *itemInput) check() error {
 	for _, x := range []struct {
 		v *string

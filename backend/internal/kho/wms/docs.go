@@ -77,6 +77,9 @@ func (s *Service) saveDoc(w http.ResponseWriter, r *http.Request) error {
 		if err := s.DB.QueryRow(r.Context(), `SELECT kind FROM wh_doc WHERE id = $1`, id).Scan(&v.Kind); err != nil {
 			return err
 		}
+		if err := notSale(r.Context(), s.DB, []int64{id}); err != nil {
+			return err
+		}
 	}
 	if codeOf[v.Kind] == "" {
 		return platform.BadRequest("Loại phiếu không hợp lệ")
@@ -647,6 +650,9 @@ func (s *Service) stepDocs(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx := r.Context()
 	var codes []string
+	if err := notSale(ctx, s.DB, v.IDs); err != nil {
+		return err
+	}
 	err = platform.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if err := lock(ctx, tx); err != nil {
 			return err
@@ -801,6 +807,9 @@ func (s *Service) deleteDoc(w http.ResponseWriter, r *http.Request) error {
 	}
 	p, err := need(r, codeOf[kind], rbac.Delete)
 	if err != nil {
+		return err
+	}
+	if err := notSale(ctx, s.DB, []int64{id}); err != nil {
 		return err
 	}
 	if err := platform.InTx(ctx, s.DB, func(tx pgx.Tx) error {

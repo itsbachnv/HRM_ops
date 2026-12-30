@@ -23,7 +23,7 @@ import (
 type Service struct{ DB *pgxpool.Pool }
 
 func (s *Service) Module() module.Module {
-	return module.Module{Codes: []string{"20"}, Routes: s.Routes}
+	return module.Module{Codes: []string{"20"}, Routes: s.Routes, Badges: s.badges}
 }
 
 func (s *Service) Routes(r chi.Router) {
@@ -39,6 +39,38 @@ func (s *Service) Routes(r chi.Router) {
 	r.Put("/sales/debts/{id}", platform.H(s.updateAccount))
 	r.Post("/sales/receipts", platform.H(s.createReceipt))
 	r.Post("/sales/receipts/{id}/cancel", platform.H(s.cancelReceipt))
+	h := platform.H
+	r.Get("/sales/shops", h(s.shops))
+	r.Post("/sales/shops", h(s.saveShop))
+	r.Get("/sales/products", h(s.products))
+	r.Post("/sales/products", h(s.saveProduct))
+	r.Delete("/sales/products/{id}", h(s.deleteProduct))
+	r.Post("/sales/products/from-items", h(s.fromItems))
+	r.Get("/sales/products/template", h(s.productTemplate))
+	r.Post("/sales/products/import", h(s.importProducts))
+	r.Get("/sales/catalog", h(s.catalog))
+	r.Get("/sales/serials", h(s.serials))
+	r.Get("/sales/prices", h(s.prices))
+	r.Post("/sales/prices", h(s.savePrice))
+	r.Delete("/sales/prices/{id}", h(s.deletePrice))
+	r.Get("/sales/bills", h(s.bills))
+	r.Get("/sales/bills/{id}", h(s.bill))
+	r.Post("/sales/bills", h(s.saveOrder))
+	r.Post("/sales/bills/{id}/step", h(s.stepOrder))
+	r.Post("/sales/bills/{id}/deliver", h(s.deliver))
+	r.Post("/sales/bills/{id}/pay", h(s.payOrder))
+	r.Post("/sales/bills/{id}/return", h(s.giveBack))
+	r.Post("/sales/bills/{id}/einvoice", h(s.einvoice))
+	r.Get("/sales/pos", h(s.posState))
+	r.Post("/sales/pos", h(s.savePOS))
+	r.Post("/sales/pos/{id}/void", h(s.voidTicket))
+	r.Post("/sales/pos/{id}/move", h(s.moveTicket))
+	r.Post("/sales/shifts", h(s.openShift))
+	r.Post("/sales/shifts/{id}/close", h(s.closeShift))
+	r.Get("/sales/kitchen", h(s.kitchen))
+	r.Post("/sales/kitchen", h(s.kitchenDone))
+	r.Get("/sales/warranty", h(s.warranty))
+	r.Get("/sales/report", h(s.report))
 }
 
 // requireDebt: công nợ là số liệu toàn công ty, phạm vi hẹp hơn ALL thì không xem được.
@@ -84,7 +116,7 @@ func method(m string) error {
 
 func (s *Service) customers(w http.ResponseWriter, r *http.Request) error {
 	p := rbac.From(r.Context())
-	if !p.Can("2001", rbac.View) && !p.Can("2002", rbac.View) {
+	if canAny(p, rbac.View, "2001", "2002", "2004", "2005", "2010") != nil {
 		return platform.Forbidden("Không có quyền")
 	}
 	rows, err := s.DB.Query(r.Context(), `SELECT c.id, c.name, COALESCE(c.phone,''), COALESCE(c.address,''),
@@ -118,7 +150,7 @@ func (s *Service) customers(w http.ResponseWriter, r *http.Request) error {
 func (s *Service) addCustomer(w http.ResponseWriter, r *http.Request) error {
 	p := rbac.From(r.Context())
 	ctx := r.Context()
-	if !p.Can("2001", rbac.Add) && !p.Can("2002", rbac.Add) {
+	if canAny(p, rbac.Add, "2001", "2002", "2004", "2010") != nil {
 		return platform.Forbidden("Không có quyền thêm khách")
 	}
 	var in struct {
@@ -606,15 +638,15 @@ func (s *Service) debts(w http.ResponseWriter, r *http.Request) error {
 	}
 	// Tiền thu trừ dần vào phiếu cũ nhất, nên quá hạn = phần nợ vượt quá các phiếu còn trong hạn.
 	rows, err := s.DB.Query(ctx, `WITH x AS (
-		SELECT c.id, c.name, COALESCE(c.phone,'') phone, COALESCE(c.address,'') address, COALESCE(a.opening_debt,0) opening, a.term_days,
+		SELECT c.id, c.name, COALESCE(c.phone,'') phone, COALESCE(c.address,'') address, COALESCE(a.opening_debt,0) opening, a.term_days, a.credit_limit, a.price_list_id,
 			COALESCE(sum(e.debit),0) sold, COALESCE(sum(e.credit),0) received,
 			COALESCE(sum(e.debit) FILTER (WHERE a.term_days IS NULL OR e.d >= $1::date - a.term_days),0) in_term,
-			max(e.d) FILTER (WHERE e.kind = 'ORDER') last_order, max(e.d) FILTER (WHERE e.kind = 'RECEIPT') last_receipt
+			max(e.d) FILTER (WHERE e.kind IN ('ORDER','DELIVERY','POS')) last_order, max(e.d) FILTER (WHERE e.kind IN ('RECEIPT','PAY') AND e.credit > 0) last_receipt
 		FROM crm_customer c LEFT JOIN sl_account a ON a.customer_id = c.id LEFT JOIN v_sl_entry e ON e.customer_id = c.id
 		WHERE c.deleted_at IS NULL AND (a.customer_id IS NOT NULL OR e.id IS NOT NULL) GROUP BY c.id, a.customer_id)
 		SELECT id, name, phone, address, opening::float8, term_days, sold::float8, received::float8, (opening + sold - received)::float8,
 			CASE WHEN term_days IS NULL THEN 0 ELSE GREATEST(opening + sold - received - in_term, 0) END::float8,
-			COALESCE(last_order::text,''), COALESCE(last_receipt::text,'')
+			COALESCE(last_order::text,''), COALESCE(last_receipt::text,''), credit_limit::float8, price_list_id
 		FROM x ORDER BY opening + sold - received DESC, name`, platform.Today())
 	if err != nil {
 		return err
@@ -626,11 +658,13 @@ func (s *Service) debts(w http.ResponseWriter, r *http.Request) error {
 		var name, phone, addr, lo, lr string
 		var op, sold, rec, debt, over float64
 		var term *int
-		if err := rows.Scan(&id, &name, &phone, &addr, &op, &term, &sold, &rec, &debt, &over, &lo, &lr); err != nil {
+		var limit *float64
+		var plist *int64
+		if err := rows.Scan(&id, &name, &phone, &addr, &op, &term, &sold, &rec, &debt, &over, &lo, &lr, &limit, &plist); err != nil {
 			return err
 		}
 		out = append(out, map[string]any{"customer_id": id, "name": name, "phone": phone, "address": addr, "opening_debt": op, "term_days": term, "sold": sold,
-			"received": rec, "debt": debt, "overdue": over, "last_order": lo, "last_receipt": lr})
+			"received": rec, "debt": debt, "overdue": over, "last_order": lo, "last_receipt": lr, "credit_limit": limit, "price_list_id": plist})
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -672,9 +706,13 @@ func (s *Service) ledger(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	rows, err := s.DB.Query(ctx, `SELECT e.d::text, e.kind, e.id, e.no, e.debit::float8, e.credit::float8,
-		CASE WHEN e.kind = 'ORDER' THEN (SELECT string_agg(l.product || ': ' || l.bags || ' bao, ' || trim_scale(l.kg) || ' kg × ' || trim_scale(l.unit_price), '; ' ORDER BY l.seq) FROM sl_order_line l WHERE l.order_id = e.id)
-			ELSE (SELECT CASE t.method WHEN 'CASH' THEN 'Tiền mặt' ELSE 'Chuyển khoản' END || COALESCE(' · ' || t.note, '') FROM sl_receipt t WHERE t.id = e.id) END
-		FROM v_sl_entry e WHERE e.customer_id = $1 AND e.d BETWEEN $2 AND $3 ORDER BY e.d, e.kind, e.id`, id, from, to)
+		COALESCE(CASE WHEN e.kind = 'ORDER' THEN (SELECT string_agg(l.product || ': ' || l.bags || ' bao, ' || trim_scale(l.kg) || ' kg × ' || trim_scale(l.unit_price), '; ' ORDER BY l.seq) FROM sl_order_line l WHERE l.order_id = e.id)
+			WHEN e.kind = 'RECEIPT' THEN (SELECT CASE t.method WHEN 'CASH' THEN 'Tiền mặt' ELSE 'Chuyển khoản' END || COALESCE(' · ' || t.note, '') FROM sl_receipt t WHERE t.id = e.id)
+			WHEN e.kind = 'DELIVERY' THEN (SELECT 'Đợt ' || d.no || ': ' || (SELECT string_agg(l.name || ' ' || trim_scale(x.qty) || ' ' || l.unit || ' × ' || replace(to_char(l.price,'FM999G999G999G990'),',','.'), '; ' ORDER BY l.seq) FROM sl_delivery_line x JOIN sl_sale_line l ON l.id = x.line_id WHERE x.delivery_id = d.id) FROM sl_delivery d WHERE d.id = e.id)
+			WHEN e.kind = 'POS' THEN (SELECT string_agg(l.name || ' ' || trim_scale(l.qty) || ' ' || l.unit || ' × ' || replace(to_char(l.price,'FM999G999G999G990'),',','.'), '; ' ORDER BY l.seq) FROM sl_sale_line l WHERE l.sale_id = e.id)
+			WHEN e.kind = 'RETURN' THEN (SELECT 'Trả hàng · ' || note FROM sl_return WHERE id = e.id)
+			WHEN e.kind = 'PAY' THEN (SELECT CASE method WHEN 'CASH' THEN 'Tiền mặt' ELSE 'Chuyển khoản' END || COALESCE(' · ' || note, '') FROM sl_pay WHERE id = e.id) END,'')
+		FROM v_sl_entry e WHERE e.customer_id = $1 AND e.d BETWEEN $2 AND $3 ORDER BY e.d, e.credit > 0, e.kind, e.id`, id, from, to)
 	if err != nil {
 		return err
 	}
@@ -719,10 +757,12 @@ func (s *Service) updateAccount(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var in struct {
-		OpeningDebt float64 `json:"opening_debt"`
-		TermDays    *int    `json:"term_days"`
-		Phone       string  `json:"phone"`
-		Address     string  `json:"address"`
+		OpeningDebt float64  `json:"opening_debt"`
+		TermDays    *int     `json:"term_days"`
+		Limit       *float64 `json:"credit_limit"`
+		PriceList   *int64   `json:"price_list_id"`
+		Phone       string   `json:"phone"`
+		Address     string   `json:"address"`
 	}
 	if err := platform.Decode(r, &in); err != nil {
 		return err
@@ -732,6 +772,9 @@ func (s *Service) updateAccount(w http.ResponseWriter, r *http.Request) error {
 	}
 	if in.TermDays != nil && (*in.TermDays < 0 || *in.TermDays > 365) {
 		return platform.BadRequest("Hạn thanh toán từ 0 đến 365 ngày")
+	}
+	if in.Limit != nil && (*in.Limit < 0 || !isVND(*in.Limit)) {
+		return platform.BadRequest("Hạn mức nợ phải là số tiền nguyên không âm")
 	}
 	if err := trimMax(&in.Phone, 40, "Điện thoại"); err != nil {
 		return err
@@ -751,9 +794,9 @@ func (s *Service) updateAccount(w http.ResponseWriter, r *http.Request) error {
 		if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT opening_debt FROM sl_account WHERE customer_id = $1),0)::float8`, id).Scan(&old); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO sl_account (customer_id, opening_debt, term_days, updated_by) VALUES ($1,$2,$3,$4)
-			ON CONFLICT (customer_id) DO UPDATE SET opening_debt = EXCLUDED.opening_debt, term_days = EXCLUDED.term_days, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-			id, in.OpeningDebt, in.TermDays, p.UserID)
+		_, err = tx.Exec(ctx, `INSERT INTO sl_account (customer_id, opening_debt, term_days, updated_by, credit_limit, price_list_id) VALUES ($1,$2,$3,$4,$5,$6)
+			ON CONFLICT (customer_id) DO UPDATE SET opening_debt = EXCLUDED.opening_debt, term_days = EXCLUDED.term_days, credit_limit = EXCLUDED.credit_limit, price_list_id = EXCLUDED.price_list_id, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+			id, in.OpeningDebt, in.TermDays, p.UserID, in.Limit, in.PriceList)
 		return err
 	})
 	if err != nil {

@@ -21,7 +21,7 @@ function Bars({ text }: { text: string }) {
 const QR = ({ v, size }: { v: string; size: number }) => <QRCode value={v} size={size} type="svg" bordered={false} errorLevel="M" color="#000" bgColor="#fff" style={{ padding: 0 }} />
 
 /** Phần chỉ hiện trên giấy: gắn thẳng vào body, khi in mọi thứ khác bị ẩn (global.css, @media print). */
-const Paper = ({ children }: { children: ReactNode }) => createPortal(<div className="wh-paper" aria-hidden>{children}</div>, document.body)
+export const Paper = ({ children }: { children: ReactNode }) => createPortal(<div className="wh-paper" aria-hidden>{children}</div>, document.body)
 const One = ({ l, qr }: { l: Label; qr: number }) => <div className="lb"><QR v={l.qr} size={qr} /><div className="tx"><b>{l.title}</b>{l.sub && <span>{l.sub}</span>}{l.note && <em>{l.note}</em>}{l.bar && <Bars text={l.bar} />}</div></div>
 
 export function LabelSheet({ title, labels, onClose, options }: { title: string; labels: Label[]; onClose: () => void; options?: ReactNode }) {

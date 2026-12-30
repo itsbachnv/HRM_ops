@@ -1016,6 +1016,7 @@ CREATE TABLE py_payroll_line (
 | `00027_sales_receivables.sql` | `sl_account`, `sl_order`, `sl_order_line`, `sl_receipt`, view `v_sl_entry`; phân hệ 20, tính năng 2001, 2002 |
 | `00028_auto_codes.sql` | Mã danh mục tự sinh khi bỏ trống (`@CODE:`) |
 | `00029_employee_accounts.sql` | Cột Tài khoản ở màn 1201 |
+| `00038_retail.sql` | Bán hàng nhiều ngành: `sl_shop`, `sl_table`, `sl_product`, `sl_sku`, `sl_unit`, `sl_option`, `sl_part`, `sl_price_list`, `sl_price`, `sl_promo`, `sl_shift`, `sl_sale(_line)`, `sl_delivery(_line)`, `sl_return(_line)`, `sl_pay`, `sl_point`; `sl_account.credit_limit`, `price_list_id`; `wh_doc.sale_id`; mở rộng view `v_sl_entry`; tính năng 2003–2011 |
 
 Mỗi file có phần `-- +goose Down` để quay lui khi cần.
 
@@ -1114,6 +1115,15 @@ Tất cả dưới `/api`, JSON, header `Authorization: Bearer <token>`. Lỗi t
 | GET/POST/PUT | `/sales/orders[/{id}]` · POST `/sales/orders/{id}/cancel` | Phiếu xuất bán (2001) |
 | GET | `/sales/debts[/{id}]` · PUT `/sales/debts/{id}` | Công nợ, sổ chi tiết, nợ đầu kỳ và hạn thanh toán (2002) |
 | POST | `/sales/receipts` · `/sales/receipts/{id}/cancel` | Thu tiền, hủy phiếu thu (2002) |
+| GET/POST | `/sales/shops[?id]` | Điểm bán, tính năng, bàn (2009) |
+| GET/POST/DELETE | `/sales/products[?id]` · `/from-items` · `/template` · `/import` | Sản phẩm (2003) |
+| GET/POST/DELETE | `/sales/prices` | Bảng giá, giá, khuyến mãi (2005) |
+| GET | `/sales/catalog` · `/sales/serials` | Hàng, giá, tồn bán được và số seri của một điểm bán |
+| GET/POST | `/sales/bills[/{id}]` · POST `/{id}/step`, `/deliver`, `/pay`, `/return`, `/einvoice` | Đơn bán (2010), hóa đơn quầy và trả hàng (2006) |
+| GET/POST | `/sales/pos[?id]` · POST `/sales/pos/{id}/void`, `/move` | Bán tại quầy (2004) |
+| POST | `/sales/shifts` · `/sales/shifts/{id}/close` | Mở, đóng ca |
+| GET/POST | `/sales/kitchen` | Pha chế (2007) |
+| GET | `/sales/warranty` · `/sales/report` | Tra bảo hành (2011), báo cáo (2008) |
 | GET/POST | `/sales/customers` · GET `/sales/suggest` | Khách hàng dùng chung CRM; gợi ý loại hạt, giá gần nhất, nơi giao, xe |
 
 ---
@@ -1418,7 +1428,20 @@ Theo yêu cầu triển khai, migration 00021 cấp V/A/E/D/P/X và phạm vi AL
 - Phiếu xuất, phiếu thu không xóa mà hủy kèm lý do. Hủy phiếu xuất không tự hủy tiền đã thu. Gửi lặp do mạng chậm không tạo phiếu trùng (`client_key`).
 - Khách hàng dùng chung danh bạ CRM (`crm_customer`), nên tắt CRM vẫn bán hàng được.
 - Quyền mặc định: ADMIN, ACCOUNTANT đủ quyền; SALES lập phiếu và xem công nợ; DISPATCH lập phiếu, không xem công nợ.
-- Chưa trừ tồn kho và chưa phát hành hóa đơn điện tử.
+- Phiếu 2001 không trừ tồn kho. Bán có trừ kho dùng 2010 hoặc 2004.
+
+### 21.1 Bán hàng nhiều ngành (2003–2011)
+
+Hướng dẫn sử dụng: `docs/huong-dan-ban-hang.md`.
+
+- **Điểm bán** (`sl_shop`) giữ mẫu ngành, danh sách tính năng bật, kho lấy hàng và nhóm hàng được bán. Sản phẩm, khách, kho, công nợ dùng chung. Màn 2004, 2006, 2007, 2011 tắt sẵn, tự bật khi có điểm bán cần đến.
+- **Sản phẩm** có bốn loại: hàng hóa, món pha chế (trừ nguyên liệu), combo (trừ từng món), dịch vụ (không trừ kho). Mỗi cỡ màu là một `sl_sku` nối với một mặt hàng kho. Mọi số lượng quy về đơn vị gốc.
+- **Giá**: giá riêng của khách → bảng giá của khách → giá niêm yết, có mức theo số lượng và thời hạn. Máy chủ tính lại, không tin số từ trình duyệt.
+- **Đơn bán (2010)**: báo giá → chốt (giữ hàng) → giao nhiều đợt. Kho trừ và công nợ tăng khi giao. Vượt hạn mức nợ thì chờ duyệt.
+- **Bán tại quầy (2004)**: kho trừ khi thu tiền. Mỗi đơn có số `rev`; hai máy cùng sửa thì máy sau nhận 409 và tải lại. Món đã gửi pha chế bị khóa, bớt phải có lý do.
+- **Kho**: bán hàng sinh phiếu xuất kho thật (`wh_doc.sale_id`), theo lô gần hết hạn trước; phiếu này không sửa, xóa tay ở 1713. Trả hàng sinh phiếu nhập lại.
+- Gửi lặp không tạo chứng từ trùng (`client_key`). Phiếu thu, trả hàng không xóa.
+- Chưa phát hành hóa đơn điện tử (chỉ ghi lại số), chưa bán được khi mất mạng.
 
 ## 22. Bảng trên điện thoại
 

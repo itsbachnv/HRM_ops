@@ -6,7 +6,7 @@ import { ADMIN_PW, ADMIN_USER, login } from './helpers'
 // Chạy: npx playwright test --project=layout   (cần dữ liệu từ 01-setup)
 const CODES = ['1001', '1002', '1003', '1004', '1005', '1006', '1008', '1101', '1102', '1103', '1104', '1105', '1106', '1107', '1108',
   '1201', '1202', '1203', '1204', '1206', '1301', '1302', '1303', '1304', '1401', '1402', '1403', '1404', '1405',
-  '1501', '1502', '1503', '1504', '1505', '1506', '1507', '1601', '1602', '1603', '1604', '1605', '1711', '1712', '1713', '1714', '1717', '1718', '1719', '1801', '1802', '1901', '1902', '1903', '1904', '1905', '2001', '2002', '2101', '2102']
+  '1501', '1502', '1503', '1504', '1505', '1506', '1507', '1601', '1602', '1603', '1604', '1605', '1711', '1712', '1713', '1714', '1717', '1718', '1719', '1801', '1802', '1901', '1902', '1903', '1904', '1905', '2001', '2002', '2003', '2004', '2005', '2006', '2007', '2008', '2009', '2010', '2011', '2101', '2102']
 const VIEWPORTS = [
   { name: 'w1440', width: 1440, height: 900 },
   { name: 'w1024', width: 1024, height: 768 },
@@ -71,8 +71,9 @@ async function settle(page: Page) {
   await page.waitForTimeout(350)
 }
 
-for (const vp of VIEWPORTS) {
-  test(`bố cục @ ${vp.name}`, async ({ browser }) => {
+// Mỗi độ rộng chia hai nửa để chạy song song: --workers=4
+for (const vp of VIEWPORTS) for (const half of [0, 1]) {
+  test(`bố cục @ ${vp.name} ${half + 1}/2`, async ({ browser }) => {
     test.setTimeout(240_000)
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' })
     const page = await ctx.newPage()
@@ -80,7 +81,7 @@ for (const vp of VIEWPORTS) {
     await login(page, ADMIN_USER, ADMIN_PW)
     const issues: Issue[] = []
     let opened = 0
-    for (const code of CODES) {
+    for (const code of CODES.filter((_, i) => i % 2 === half)) {
       await page.goto(`/f/${code}`)
       await settle(page)
       issues.push(...(await audit(page, `${vp.name}/${code}`)))
@@ -117,8 +118,8 @@ for (const vp of VIEWPORTS) {
       }
     }
     console.log(`${vp.name}: đã mở và tắt thử ${opened} form`)
-    expect(opened).toBeGreaterThan(10)
-    fs.writeFileSync(`${SHOTS}/${vp.name}-issues.json`, JSON.stringify(issues, null, 1))
+    expect(opened).toBeGreaterThan(4)
+    fs.writeFileSync(`${SHOTS}/${vp.name}-${half + 1}-issues.json`, JSON.stringify(issues, null, 1))
     await ctx.close()
     expect(issues, issues.map((i) => `${i.where} · ${i.kind} · ${i.detail}`).join('\n')).toEqual([])
   })

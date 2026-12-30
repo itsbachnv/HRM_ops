@@ -5,7 +5,7 @@ import { ADMIN_PW, ADMIN_USER, login } from './helpers'
 // Bấm thử nút thật nên chỉ chạy trên CSDL thử, sau setup: npx playwright test --project=popup
 const CODES = ['1001', '1002', '1003', '1004', '1005', '1006', '1101', '1102', '1103', '1104', '1105', '1106', '1201', '1202', '1203', '1204', '1206', '1301', '1302', '1303', '1304',
   '1401', '1402', '1403', '1404', '1405', '1501', '1502', '1503', '1504', '1505', '1506', '1507', '1601', '1602', '1603', '1604', '1605', '1711', '1712', '1713', '1714', '1717', '1718', '1719', '1801', '1802',
-  '1901', '1902', '1903', '1904', '1905', '2001', '2002', '2101', '2102']
+  '1901', '1902', '1903', '1904', '1905', '2001', '2002', '2003', '2004', '2005', '2006', '2007', '2008', '2009', '2010', '2011', '2101', '2102']
 const BOX = '.ant-modal-content:visible, .ant-drawer-content:visible, .m-pop-body:visible, .ch-full:visible'
 const CLOSE = '.ant-modal-close, .ant-drawer-close, [data-testid=sheet-x], [aria-label="Đóng"], [aria-label="Quay lại"]'
 const TRY = '.m-fab, button, .ant-table-tbody .ant-table-row, .m-row, .m-card, .adm-list-item, .card, .kb-card, li[role=button], [role=button]'

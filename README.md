@@ -79,6 +79,7 @@ Quy trình: **lái xe chụp phiếu (1501)** → **quản lý duyệt cuối ng
 
 - **1108 / 1605**: chấm công, số kg và trả lương cho người làm thời vụ không có tài khoản.
 - **2001 / 2002**: phiếu xuất bán (bao × kg/bao × đơn giá) và công nợ từng khách. Chi tiết: mục 20–21 trong `HRM-Ops-thiet-ke.md`.
+- **2003–2011**: bán hàng nhiều ngành (sỉ, tạp hóa, quán cà phê, quần áo), có trừ kho. Hướng dẫn: [docs/huong-dan-ban-hang.md](docs/huong-dan-ban-hang.md).
 
 ## Bật / tắt phân hệ (1008)
 
@@ -87,7 +88,7 @@ Màn **1008** (vai trò ADMIN) bật / tắt cả khối hoặc từng phân h�
 | Khối | Phân hệ | Code |
 |---|---|---|
 | HRM | 11 Chấm công · 12 Nhân sự · 13 Lịch & công việc · 16 Lương | `backend/internal/hrm/`, `frontend/src/features/hrm/` |
-| Kho | 14 Bốc xếp · 15 Kiểm kê xe hàng · 17 Kho (WMS) · 20 Xuất bán hàng | `backend/internal/kho/`, `frontend/src/features/kho/` |
+| Kho | 14 Bốc xếp · 15 Kiểm kê xe hàng · 17 Kho (WMS) · 20 Bán hàng | `backend/internal/kho/`, `frontend/src/features/kho/` |
 | Hệ thống | 10 (luôn bật) | `backend/internal/system/`, … |
 
 - Tắt = ẩn menu, API trả 403 `MODULE_DISABLED`, dừng bóc tách phiếu cân (ảnh chờ được xử lý khi bật lại). Dữ liệu và phân quyền giữ nguyên.

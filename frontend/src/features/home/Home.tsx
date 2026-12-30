@@ -16,7 +16,7 @@ import { ATT_STATUS, fdate, money, num, PRIORITY } from '../../utils/format'
 import { Keep } from '../../app/motion'
 
 /** Ô mở nhanh mặc định trên điện thoại (khi người dùng chưa tự chọn): việc hay làm nhất trước, bỏ những màn đã có ở thanh dưới. */
-const QUICK = ['1301', '1108', '1505', '2001', '1401', '1502', '1102', '1604', '1302', '1603', '1605', '2002', '1404', '1009', '1506', '1103', '1304', '1201', '1901', '1802']
+const QUICK = ['1301', '1108', '1505', '2004', '2010', '2001', '2007', '1401', '1502', '1102', '1604', '1302', '1603', '1605', '2002', '1404', '1009', '1506', '1103', '1304', '1201', '1901', '1802']
 
 function MobileTop({ d }: { d: any }) {
   const { me, can, moduleOn, features } = useAuth()

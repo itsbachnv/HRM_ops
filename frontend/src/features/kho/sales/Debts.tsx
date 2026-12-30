@@ -14,7 +14,9 @@ import { newKey, useCustomers } from './OrderForm'
 import { RangeChips, RANGES } from './Orders'
 import { Keep, Swap } from '../../../app/motion'
 
-type Debt = { customer_id: number; name: string; phone: string; address: string; opening_debt: number; term_days: number | null; sold: number; received: number; debt: number; overdue: number; last_order: string; last_receipt: string }
+import { usePrices } from './Prices'
+
+type Debt = { customer_id: number; name: string; phone: string; address: string; opening_debt: number; term_days: number | null; sold: number; received: number; debt: number; overdue: number; last_order: string; last_receipt: string; credit_limit: number | null; price_list_id: number | null }
 
 /** 2002 Công nợ khách hàng. */
 export function DebtsPage() {
@@ -73,7 +75,7 @@ function PickCustomer({ skip, onClose, onPick }: { skip: number[]; onClose: () =
   const [id, setId] = useState<number | null>(null)
   const [name, setName] = useState('')
   const open = (c: { id: number; name: string; phone: string; address: string }) =>
-    onPick({ customer_id: c.id, name: c.name, phone: c.phone, address: c.address, opening_debt: 0, term_days: null, sold: 0, received: 0, debt: 0, overdue: 0, last_order: '', last_receipt: '' })
+    onPick({ customer_id: c.id, name: c.name, phone: c.phone, address: c.address, opening_debt: 0, term_days: null, sold: 0, received: 0, debt: 0, overdue: 0, last_order: '', last_receipt: '', credit_limit: null, price_list_id: null })
   const add = useMutation({
     mutationFn: () => api.post<any>('/sales/customers', { name }),
     onSuccess: (r) => { cq.refetch(); open({ id: r.id, name: name.trim(), phone: '', address: '' }) },
@@ -122,7 +124,8 @@ function ReceiptSheet({ d, onClose, onSaved }: { d: Debt; onClose: () => void; o
 
 function AccountSheet({ d, onClose, onSaved }: { d: Debt; onClose: () => void; onSaved: () => void }) {
   const { message } = App.useApp()
-  const [v, setV] = useState({ opening_debt: d.opening_debt as number | null, term_days: d.term_days, phone: d.phone, address: d.address })
+  const [v, setV] = useState({ opening_debt: d.opening_debt as number | null, term_days: d.term_days, phone: d.phone, address: d.address, credit_limit: d.credit_limit, price_list_id: d.price_list_id })
+  const lists = usePrices().data?.lists.filter((l) => l.is_active || l.id === d.price_list_id) ?? []
   const save = useMutation({
     mutationFn: () => api.put(`/sales/debts/${d.customer_id}`, { ...v, opening_debt: v.opening_debt ?? 0 }),
     onSuccess: () => { message.success('Đã lưu'); onSaved() },
@@ -132,6 +135,8 @@ function AccountSheet({ d, onClose, onSaved }: { d: Debt; onClose: () => void; o
     <Sheet title={d.name} onClose={onClose} footer={<><Button onClick={onClose}>Hủy</Button><Button type="primary" loading={save.isPending} onClick={() => save.mutate()}>Lưu</Button></>}>
       <label className="tv-l">Nợ đầu kỳ<Money value={v.opening_debt} onChange={(x) => setV({ ...v, opening_debt: x })} /><span className="small muted">Số khách còn nợ từ trước khi dùng phần mềm.</span></label>
       <label className="tv-l">Hạn thanh toán<NumInput size="large" min={0} max={365} precision={0} inputMode="numeric" value={v.term_days} onChange={(x) => setV({ ...v, term_days: x })} addonAfter="ngày" style={{ width: '100%' }} /><span className="small muted">Để trống nếu không theo dõi quá hạn.</span></label>
+      <label className="tv-l">Hạn mức nợ<Money value={v.credit_limit} onChange={(x) => setV({ ...v, credit_limit: x })} testId="sl-limit" /><span className="small muted">Để trống nếu không giới hạn. Đơn ở 2010 làm khách nợ quá mức này thì phải chờ duyệt.</span></label>
+      {lists.length > 0 && <label className="tv-l">Bảng giá<Select size="large" allowClear style={{ width: '100%' }} value={v.price_list_id} onChange={(x) => setV({ ...v, price_list_id: x ?? null })} options={lists.map((l) => ({ value: l.id, label: l.name }))} placeholder="Giá niêm yết" /></label>}
       <label className="tv-l">Điện thoại<Input size="large" inputMode="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></label>
       <label className="tv-l">Địa chỉ<Input size="large" value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} /></label>
     </Sheet>
@@ -167,7 +172,7 @@ function Ledger({ d, onClose, onChanged }: { d: Debt; onClose: () => void; onCha
           <div className="tv-day"><span className="muted" style={{ flex: 1 }}>Nợ đầu kỳ ({fdate(p.from)})</span><b className="num">{money(q.data.opening)}</b></div>
           {q.data.entries.map((e: any) => (
             <div key={e.kind + e.id} className="tv-day">
-              <div style={{ flex: 1, minWidth: 0 }}><b>{e.kind === 'ORDER' ? 'Xuất hàng' : 'Thu tiền'}</b> <span className="small muted">{fdate(e.date)} · {e.no}</span>
+              <div style={{ flex: 1, minWidth: 0 }}><b>{{ ORDER: 'Xuất hàng', DELIVERY: 'Giao hàng', POS: 'Mua tại quầy', RETURN: 'Trả hàng', RECEIPT: 'Thu tiền', PAY: e.debit > 0 ? 'Hoàn tiền' : 'Thu tiền' }[e.kind as string]}</b> <span className="small muted">{fdate(e.date)} · {e.no}</span>
                 <div className="small muted" style={{ overflowWrap: 'anywhere' }}>{e.info}</div>
                 {e.kind === 'RECEIPT' && can('2002', 'D') && <Button size="small" type="link" danger style={{ padding: 0 }} onClick={() => setCancel(e)}>Hủy phiếu thu</Button>}</div>
               <div style={{ textAlign: 'right' }}><b className="num" style={{ color: e.credit ? 'var(--ok)' : undefined }}>{e.credit ? `−${money(e.credit)}` : `+${money(e.debit)}`}</b><div className="small muted num">còn {money(e.balance)}</div></div>
