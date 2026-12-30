@@ -9,6 +9,7 @@ import { Popup } from '../components/Popup'
 import { groupFeatures } from './nav'
 import { FeatureIcon } from './icons'
 import { tabIcon, tabTitle, useMobileTabs } from './tabs'
+import { useBack } from '../app/motion'
 import { useBadges, initials } from './DesktopShell'
 import { PushSwitch } from '../features/chat/push'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
@@ -17,6 +18,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const { me, features, logout } = useAuth()
   const loc = useLocation()
   const nav = useNavigate()
+  const back = useBack()
   const [pal, setPal] = useState(false)
   const [more, setMore] = useState(false)
   const [pw, setPw] = useState(false)
@@ -28,7 +30,8 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const home = loc.pathname === '/'
   // Bấm là tab sáng ngay, không chờ màn mới tải xong
   const [tap, setTap] = useState<string>()
-  useEffect(() => setTap(undefined), [loc.key])
+  // Đổi màn (kể cả do bấm thông báo) thì đóng các khung đang mở, không để khung cũ che màn mới
+  useEffect(() => { setTap(undefined); setMore(false); setPal(false); setPw(false) }, [loc.key])
   const active = more ? 'more' : tap ? tap : home ? '/' : tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? 'more'
   const at = active === 'more' ? tabs.length + 1 : active === '/' ? 0 : tabs.findIndex((t) => t.key === active) + 1
   const isTab = home || tabs.some((t) => loc.pathname === t.key)
@@ -37,7 +40,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
   return (
     <div className={'m-app' + (chat ? ' m-chat' : '')}>
       {!chat && <header className="m-top">
-        {!isTab && <button className="ibtn" aria-label="Quay lại" onClick={() => nav(-1)}><LeftOutlined /></button>}
+        {!isTab && <button className="ibtn" aria-label="Quay lại" onClick={back}><LeftOutlined /></button>}
         {home ? <Logo size={32} inverse /> : (
           <div className="t">
             <b>{cur ? cur.name : 'HRM-Ops'}</b>

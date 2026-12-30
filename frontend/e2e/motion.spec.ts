@@ -199,3 +199,51 @@ test('điện thoại: nhấn giữ tin rồi nhấc tay thì bảng thao tác v
   await expect(page.getByTestId('chat-msg').last()).toContainText('đã thu hồi')
   await page.context().close()
 })
+
+test('bấm thông báo tin nhắn lúc app đang mở: thoát ra và đổi tab được, không bị khung cũ che hay khóa bấm', async ({ browser }) => {
+  const page = await phone(browser)
+  const token = await page.evaluate(async () => (await (await fetch('/api/auth/refresh', { method: 'POST' })).json()).access_token)
+  const api = async (method: 'get' | 'post', path: string, data?: object) => (await page.request[method]('/api' + path, { headers: { Authorization: `Bearer ${token}` }, data })).json()
+  const me = await api('get', '/me')
+  const room = (await api('post', '/chat/open', { user_id: (await api('get', '/chat/people')).find((p: { id: number }) => p.id !== me.user_id).id })).id
+  const tap = () => page.evaluate((open) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { open } })), `/f/2101?r=${room}`)
+  const leave = async () => {
+    await page.locator('.ch-th.full [aria-label="Quay lại"]').first().tap({ timeout: 4000 })
+    await expect(page.locator('.ch-th.full')).toHaveCount(0)
+    await page.locator('.m-tabbar .adm-tab-bar-item').first().tap({ timeout: 4000 })
+    await expect(page).toHaveURL(/\/$/)
+  }
+  await page.locator('.m-tabbar .adm-tab-bar-item').last().tap() // đang mở bảng Thêm
+  await expect(page.locator('.m-more')).toBeVisible()
+  await tap(); await leave()
+  await page.locator('.m-tabbar .adm-tab-bar-item').nth(2).tap() // đang đổi tab dở
+  await page.waitForTimeout(25)
+  await tap(); await leave()
+  await page.goto('/f/2101')
+  await page.getByTestId('chat-new').tap() // đang soạn tin mới
+  await expect(page.locator('.ch-full')).toBeVisible()
+  await tap(); await leave()
+})
+
+test('1005: bật, tắt xem trước nội dung tin nhắn trên thông báo', async ({ page }) => {
+  await login(page, ADMIN_USER, ADMIN_PW)
+  const open = async () => { await page.goto('/f/1005'); await page.getByTestId('push-text-open').click() }
+  const demo = page.getByTestId('push-text-demo'), sw = page.getByTestId('push-text')
+  await open()
+  await expect(demo).toContainText('Có tin nhắn mới')
+  await sw.click()
+  await expect(demo).toContainText('đã tới cổng')
+  await open() // đã lưu ở máy chủ
+  await expect(sw).toBeChecked()
+  await sw.click()
+  await expect(demo).toContainText('Có tin nhắn mới')
+})
+
+test('mở app thẳng từ thông báo: nút quay lại không bị chết khi không có màn trước', async ({ browser }) => {
+  const page = await phone(browser)
+  const next = await page.context().newPage()
+  await next.route('**/api/me', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), mobile_tabs: ['1101'] } }) })
+  await next.goto('/f/2101')
+  await next.locator('.ch-lh [aria-label="Quay lại"]').tap()
+  await expect(next).toHaveURL(/\/$/)
+})

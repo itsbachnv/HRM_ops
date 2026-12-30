@@ -1,7 +1,7 @@
 import { Component, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { useLocation, useNavigationType } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 
 // Nhịp chuyển động dùng chung. Thời lượng cho CSS nằm ở đầu global.css (--t-*), sửa thì sửa cả hai.
 /** Khung đang đóng được giữ lại chừng này để chạy hết hiệu ứng (dài hơn mọi hiệu ứng đóng, gồm cả Drawer của antd). */
@@ -175,7 +175,14 @@ function dissolve(el: HTMLElement, g: HTMLElement): Run {
   }
 }
 
+/** Vị trí trong lịch sử của app; 0 là màn đầu tiên, không còn gì để quay lại. */
 const histIdx = () => (window.history.state as { idx?: number } | null)?.idx ?? 0
+
+/** Quay lại màn trước. App mở thẳng vào màn này (từ thông báo, đường dẫn) thì không có màn trước: về Trang chủ. */
+export function useBack() {
+  const nav = useNavigate()
+  return () => (histIdx() > 0 ? nav(-1) : nav('/', { replace: true }))
+}
 
 /** Vùng nội dung của app: đổi màn thì trượt (điện thoại) hoặc tan dần (máy tính) và về đầu trang; bấm quay lại thì về đúng chỗ đang xem. `tabs`: đường dẫn của thanh dưới, theo thứ tự. */
 export function Stage({ tabs, children }: { tabs: string[]; children: ReactNode }) {
@@ -198,6 +205,8 @@ export function Stage({ tabs, children }: { tabs: string[]; children: ReactNode 
     run.current = null
     ghost.current?.remove()
     ghost.current = null
+    // Bị chen ngang khi màn mới còn đang chờ hiện (bấm thông báo lúc vừa đổi tab): phải trả lại, nếu không màn sẽ trong suốt và không bấm được nữa
+    if (box.current) box.current.style.opacity = box.current.style.pointerEvents = ''
     delete document.documentElement.dataset.hold
   }
   const take = () => {

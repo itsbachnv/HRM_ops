@@ -587,6 +587,8 @@ html[data-hold] :is(.m-fab,.m-bar){display:none}
 .ch-full{animation:slide-in var(--t-in) var(--e-out)}.ch-full.leaving{animation:slide-out .22s var(--e-in) forwards}
 .ch-full.pc{animation:fade-in .18s linear}.ch-full.pc .ch-panel{animation:pop-in .22s var(--e-out)}
 .ch-full.pc.leaving{animation:fade-out .16s linear forwards}
+.pt-sw{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;min-height:44px}.pt-sw>span{display:grid;gap:2px}
+.pt-demo{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 14px;border-radius:16px;background:var(--panel)}.pt-demo img{width:38px;height:38px;border-radius:9px;flex:none}.pt-demo div{display:grid;min-width:0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}:not(.ant-spin-dot,.ant-spin-dot *,.anticon-spin,.anticon-spin *){animation-duration:.01ms!important;animation-delay:0s!important}}
 html[data-still] :is(.ch-th,.ch-list,.ch-full,.m-pop-mask,.m-pop-body){animation-duration:.01ms!important;transition-duration:.01ms!important}
 

@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'r
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, qs } from '../../api/client'
 import { useAuth } from '../../app/auth'
-import { Keep, useClosing } from '../../app/motion'
+import { Keep, useBack, useClosing } from '../../app/motion'
 import { useMobile } from '../../app/useMobile'
 import { useMobileTabs } from '../../layout/tabs'
 import { Ic } from './ic'
@@ -40,6 +40,7 @@ export function ChatPage() {
   const live = useChatLive()
   const nav = useNavigate()
   const loc = useLocation()
+  const leave = useBack()
   const { message } = App.useApp()
   const qc = useQueryClient()
   const [sp] = useSearchParams()
@@ -66,6 +67,9 @@ export function ChatPage() {
   }
   const back = () => { setInfo(false); if ((loc.state as any)?.list) nav(-1); else nav('/f/2101', { replace: true }) }
 
+  // Bấm thông báo lúc đang soạn tin mới hoặc xem thông tin phòng: đóng khung đó lại, nếu không nó che phòng vừa mở
+  useEffect(() => { setCompose(false); shut() }, [loc.key]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const all = q.data?.rooms ?? []
   // Tải trước vài phòng đầu lúc rảnh: trên điện thoại chạm vào là có tin ngay
   const top = all.slice(0, 6).map((r) => r.id).join()
@@ -85,7 +89,7 @@ export function ChatPage() {
   const list = (
     <div className="ch-list">
       <header className="ch-lh">
-        {mobile && !isTab && <button className="ch-ib" aria-label="Quay lại" onClick={() => nav(-1)}><Ic n="back" s={26} w={2.2} /></button>}
+        {mobile && !isTab && <button className="ch-ib" aria-label="Quay lại" onClick={leave}><Ic n="back" s={26} w={2.2} /></button>}
         <h1>Tin nhắn</h1>
         <button className="ch-ib" aria-label="Soạn tin mới" onClick={() => setCompose(true)} data-testid="chat-new"><Ic n="pen" /></button>
       </header>

@@ -17,6 +17,7 @@ import (
 const (
 	mobileTabsParam = "MOBILE_TABS"
 	fileDaysParam   = "CHAT_FILE_DAYS"
+	pushTextParam   = "CHAT_PUSH_TEXT"
 	maxMobileTabs   = 8 // chọn dư để người thiếu quyền màn đầu có màn sau thay vào; mỗi người thấy tối đa 4
 )
 
@@ -57,7 +58,7 @@ func checkFileDays(v string) error {
 func registerParamHook() {
 	meta.RegisterHook("1005", meta.Hook{
 		AfterSave: func(ctx context.Context, tx pgx.Tx, p *rbac.Principal, id string, in map[string]any, isNew bool) error {
-			if id != mobileTabsParam && id != fileDaysParam {
+			if id != mobileTabsParam && id != fileDaysParam && id != pushTextParam {
 				return nil
 			}
 			var v string
@@ -66,6 +67,12 @@ func registerParamHook() {
 			}
 			if id == fileDaysParam {
 				return checkFileDays(v)
+			}
+			if id == pushTextParam {
+				if v != "0" && v != "1" {
+					return platform.BadRequest("Xem trước tin nhắn: nhập 1 (hiện nội dung) hoặc 0 (ẩn)")
+				}
+				return nil
 			}
 			codes, err := parseMobileTabs(v)
 			if err != nil {

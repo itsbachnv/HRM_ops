@@ -280,6 +280,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     expect((await call('POST', ad, `/tasks/${task.id}/comments`, { content: 'x', file_id: m.files[0].id })).s).toBe(400)
     expect((await call('GET', ad, `/files/${m.files[0].id}`)).s).toBe(403)
     // Hạn lưu ảnh: số quá nhỏ bị từ chối
+    expect((await call('PUT', ad, '/crud/1005/CHAT_PUSH_TEXT', { value: 'có' })).s).toBe(400)
     for (const value of ['1', '31', 'abc', '-5']) expect((await call('PUT', ad, '/crud/1005/CHAT_FILE_DAYS', { value })).s).toBe(400)
     expect((await call('PUT', ad, '/crud/1005/CHAT_FILE_DAYS', { value: '0' })).s).toBe(200)
     // Máy chủ không gửi thông báo tới địa chỉ lạ

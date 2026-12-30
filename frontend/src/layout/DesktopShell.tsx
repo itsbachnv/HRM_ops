@@ -33,6 +33,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
   const curCode = /^\/f\/(\d{4})/.exec(loc.pathname)?.[1]
   const curModule = curCode?.slice(0, 2)
   const [open, setOpen] = useState<Record<string, boolean>>({})
+  useEffect(() => { setPal(false); setPw(false) }, [loc.key]) // mở màn khác từ thông báo thì khung cũ không che màn mới
   useEffect(() => { if (curModule) setOpen((o) => ({ ...o, [curModule]: true })) }, [curModule])
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
