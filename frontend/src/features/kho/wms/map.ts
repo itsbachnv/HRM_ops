@@ -67,6 +67,22 @@ export function drop(u: Unit, d: Drawing, by: Units, at?: { x: number; y: number
   return null
 }
 
+/** Thông số kệ mới theo loại: số khoang, rộng khoang, sâu, số tầng, cao, chỗ một tầng, chỗ theo chiều sâu. */
+export const RACK0: Record<string, [number, number, number, number, number, number, number]> = { PALLET: [4, 2.7, 1.1, 4, 6, 3, 1], SHELF: [5, 1, 0.6, 6, 2.4, 4, 1], CASSETTE: [1, 10.8, 1.1, 1, 6, 1, 2], CANTILEVER: [1, 10.8, 1.1, 1, 6, 1, 2], FLOOR: [4, 2.4, 2.4, 3, 4.5, 2, 2] }
+export type Drawn = Rect & { r: boolean; sections: number; section_w: number }
+/**
+ * Kệ vẽ bằng cách kéo từ (ax, ay) tới (bx, by): hướng theo chiều kéo dài hơn, độ dài kéo quyết định số khoang.
+ * Kệ cassette, tay đỡ thường chỉ có một khoang dài nên bề rộng khoang co giãn theo độ dài kéo.
+ */
+export function drawRack(kind: string, ax: number, ay: number, bx: number, by: number): Drawn {
+  const [, w0, depth] = RACK0[kind], dx = bx - ax, dy = by - ay, r = Math.abs(dy) > Math.abs(dx), len = Math.max(Math.abs(dx), Math.abs(dy))
+  const sections = clamp(Math.round(len / w0), 1, 40), loose = kind === 'CASSETTE' || kind === 'CANTILEVER', section_w = loose ? clamp(r1(len / sections), 1, 12) : w0
+  const l = ceil1(sections * section_w), t = ceil1(depth), w = r ? t : l, h = r ? l : t
+  return { x: Math.max(0, r1(dx < 0 ? ax - w : ax)), y: Math.max(0, r1(dy < 0 ? ay - h : ay)), w, h, r, sections, section_w }
+}
+/** Cỡ mặc định khi bấm một lần thay vì kéo. */
+export const ZONE0: Record<ZoneKind, [number, number]> = { ROOM: [12, 8], ZONE: [6, 4], GROUND: [16, 10], DOCK: [3, 1] }
+
 const spans = (r: Rect, horizontal: boolean) => (horizontal ? { a: r.x, b: r.x + r.w, lo: r.y, hi: r.y + r.h } : { a: r.y, b: r.y + r.h, lo: r.x, hi: r.x + r.w })
 export type Aisle = Rect & { gap: number; vertical: boolean }
 /** Lối đi giữa hai kệ cùng hướng: rộng 0,5–6 m, dài ít nhất 1 m, không bị kệ khác cắt ngang (R13). */

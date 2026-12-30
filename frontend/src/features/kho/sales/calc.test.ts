@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { priceLine, priceOf, promoOff, sumUp, type CartLine, type Product, type Rule } from './calc'
 
-const p: Product = { id: 1, code: 'PP', name: 'Hạt PP', kind: 'GOODS', category: '', unit: 'kg', price: 25000, edit_price: false, warranty_months: 0, note: '', is_active: true, skus: [], parts: [],
+const p: Product = { id: 1, code: 'PP', name: 'Hạt PP', kind: 'GOODS', category: '', unit: 'kg', price: 25000, edit_price: false, warranty_months: 0, note: '', is_active: true, attrs: [], photo_id: null, pic: null, skus: [], parts: [],
   units: [{ name: 'bao', factor: 25, price: null }, { name: 'tấn', factor: 1000, price: 24_000_000 }], options: [{ id: 7, grp: 'Cỡ', multi: false, name: 'Lớn', price: 6000 }] }
-const s = { id: 9, code: 'PP', name: 'đen', barcode: '', price: null, item_id: 1, item_code: 'PP', tracking: 'NONE', is_active: true, total: 0 }
+const s = { id: 9, code: 'PP', name: 'đen', barcode: '', price: null, item_id: 1, item_code: 'PP', tracking: 'NONE', is_active: true, total: 0, photo_id: null, pic: null }
 const u = (n: string) => [{ name: 'kg', factor: 1, price: null }, ...p.units].find((x) => x.name === n)!
 const rule = (x: Partial<Rule>): Rule => ({ own: false, product_id: 1, unit: '', min_qty: 0, price: 0, ...x })
 

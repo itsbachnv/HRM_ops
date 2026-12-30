@@ -76,9 +76,9 @@ func (s *Service) moves(w http.ResponseWriter, r *http.Request) error {
 	if _, err := need(r, "1711", rbac.View); err != nil {
 		return err
 	}
-	return s.reply(w, r, `SELECT m.id, m.at, m.kind, m.qty, u.code AS unit_code, t.name AS site, i.code, i.name, i.unit, COALESCE(l.lot_no,'') AS lot_no, d.id AS doc_id, d.code AS doc_code, d.partner, (SELECT COALESCE(e.full_name, y.username) FROM sys_user y LEFT JOIN hr_employee e ON e.id = y.employee_id WHERE y.id = m.user_id) AS "user",
+	return s.reply(w, r, `SELECT m.id, m.at, m.kind, m.qty, u.code AS unit_code, t.name AS site, i.code, i.name, i.unit, COALESCE(l.lot_no,'') AS lot_no, d.id AS doc_id, m.count_id, COALESCE(d.code, c.code) AS doc_code, d.partner, (SELECT COALESCE(e.full_name, y.username) FROM sys_user y LEFT JOIN hr_employee e ON e.id = y.employee_id WHERE y.id = m.user_id) AS "user",
 			sum(m.qty) OVER (PARTITION BY m.item_id ORDER BY m.id) AS balance
-		FROM wh_move m JOIN wh_unit u ON u.id = m.unit_id JOIN wh_site t ON t.id = m.site_id JOIN wh_item i ON i.id = m.item_id JOIN wh_lot l ON l.id = m.lot_id LEFT JOIN wh_doc d ON d.id = m.doc_id
+		FROM wh_move m JOIN wh_unit u ON u.id = m.unit_id JOIN wh_site t ON t.id = m.site_id JOIN wh_item i ON i.id = m.item_id JOIN wh_lot l ON l.id = m.lot_id LEFT JOIN wh_doc d ON d.id = m.doc_id LEFT JOIN wh_count c ON c.id = m.count_id
 		WHERE ($1::bigint = 0 OR m.item_id = $1) AND ($2::bigint = 0 OR m.site_id = $2) ORDER BY m.id DESC LIMIT 500`, platform.QInt(r, "item_id", 0), platform.QInt(r, "site_id", 0))
 }
 
@@ -488,11 +488,14 @@ func (s *Service) scan(w http.ResponseWriter, r *http.Request) error {
 		return send("item", it)
 	}
 	const order = ` ORDER BY CASE i.policy WHEN 'LIFO' THEN -extract(epoch FROM l.received_at) WHEN 'FEFO' THEN extract(epoch FROM COALESCE(l.expiry_date,'infinity'::date)) ELSE extract(epoch FROM l.received_at) END, l.id`
-	free := lotCols + ` WHERE ($1::bigint = 0 OR u.site_id = $1) AND l.total > l.booked AND `
+	free, live := lotCols+` WHERE ($1::bigint = 0 OR u.site_id = $1) AND l.total > l.booked AND `, `s.status = 'IN'`
+	if mode == "" { // tra cứu: hàng đang giữ cho phiếu khác cũng phải thấy
+		free, live = lotCols+` WHERE ($1::bigint = 0 OR u.site_id = $1) AND l.total > 0 AND `, `s.status IN ('IN','BOOKED')`
+	}
 	if len(items) > 0 {
 		id := int64(items[0]["item_id"].(float64))
 		if no := nz(x.Serial, x.Lot); no != "" { // tem lô / serial hoặc GS1 có số lô
-			lots, err := query(free+`l.item_id = $2 AND (lower(COALESCE(l.lot_no,'')) = lower($3) OR EXISTS (SELECT 1 FROM wh_serial s WHERE s.lot_id = l.id AND s.status = 'IN' AND lower(s.serial_no) = lower($3)))`+order, site, id, no)
+			lots, err := query(free+`l.item_id = $2 AND (lower(COALESCE(l.lot_no,'')) = lower($3) OR EXISTS (SELECT 1 FROM wh_serial s WHERE s.lot_id = l.id AND `+live+` AND lower(s.serial_no) = lower($3)))`+order, site, id, no)
 			if err != nil {
 				return err
 			}
@@ -517,7 +520,7 @@ func (s *Service) scan(w http.ResponseWriter, r *http.Request) error {
 	if x.Item != "" {
 		return platform.NotFound("Không mặt hàng nào có mã “%s”", x.Item)
 	}
-	lots, err := query(free+`(lower(l.lot_no) = lower($2) OR EXISTS (SELECT 1 FROM wh_serial s WHERE s.lot_id = l.id AND s.status = 'IN' AND lower(s.serial_no) = lower($2)))`+order, site, x.Plain)
+	lots, err := query(free+`(lower(l.lot_no) = lower($2) OR EXISTS (SELECT 1 FROM wh_serial s WHERE s.lot_id = l.id AND `+live+` AND lower(s.serial_no) = lower($2)))`+order, site, x.Plain)
 	if err != nil {
 		return err
 	}
@@ -531,7 +534,7 @@ func (s *Service) scan(w http.ResponseWriter, r *http.Request) error {
 		return send("lots", lots)
 	}
 	if mode == "" {
-		docs, err := query(`SELECT id, code, kind, status FROM wh_doc WHERE lower(code) = lower($1)`, x.Plain)
+		docs, err := query(`SELECT id, code, kind, status FROM wh_doc WHERE lower(code) = lower($1) UNION ALL SELECT id, code, 'COUNT', status FROM wh_count WHERE lower(code) = lower($1)`, x.Plain)
 		if err != nil {
 			return err
 		}

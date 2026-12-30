@@ -1,11 +1,11 @@
 // Tính tiền ngay trên máy khi đang gõ. Máy chủ tính lại y hệt (backend/internal/kho/sales/price.go), sửa một bên thì sửa cả hai.
 export type Uom = { name: string; factor: number; price: number | null; barcode?: string }
 export type Opt = { id: number; grp: string; multi: boolean; name: string; price: number }
-export type Sku = { id: number; code: string; name: string; barcode: string; price: number | null; item_id: number | null; item_code: string | null; tracking: string; is_active: boolean; total: number }
+export type Sku = { id: number; code: string; name: string; barcode: string; price: number | null; item_id: number | null; item_code: string | null; tracking: string; is_active: boolean; total: number; photo_id: number | null; pic: number | null }
 export type Part = { item_id: number | null; sku_id: number | null; qty: number; name: string; unit: string }
 export type Product = {
-  id: number; code: string; name: string; kind: 'GOODS' | 'RECIPE' | 'COMBO' | 'SERVICE'; category: string; unit: string; price: number; edit_price: boolean; warranty_months: number; note: string; is_active: boolean
-  skus: Sku[]; units: Uom[]; options: Opt[]; parts: Part[]
+  id: number; code: string; name: string; kind: 'GOODS' | 'RECIPE' | 'COMBO' | 'SERVICE'; category: string; unit: string; price: number; edit_price: boolean; warranty_months: number; note: string; is_active: boolean; /** Tên thuộc tính của biến thể: Màu, Cỡ… */ attrs: string[]
+  photo_id: number | null; /** Ảnh để hiện: ảnh riêng, chưa có thì ảnh của mặt hàng kho đang nối */ pic: number | null; skus: Sku[]; units: Uom[]; options: Opt[]; parts: Part[]
 }
 export type Rule = { own: boolean; product_id: number; unit: string; min_qty: number; price: number }
 export type Promo = { id: number; name: string; kind: 'PERCENT' | 'AMOUNT'; value: number; min_total: number; product_id: number | null }

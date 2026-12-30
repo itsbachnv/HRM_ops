@@ -3,6 +3,7 @@ import { AimOutlined, DeleteOutlined, EnvironmentOutlined, PlusOutlined, Printer
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
 import { Keep } from '../../../app/motion'
@@ -15,7 +16,7 @@ import { PlacePicker } from './Places'
 import { goodsLabels, LabelSheet, PrintSlip } from './Print'
 import { ScanBar } from './Scan'
 import { NEXT, useAsk, useConfirmed, useMay, useSteps } from './steps'
-import { CODE, DOC_NAME, isExpired, isLot, isSerial, optionsOf, place, q4, REF, round4, searchLabel, StatusOf, useConfig, useItems, useLots, useSites, type DocHead, type DocLine, type Item, type Kind, type Lot } from './wh'
+import { CODE, DOC_NAME, isExpired, isLot, isSerial, optionsOf, place, q4, REF, round4, searchLabel, StatusOf, useConfig, useItems, useLots, useSites, useTree, type DocHead, type DocLine, type Item, type Kind, type Lot } from './wh'
 
 type Line = DocLine & { key: number; pool?: string[] }
 let seq = 1
@@ -34,6 +35,7 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
   const { message } = App.useApp()
   const { can } = useAuth()
   const qc = useQueryClient()
+  const nav = useNavigate()
   const ask = useAsk()
   const confirmed = useConfirmed()
   const may = useMay(kind)
@@ -88,13 +90,15 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
     set(kind === 'MOVE' && p.site_id && !v.to_site_id ? { ...p, to_site_id: p.site_id } : p)
   }
 
-  /** Đề xuất chỗ cất cho các dòng chưa có vị trí. */
+  const spots = (useTree(edit && kind !== 'OUT' ? target : null, { open: 1, doc: doc?.id }).data ?? []).filter((u) => u.open && (u.kind === 'RACK' || u.kind === 'AREA'))
+  /** Đề xuất chỗ cất cho các dòng chưa có vị trí. Chỉ định `root` (kệ, khu) mà dòng nào cũng có chỗ rồi thì xếp lại cả phiếu vào đó. */
   const auto_ = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (root: number | undefined) => {
       const ls = now.current
-      const want = ls.map((l, i) => (!l.unit_id && l.qty ? i : -1)).filter((i) => i >= 0)
+      let want = ls.map((l, i) => (!l.unit_id && l.qty ? i : -1)).filter((i) => i >= 0)
+      if (!want.length && root) want = ls.map((l, i) => (l.qty ? i : -1)).filter((i) => i >= 0)
       if (!want.length) throw new Error('Dòng nào cũng đã có chỗ cất')
-      const r = await api.post<{ placed: { line: number; unit_id: number; unit_code: string; slot_no: number }[]; left: number[]; warnings: string[] }>('/wh/putaway', { site_id: target, doc_id: doc?.id ?? 0, place: want, lines: ls.map((l) => ({ item_id: l.item_id, qty: l.qty ?? 0, lot_no: l.lot_no, expiry_date: l.expiry_date, unit_id: l.unit_id, slot_no: l.slot_no, from_unit_id: l.from_unit_id })) })
+      const r = await api.post<{ placed: { line: number; unit_id: number; unit_code: string; slot_no: number }[]; left: number[]; warnings: string[] }>('/wh/putaway', { site_id: target, doc_id: doc?.id ?? 0, root_id: root ?? 0, place: want, lines: ls.map((l) => ({ item_id: l.item_id, qty: l.qty ?? 0, lot_no: l.lot_no, expiry_date: l.expiry_date, unit_id: l.unit_id, slot_no: l.slot_no, from_unit_id: l.from_unit_id })) })
       const at = new Map(r.placed.map((p) => [ls[p.line].key, p]))
       put((x) => x.map((l) => { const p = at.get(l.key); return p ? { ...l, unit_id: p.unit_id, unit_code: p.unit_code, slot_no: p.slot_no || null } : l }))
       return r
@@ -191,10 +195,12 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
   </div>
 
   const siteOpts = sites.map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))
+  // Hàng của phiếu trên sơ đồ: phiếu xuất, chuyển thì là chỗ cần tới lấy; phiếu nhập thì sau khi hoàn tất mới có lô
+  const onMap = doc && (kind === 'IN') === (doc.status === 'DONE') ? saved.filter((l) => l.lot_id) : []
   const goods = kind === 'IN' && doc ? goodsLabels(saved) : []
   return (
     <SideDrawer width="min(1000px, 100vw)" onClose={close} className="wh-doc" title={<span style={{ display: 'inline-flex', gap: 10, alignItems: 'center' }}>{doc?.code ?? `${DOC_NAME[kind]} mới`}{doc && <StatusOf v={doc.status} />}</span>} footer={footer}
-      extra={doc && <span style={{ display: 'inline-flex', gap: 6 }}>{goods.length > 0 && <Button icon={<TagOutlined />} disabled={dirty} onClick={() => setLabels(true)}>In tem</Button>}<Button icon={<PrinterOutlined />} disabled={dirty} onClick={() => setSlip(true)} aria-label="In phiếu" /></span>}>
+      extra={doc && <span style={{ display: 'inline-flex', gap: 6 }}>{goods.length > 0 && <Button icon={<TagOutlined />} disabled={dirty} onClick={() => setLabels(true)}>In tem</Button>}{onMap.length > 0 && can('1719') && <Button icon={<EnvironmentOutlined />} disabled={dirty} onClick={() => nav('/f/1719' + qs({ s: kind === 'IN' ? target : v.site_id, m: '3d', lots: onMap.map((l) => `${l.lot_id}:${l.qty}`).join(','), t: doc.code }))} data-testid="wh-doc-map">Sơ đồ</Button>}<Button icon={<PrinterOutlined />} disabled={dirty} onClick={() => setSlip(true)} aria-label="In phiếu" /></span>}>
       <div className="wh-head">
         <label className="tv-l">{kind === 'MOVE' ? 'Từ kho' : 'Kho'}<Select size="large" disabled={!edit} style={{ width: '100%' }} value={v.site_id} onChange={(x) => changeSite({ site_id: x })} options={siteOpts} placeholder="Chọn kho" data-testid="wh-doc-site" /></label>
         {kind === 'MOVE' ? <label className="tv-l">Đến kho<Select size="large" disabled={!edit} style={{ width: '100%' }} value={v.to_site_id} onChange={(x) => changeSite({ to_site_id: x })} options={siteOpts} placeholder="Chọn kho" data-testid="wh-doc-to" /></label>
@@ -216,7 +222,9 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
               options={items.filter((i) => i.is_active && (!site || i.kind === site.kind)).map((i) => ({ value: i.id, label: `${i.code} · ${i.name}`, search: `${i.code} ${i.name} ${i.barcode ?? ''}` }))} />
             {can('1718', 'A') && <Button size="large" icon={<PlusOutlined />} aria-label="Tạo mặt hàng mới" onClick={() => setNewItem(true)} />}
           </> : <Button size="large" type="primary" ghost icon={<PlusOutlined />} disabled={!v.site_id} onClick={() => setLots(true)} data-testid="wh-add-lots">Chọn hàng trong kho</Button>}
-          {kind !== 'OUT' && <Button size="large" icon={<AimOutlined />} disabled={!lines.some((l) => !l.unit_id && l.qty) || !target} loading={auto_.isPending} onClick={() => auto_.mutate()} data-testid="wh-auto">Tự xếp chỗ</Button>}
+          {kind !== 'OUT' && <Button size="large" icon={<AimOutlined />} disabled={!lines.some((l) => !l.unit_id && l.qty) || !target} loading={auto_.isPending} onClick={() => auto_.mutate(undefined)} data-testid="wh-auto">Tự xếp chỗ</Button>}
+          {kind !== 'OUT' && spots.length > 0 && <Select size="large" showSearch value={null} placeholder="Xếp vào kệ, khu" style={{ flex: '0 1 190px', minWidth: 150 }} filterOption={searchLabel} disabled={!lines.some((l) => l.qty) || auto_.isPending} onChange={(x: number | null) => x && auto_.mutate(x)} data-testid="wh-into"
+            options={spots.map((u) => ({ value: u.id, label: u.name !== u.code ? `${u.code} · ${u.name}` : u.code }))} />}
         </div>
       </div>}
       <Keep>{warn.length > 0 && <Alert type="warning" showIcon closable onClose={() => setWarn([])} style={{ marginBottom: 12 }} message={warn.map((w, i) => <div key={i}>{w}</div>)} />}</Keep>

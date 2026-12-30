@@ -24,7 +24,7 @@ test('sơ đồ kho: vẽ, lưu, xem 2D và 3D', async ({ page: p }) => {
   const b = (await map.boundingBox())!
   const at = (x: number, y: number) => ({ position: { x: b.width * x, y: b.height * y } })
   const drag = async (x1: number, y1: number, x2: number, y2: number) => { await p.mouse.move(x1, y1); await p.mouse.down(); await p.mouse.move((x1 + x2) / 2, (y1 + y2) / 2, { steps: 3 }); await p.mouse.move(x2, y2, { steps: 3 }); await p.mouse.up() }
-  const add = async (x: number, y: number) => { await p.getByTestId('wm-add').click(); await p.locator('.ant-dropdown:visible').getByText('Kệ pallet').click(); await map.click(at(x, y)) }
+  const add = async (x: number, y: number) => { await p.getByTestId('wm-t-PALLET').click(); await map.click(at(x, y)) }
   await add(0.35, 0.3); await expect(racks).toHaveCount(1)
   await add(0.36, 0.31); await expect(p.getByText('Chỗ này đè lên vị trí khác').first()).toBeVisible() // đè lên kệ thứ nhất: không tạo
   await expect(racks).toHaveCount(1)
@@ -42,10 +42,17 @@ test('sơ đồ kho: vẽ, lưu, xem 2D và 3D', async ({ page: p }) => {
   await expect.poll(async () => { const r = (await racks.nth(1).locator('.o').boundingBox())!; return r.height > r.width }).toBe(true)
   await p.keyboard.press('Control+z')
 
-  await p.getByTestId('wm-draw').click(); await p.locator('.ant-dropdown:visible').getByText('Phòng').click()
+  await p.getByTestId('wm-t-ROOM').click()
   await drag(b.x + b.width * 0.1, b.y + b.height * 0.12, b.x + b.width * 0.8, b.y + b.height * 0.85)
   await p.getByTestId('wm-zone-name').fill('Nhà A')
   await expect(p.locator('.fm-z.ROOM')).toHaveCount(1)
+
+  // kéo để vẽ kệ, khu; bấm để đặt vùng cỡ có sẵn. 
+  const tool = (t: string) => p.getByTestId('wm-t-' + t).click()
+  await tool('ZONE'); await map.click(at(0.9, 0.2)); await expect(p.locator('.fm-z.ZONE')).toHaveCount(1)
+  await tool('AREA'); await drag(b.x + b.width * 0.12, b.y + b.height * 0.72, b.x + b.width * 0.3, b.y + b.height * 0.8); await expect(racks).toHaveCount(3)
+  await tool('SHELF'); await drag(b.x + b.width * 0.62, b.y + b.height * 0.25, b.x + b.width * 0.63, b.y + b.height * 0.6); await expect(racks).toHaveCount(4)
+  const tall = (await racks.nth(3).locator('.o').boundingBox())!; expect(tall.height).toBeGreaterThan(tall.width)
 
   expect(errs).toEqual([])
 })
@@ -57,7 +64,7 @@ test('sơ đồ kho: lưu rồi xem lại, chọn chỗ trên sơ đồ', async 
   const chip = p.locator('.chip', { hasText: u })
   await p.locator('.fm').waitFor() // chỉ có một kho thì không có hàng chọn kho
   if (await chip.count()) { await chip.click(); await expect(chip).toHaveClass(/on/) }
-  await expect(p.locator('.fm-u')).toHaveCount(2) // kệ đã tạo vẫn ở trong kho, đang tự xếp
+  await expect(p.locator('.fm-u')).toHaveCount(4) // kệ, khu đã tạo vẫn ở trong kho, đang tự xếp
   await expect(p.getByText('Tự xếp', { exact: true })).toBeVisible()
   await p.getByTestId('wm-edit').click()
   await p.getByTestId('wm-save').click()
@@ -73,7 +80,7 @@ test('sơ đồ kho: lưu rồi xem lại, chọn chỗ trên sơ đồ', async 
   await p.getByTestId('wm-mode').getByText('2D').click()
   await p.getByTestId('wm-edit').click()
   await p.locator('.fm-u').first().click(); await p.keyboard.press('ArrowDown')
-  await p.locator('.side a[href="/f/1711"]').click(); await expect(p.locator('.ph').filter({ hasText: 'Tồn kho' })).toBeVisible()
+  await p.locator('.side a[href="/f/1711"]').click(); await expect(p.locator('.ph').filter({ hasText: '1711' })).toBeVisible()
   await p.goBack(); await expect(p.getByTestId('wm-save')).toBeEnabled()
   await p.getByRole('button', { name: 'Bỏ thay đổi' }).click(); await p.locator('.ant-popconfirm').getByText('Bỏ thay đổi').click()
   await expect(p.getByTestId('wm-edit')).toBeVisible()

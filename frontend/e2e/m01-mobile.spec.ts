@@ -29,6 +29,12 @@ test.describe.serial('m01 · Mobile', () => {
   test('menu “Thêm” chỉ hiện tính năng có quyền, mở bằng mã', async ({ page }) => {
     await login(page, 'bx.boc', USER_PW)
     await page.locator('.m-tabbar').getByText('Thêm').click()
+    const heads = page.locator('.m-more .m-mod-h')
+    await expect(heads.first()).toBeVisible()
+    await expect(page.locator('.m-more .m-mod-h[aria-expanded="true"]')).toHaveCount(0) // mới mở thì thu gọn hết
+    await expect(page.getByText('1102')).toHaveCount(0)
+    await expect(page.getByTestId('mod-12')).toHaveCount(0)
+    for (const h of await heads.all()) await h.click()
     await expect(page.getByText('1102')).toBeVisible()
     await expect(page.getByText('1201')).toHaveCount(0)
     await page.screenshot({ path: 'e2e-shots/m01-more.png' })
@@ -41,6 +47,9 @@ test.describe.serial('m01 · Mobile', () => {
     for (const name of ['Hồ sơ nhân sự', 'Phòng ban', 'Chức vụ']) {
       await more.click()
       await expect(menu).toBeVisible()
+      const mod = menu.getByTestId('mod-12')
+      if (name === 'Hồ sơ nhân sự') await mod.click()
+      await expect(mod).toHaveAttribute('aria-expanded', 'true') // từ lần hai: phân hệ đang dùng mở sẵn
       await menu.getByText(name, { exact: true }).click()
       await expect(menu).toBeHidden()
       await expect(page.locator('.m-app:not(.ghost) .m-top')).toContainText(name)

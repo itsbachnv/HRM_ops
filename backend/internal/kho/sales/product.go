@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"hrm-ops/internal/files"
 	"hrm-ops/internal/kho/wms"
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/rbac"
@@ -26,6 +27,7 @@ type skuIn struct {
 	Price   *float64 `json:"price"`
 	Item    *int64   `json:"item_id"`
 	Active  *bool    `json:"is_active"`
+	Photo   *int64   `json:"photo_id"` // không gửi: giữ ảnh cũ; 0: bỏ ảnh
 }
 type unitIn struct {
 	Name    string   `json:"name"`
@@ -44,9 +46,11 @@ type productIn struct {
 	Warranty  int      `json:"warranty_months"`
 	Note      string   `json:"note"`
 	Active    *bool    `json:"is_active"`
+	Photo     *int64   `json:"photo_id"` // không gửi: giữ ảnh cũ; 0: bỏ ảnh
 	Tracking  string   `json:"tracking"`   // khi tạo mặt hàng kho mới
 	StockKind string   `json:"stock_kind"` // loại kho của mặt hàng kho mới
 	Stock     *bool    `json:"stock"`      // false: hàng không quản lý tồn
+	Attrs     []string `json:"attrs"` // tên thuộc tính của biến thể; không gửi: giữ nguyên
 	Skus      []skuIn  `json:"skus"`
 	Units     []unitIn `json:"units"`
 	Options   []struct {
@@ -99,7 +103,18 @@ func (v *productIn) check() error {
 		v.Skus = []skuIn{{}}
 	}
 	if v.Kind != "GOODS" && len(v.Skus) > 1 {
-		return platform.BadRequest("Chỉ hàng hóa mới có cỡ, màu")
+		return platform.BadRequest("Chỉ hàng hóa mới có biến thể")
+	}
+	if len(v.Attrs) > 5 {
+		return platform.BadRequest("Tối đa 5 thuộc tính")
+	}
+	for i := range v.Attrs {
+		if err := trimMax(&v.Attrs[i], 40, "Tên thuộc tính"); err != nil {
+			return err
+		}
+		if v.Attrs[i] == "" || strings.Contains(v.Attrs[i], ",") {
+			return platform.BadRequest("Tên thuộc tính không để trống và không có dấu phẩy")
+		}
 	}
 	if len(v.Skus) > 300 || len(v.Units) > 20 || len(v.Options) > 100 || len(v.Parts) > 100 {
 		return platform.BadRequest("Quá nhiều dòng trong một sản phẩm")
@@ -117,7 +132,7 @@ func (v *productIn) check() error {
 			}
 		}
 		if len(v.Skus) > 1 && k.Name == "" {
-			return platform.BadRequest("Có loại chưa ghi cỡ hoặc màu")
+			return platform.BadRequest("Có biến thể chưa ghi tên")
 		}
 		if seen[strings.ToLower(k.Name)] {
 			return platform.BadRequest("Loại “%s” bị trùng", k.Name)
@@ -199,6 +214,21 @@ func barcodeFree(ctx context.Context, tx pgx.Tx, id int64) error {
 	return platform.Conflict("Mã vạch %s bị dùng hai lần", b)
 }
 
+// skuCode: mã đọc được từ tên biến thể, ví dụ AT01 + "Trắng, M" thành AT01-TRANG-M.
+func skuCode(base, name string, taken map[string]bool) string {
+	parts := strings.FieldsFunc(strings.ToUpper(platform.Unaccent(name)), func(r rune) bool { return !(r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') })
+	c := []rune(strings.Join(append([]string{base}, parts...), "-"))
+	if len(c) > 46 { // còn chỗ cho số đếm; mã mặt hàng kho tối đa 50
+		c = c[:46]
+	}
+	code := string(c)
+	for n := 2; taken[strings.ToLower(code)]; n++ {
+		code = fmt.Sprintf("%s-%d", string(c), n)
+	}
+	taken[strings.ToLower(code)] = true
+	return code
+}
+
 func putProduct(ctx context.Context, tx pgx.Tx, uid, id int64, v *productIn) (int64, error) {
 	if err := v.check(); err != nil {
 		return 0, err
@@ -230,13 +260,22 @@ func putProduct(ctx context.Context, tx pgx.Tx, uid, id int64, v *productIn) (in
 	if err != nil {
 		return 0, dup(err)
 	}
+	if v.Attrs != nil {
+		if _, err := tx.Exec(ctx, `UPDATE sl_product SET attrs = $2 WHERE id = $1`, id, v.Attrs); err != nil {
+			return 0, err
+		}
+	}
 	keep := []int64{}
+	taken := map[string]bool{}
+	for _, k := range v.Skus {
+		taken[strings.ToLower(k.Code)] = true
+	}
 	for i := range v.Skus {
 		k := &v.Skus[i]
 		if k.Code == "" {
 			k.Code = v.Code
 			if len(v.Skus) > 1 {
-				k.Code = fmt.Sprintf("%s-%d", v.Code, i+1)
+				k.Code = skuCode(v.Code, k.Name, taken)
 			}
 		}
 		if v.Kind == "GOODS" && k.Item == nil && (v.Stock == nil || *v.Stock) {
@@ -276,6 +315,9 @@ func putProduct(ctx context.Context, tx pgx.Tx, uid, id int64, v *productIn) (in
 		}
 		if err != nil {
 			return 0, dup(err)
+		}
+		if err := files.SetPhoto(ctx, tx, "sl_sku", k.ID, k.Photo, uid); err != nil {
+			return 0, err
 		}
 		keep = append(keep, k.ID)
 	}
@@ -322,8 +364,9 @@ func putProduct(ctx context.Context, tx pgx.Tx, uid, id int64, v *productIn) (in
 	return id, barcodeFree(ctx, tx, id)
 }
 
-const productCols = `SELECT p.id, p.code, p.name, p.kind, COALESCE(p.category,'') AS category, p.unit, p.price, p.edit_price, p.warranty_months, COALESCE(p.note,'') AS note, p.is_active,
-	(SELECT COALESCE(jsonb_agg(jsonb_build_object('id',k.id,'code',k.code,'name',k.name,'barcode',COALESCE(k.barcode,''),'price',k.price,'item_id',k.item_id,'item_code',i.code,'tracking',COALESCE(i.tracking,'NONE'),'is_active',k.is_active,
+const productCols = `SELECT p.id, p.code, p.name, p.kind, COALESCE(p.category,'') AS category, p.unit, p.price, p.edit_price, p.warranty_months, COALESCE(p.note,'') AS note, p.is_active, p.attrs, p.photo_id,
+	COALESCE(p.photo_id, (SELECT COALESCE(k.photo_id, i.photo_id) FROM sl_sku k LEFT JOIN wh_item i ON i.id = k.item_id WHERE k.product_id = p.id AND COALESCE(k.photo_id, i.photo_id) IS NOT NULL ORDER BY k.seq, k.id LIMIT 1)) AS pic,
+	(SELECT COALESCE(jsonb_agg(jsonb_build_object('id',k.id,'code',k.code,'name',k.name,'barcode',COALESCE(k.barcode,''),'price',k.price,'item_id',k.item_id,'item_code',i.code,'tracking',COALESCE(i.tracking,'NONE'),'is_active',k.is_active,'photo_id',k.photo_id,'pic',COALESCE(k.photo_id,i.photo_id),
 		'total',(SELECT COALESCE(sum(l.total),0) FROM wh_lot l WHERE l.item_id = k.item_id)) ORDER BY k.seq, k.id),'[]') FROM sl_sku k LEFT JOIN wh_item i ON i.id = k.item_id WHERE k.product_id = p.id AND (k.is_active OR NOT p.is_active)) AS skus,
 	(SELECT COALESCE(jsonb_agg(jsonb_build_object('name',u.name,'factor',u.factor,'price',u.price,'barcode',COALESCE(u.barcode,'')) ORDER BY u.factor),'[]') FROM sl_unit u WHERE u.product_id = p.id) AS units,
 	(SELECT COALESCE(jsonb_agg(jsonb_build_object('id',o.id,'grp',o.grp,'multi',o.multi,'name',o.name,'price',o.price) ORDER BY o.seq),'[]') FROM sl_option o WHERE o.product_id = p.id) AS options,
@@ -362,8 +405,10 @@ func (s *Service) saveProduct(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if err := platform.InTx(ctx, s.DB, func(tx pgx.Tx) (err error) {
-		id, err = putProduct(ctx, tx, p.UserID, id, &v)
-		return
+		if id, err = putProduct(ctx, tx, p.UserID, id, &v); err != nil {
+			return
+		}
+		return files.SetPhoto(ctx, tx, "sl_product", id, v.Photo, p.UserID)
 	}); err != nil {
 		return err
 	}

@@ -1,15 +1,15 @@
 import { TabBar } from 'antd-mobile'
-import { AppstoreOutlined, AppstoreFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, AppstoreFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined, DownOutlined } from '@ant-design/icons'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth'
 import { FeatureSearch } from '../components/FeatureSearch'
 import { Logo } from '../components/Logo'
 import { Popup } from '../components/Popup'
-import { groupFeatures } from './nav'
+import { groupFeatures, type ModuleGroup } from './nav'
 import { FeatureIcon } from './icons'
 import { tabIcon, tabTitle, useMobileTabs } from './tabs'
-import { useBack } from '../app/motion'
+import { Fold, Keep, useBack } from '../app/motion'
 import { useBadges, initials } from './DesktopShell'
 import { PushSwitch } from '../features/chat/push'
 import { ChangePasswordModal } from '../features/system/ChangePassword'
@@ -21,11 +21,22 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const back = useBack()
   const [pal, setPal] = useState(false)
   const [more, setMore] = useState(false)
+  const [open, setOpen] = useState<Record<string, boolean>>({}) // phân hệ đang mở trong bảng “Thêm”
   const [pw, setPw] = useState(false)
   const badges = useBadges().data ?? {}
-  const groups = useMemo(() => groupFeatures(features), [features])
+  const sections = useMemo(() => {
+    const out: ModuleGroup[][] = []
+    groupFeatures(features).forEach((g) => {
+      const last = out[out.length - 1]
+      if (last?.[0].group === g.group) last.push(g)
+      else out.push([g])
+    })
+    return out
+  }, [features])
   const curCode = /^\/f\/(\d{4})/.exec(loc.pathname)?.[1]
   const cur = features.find((f) => f.code === curCode)
+  // Mỗi lần mở bảng: thu gọn hết, chỉ mở sẵn phân hệ đang dùng
+  const openMore = () => { if (!more) setOpen(curCode ? { [curCode.slice(0, 2)]: true } : {}); setMore(true) }
   const tabs = useMobileTabs().map((f) => ({ key: f.route || `/f/${f.code}`, code: f.code, title: tabTitle(f) }))
   const home = loc.pathname === '/'
   // Bấm là tab sáng ngay, không chờ màn mới tải xong
@@ -48,7 +59,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <button className="ibtn" aria-label="Tìm tính năng" onClick={() => setPal(true)}><SearchOutlined /></button>
-        {home && <button className="av" aria-label="Tài khoản và tất cả tính năng" onClick={() => setMore(true)}>{initials(name)}</button>}
+        {home && <button className="av" aria-label="Tài khoản và tất cả tính năng" onClick={openMore}>{initials(name)}</button>}
       </header>}
       <main className="m-page">{children}</main>
       <div className="m-tabbar">
@@ -59,7 +70,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
             <TabBar.Item key={t.key} icon={(on: boolean) => tabIcon(t.code, on)} title={t.title} badge={badges[t.code] ? badges[t.code] : undefined} />
           ))}
           {/* onClick, không dùng onChange: ở màn mở từ “Thêm” thì tab này đang chọn sẵn, onChange không chạy khi bấm lại */}
-          <TabBar.Item key="more" onClick={() => setMore(true)} icon={(on: boolean) => (on ? <AppstoreFilled /> : <AppstoreOutlined />)} title="Thêm" />
+          <TabBar.Item key="more" onClick={openMore} icon={(on: boolean) => (on ? <AppstoreFilled /> : <AppstoreOutlined />)} title="Thêm" />
         </TabBar>
       </div>
       <Popup visible={more} onMaskClick={() => setMore(false)} className="m-sheet" bodyClassName="m-more" bodyStyle={{ maxHeight: '86vh', overflowY: 'auto', padding: '8px 12px calc(24px + env(safe-area-inset-bottom))' }}>
@@ -68,18 +79,35 @@ export function MobileShell({ children }: { children: ReactNode }) {
           <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 16 }}>{name}</b><div className="small muted">{me?.roles.join(', ')}</div></div>
           <button className="ibtn" aria-label="Đóng" onClick={() => setMore(false)}><CloseOutlined /></button>
         </div>
-        {groups.map((g, i) => (
-          <div key={g.code}>
-            {g.group !== groups[i - 1]?.group && <h3>{g.groupName}</h3>}
-            <h4><FeatureIcon code={g.code} />{g.code} · {g.name}</h4>
+        {sections.map((s) => (
+          <div key={s[0].group}>
+            <h3>{s[0].groupName}</h3>
             <div className="m-card">
-              {g.items.map((f) => (
-                <button key={f.code} className="m-row" style={{ minHeight: 52 }} onClick={() => { setMore(false); nav(f.route || `/f/${f.code}`) }}>
-                  <span className="m-code">{f.code}</span>
-                  <div className="mid"><div className="tt" style={{ fontWeight: 500 }}>{f.name}</div></div>
-                  {badges[f.code] ? <span className="pill p-bad">{badges[f.code]}</span> : null}
-                </button>
-              ))}
+              {s.map((g) => {
+                const isOpen = open[g.code] ?? false
+                const total = g.items.reduce((n, f) => n + (badges[f.code] ?? 0), 0)
+                return (
+                  <div key={g.code} className="m-mod">
+                    <button className={'m-row m-mod-h' + (isOpen ? ' open' : '')} aria-expanded={isOpen} data-testid={`mod-${g.code}`} onClick={() => setOpen({ ...open, [g.code]: !isOpen })}>
+                      <FeatureIcon code={g.code} />
+                      <div className="mid"><div className="tt">{g.name}</div></div>
+                      {!isOpen && total > 0 && <span className="pill p-bad">{total}</span>}
+                      <DownOutlined className="cv" />
+                    </button>
+                    <Keep>{isOpen && (
+                      <Fold><div className="m-mod-sub">
+                        {g.items.map((f) => (
+                          <button key={f.code} className="m-row" style={{ minHeight: 52 }} onClick={() => { setMore(false); nav(f.route || `/f/${f.code}`) }}>
+                            <span className="m-code">{f.code}</span>
+                            <div className="mid"><div className="tt" style={{ fontWeight: 500 }}>{f.name}</div></div>
+                            {badges[f.code] ? <span className="pill p-bad">{badges[f.code]}</span> : null}
+                          </button>
+                        ))}
+                      </div></Fold>
+                    )}</Keep>
+                  </div>
+                )
+              })}
             </div>
           </div>
         ))}

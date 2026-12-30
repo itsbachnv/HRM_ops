@@ -2,7 +2,7 @@ import { App, Button, Input, Segmented, Select, Tag } from 'antd'
 import { CameraOutlined, DeleteOutlined, MinusOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
-import { api, qs } from '../../../api/client'
+import { api, fileUrl, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
 import { Keep } from '../../../app/motion'
 import { canLiveCamera } from '../../../components/CameraCapture'
@@ -120,7 +120,7 @@ export function Picker({ cat, by, onPick, onCode, autoFocus }: { cat: Catalog; b
         const left = free.length ? free.reduce((a, b) => a + b, 0) : null
         const ps = p.skus.map((s) => s.price ?? p.price)
         return <button key={p.id} className={'ps-it' + (left !== null && left <= 0 ? ' out' : '')} onClick={() => onPick(p)} data-testid={`sl-it-${p.code}`}>
-          <b>{p.name}</b><span className="pr">{Math.min(...ps) === Math.max(...ps) ? money(ps[0]) : `từ ${money(Math.min(...ps))}`}<i>/{p.unit}</i></span>
+          {p.pic && <img src={fileUrl(p.pic)} alt="" loading="lazy" />}<b>{p.name}</b><span className="pr">{Math.min(...ps) === Math.max(...ps) ? money(ps[0]) : `từ ${money(Math.min(...ps))}`}<i>/{p.unit}</i></span>
           <span className="st">{left === null ? KIND[p.kind] : left > 0 ? `Còn ${q3(left)}` : 'Hết hàng'}{p.skus.length > 1 && ` · ${p.skus.length} loại`}</span>
         </button>
       })}</div>
@@ -153,7 +153,7 @@ export function LineSheet({ cat, by, shop, line, screen, sale, onSave, onRemove,
     <Sheet title={p.name} onClose={onClose} footer={<>
       {onRemove && <Button danger icon={<DeleteOutlined />} aria-label="Bỏ khỏi đơn" onClick={onRemove} style={{ flex: '0 0 56px' }} />}
       <Button type="primary" disabled={!!bad} onClick={() => onSave(l)} data-testid="sl-line-ok">{bad || `${line.id || onRemove ? 'Lưu' : 'Thêm'} · ${money(pr.amount)} đ`}</Button></>}>
-      {p.skus.length > 1 && <div className="tv-l">Cỡ, màu<div className="ps-opts">{p.skus.map((s) => { const n = freeOf(cat, by, s.id); return <button key={s.id} type="button" disabled={l.sent} className={'chip' + (s.id === l.sku_id ? ' on' : '')} onClick={() => up({ sku_id: s.id, serials: [] })}>{s.name}{n !== null && <i> · {n > 0 ? q3(n) : 'hết'}</i>}</button> })}</div></div>}
+      {p.skus.length > 1 && <div className="tv-l">{p.attrs.join(', ') || 'Cỡ, màu'}<div className="ps-opts">{p.skus.map((s) => { const n = freeOf(cat, by, s.id); return <button key={s.id} type="button" disabled={l.sent} className={'chip' + (s.id === l.sku_id ? ' on' : '')} onClick={() => up({ sku_id: s.id, serials: [] })}>{s.name}{n !== null && <i> · {n > 0 ? q3(n) : 'hết'}</i>}</button> })}</div></div>}
       {us.length > 1 && <div className="tv-l">Bán theo<div className="ps-opts">{us.map((u) => <button key={u.name} type="button" disabled={l.sent} className={'chip' + (u.name === pr.u.name ? ' on' : '')} onClick={() => up({ unit: u.name, price: null })}>{u.name}{u.factor !== 1 && <i> · {q3(u.factor)} {p.unit}</i>}</button>)}</div></div>}
       {groups.map((g) => { const os = p.options.filter((o) => o.grp === g); return <div key={g} className="tv-l">{g}{os[0].multi && <span className="small muted"> · chọn nhiều được</span>}<div className="ps-opts">{os.map((o) => { const on = l.options.includes(o.id); return <button key={o.id} type="button" disabled={l.sent} className={'chip' + (on ? ' on' : '')}
         onClick={() => up({ options: o.multi ? (on ? l.options.filter((i) => i !== o.id) : [...l.options, o.id]) : [...l.options.filter((i) => !os.some((y) => y.id === i)), o.id] })}>{o.name}{o.price > 0 && <i> +{money(o.price)}</i>}</button> })}</div></div> })}

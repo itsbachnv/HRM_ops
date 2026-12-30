@@ -11,6 +11,7 @@ import { ErrorBoundary } from './app/ErrorBoundary'
 import { AuthProvider } from './app/auth'
 import { isPreloading } from './app/screen'
 import { theme } from './app/theme'
+import { UpdateNotice } from './app/UpdateNotice'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
@@ -41,6 +42,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ConfigProvider locale={viVN} theme={still ? { ...theme, token: { ...theme.token, motion: false } } : theme}>
       <AntApp>
+        <UpdateNotice />
         <QueryClientProvider client={qc}>
           <ErrorBoundary>
             <AuthProvider>

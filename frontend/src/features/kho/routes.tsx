@@ -22,6 +22,8 @@ export const KHO_SCREENS: Screens = {
   '1712': screen(() => docs().then((m) => ({ default: m.ReceiptsPage }))),
   '1713': screen(() => docs().then((m) => ({ default: m.IssuesPage }))),
   '1714': screen(() => docs().then((m) => ({ default: m.TransfersPage }))),
+  '1715': screen(() => import('./wms/Stocktake').then((m) => ({ default: m.CountPage }))),
+  '1716': screen(() => import('./wms/Quick').then((m) => ({ default: m.QuickPage }))),
   '1717': screen(() => import('./wms/Places').then((m) => ({ default: m.WhPlacesPage }))),
   '1718': screen(() => import('./wms/Items').then((m) => ({ default: m.WhItemsPage }))),
   '1719': screen(() => import('./wms/MapPage').then((m) => ({ default: m.WhMapPage }))),

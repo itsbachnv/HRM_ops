@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"hrm-ops/internal/files"
 	"hrm-ops/internal/platform"
 	"hrm-ops/internal/rbac"
 )
@@ -52,6 +53,7 @@ type itemInput struct {
 	Source    string   `json:"code_source"`
 	Note      string   `json:"note"`
 	Active    *bool    `json:"is_active"`
+	Photo     *int64   `json:"photo_id"` // không gửi: giữ ảnh cũ; 0: bỏ ảnh
 }
 
 // Check cho phân hệ bán hàng tạo mặt hàng kho.
@@ -110,7 +112,9 @@ func (s *Service) items(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return s.reply(w, r, `SELECT i.*, COALESCE(l.total,0) AS total, COALESCE(l.total-l.booked,0) AS available,
-		(SELECT unit_cost FROM wh_lot c WHERE c.item_id = i.id AND unit_cost > 0 ORDER BY received_at DESC, id DESC LIMIT 1) AS last_cost FROM wh_item i
+		(SELECT unit_cost FROM wh_lot c WHERE c.item_id = i.id AND unit_cost > 0 ORDER BY received_at DESC, id DESC LIMIT 1) AS last_cost,
+		COALESCE(i.photo_id, g.photo_id) AS pic, g.prod_id, g.prod_name, g.sku_name, g.sku_seq FROM wh_item i
+		LEFT JOIN LATERAL (SELECT p.id AS prod_id, p.name AS prod_name, k.name AS sku_name, k.seq AS sku_seq, COALESCE(k.photo_id, p.photo_id) AS photo_id FROM sl_sku k JOIN sl_product p ON p.id = k.product_id WHERE k.item_id = i.id ORDER BY k.is_active DESC, k.id LIMIT 1) g ON true
 		LEFT JOIN (SELECT item_id, sum(total) total, sum(booked) booked FROM wh_lot WHERE total > 0 GROUP BY 1) l ON l.item_id = i.id
 		WHERE ($1 = '' OR i.is_active) ORDER BY i.code`, r.URL.Query().Get("active"))
 }
@@ -171,8 +175,10 @@ func (s *Service) saveItem(w http.ResponseWriter, r *http.Request) error {
 	}
 	var code string
 	if err := platform.InTx(r.Context(), s.DB, func(tx pgx.Tx) (err error) {
-		id, code, err = putItem(r.Context(), tx, id, &v, p.UserID)
-		return
+		if id, code, err = putItem(r.Context(), tx, id, &v, p.UserID); err != nil {
+			return
+		}
+		return files.SetPhoto(r.Context(), tx, "wh_item", id, v.Photo, p.UserID)
 	}); err != nil {
 		return err
 	}

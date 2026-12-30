@@ -1,7 +1,7 @@
-import { Alert, App, Button, Dropdown, Empty, Input, Popconfirm, Segmented, Select, Spin, Tag, Tooltip } from 'antd'
-import { AimOutlined, AppstoreAddOutlined, CopyOutlined, DeleteOutlined, DragOutlined, EditOutlined, RedoOutlined, RotateRightOutlined, SelectOutlined, UndoOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Empty, Input, Popconfirm, Segmented, Select, Spin, Tag, Tooltip } from 'antd'
+import { AimOutlined, CopyOutlined, DeleteOutlined, DragOutlined, EditOutlined, RedoOutlined, RotateRightOutlined, SelectOutlined, UndoOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, qs } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
@@ -11,20 +11,25 @@ import { NumInput } from '../../../components/NumInput'
 import { PageHeader } from '../../../components/PageHeader'
 import { Sheet } from '../../../components/Sheet'
 import { fdate, fdatetime, num } from '../../../utils/format'
+import { hintsOf, spotsOf, type Look, type Spot } from './find'
 import { FloorMap, uKey, type Edit, type Tool } from './FloorMap'
-import { arrange, badOf, blockedOf, drop, inside, itemColor, nextCode, r1, rectOf, STATE, stateOf, type Drawing, type Place, type State, type Zone, type ZoneKind } from './map'
+import { arrange, badOf, hit, RACK0, rects, type Drawn, type Rect, blockedOf, drop, inside, itemColor, nextCode, r1, rectOf, STATE, stateOf, type Drawing, type Place, type State, type Zone, type ZoneKind } from './map'
+import { MapFind } from './MapFind'
+import { Palette } from './Palette'
 import { UnitForm } from './Places'
+import { BANDS, INK } from './rack3d'
 import { ScanBar } from './Scan'
 import { useDraft } from './useDraft'
-import { childrenOf, CODE, Fill, has, isExpired, pathOf, place, q4, RACK_KIND, RackFace, useDrawing, useLots, useSites, useTree, type Kind, type Lot, type Unit } from './wh'
+import { childrenOf, docPath, Fill, has, isExpired, pathOf, place, q4, RACK_KIND, RackFace, useDrawing, useItems, useLots, useSites, useTree, type Lot, type Unit } from './wh'
+
+import type { ColorMode } from './Map3D'
 
 const Map3D = lazy(() => import('./Map3D'))
 const ZONES: Record<ZoneKind, [string, string]> = { ROOM: ['Phòng', 'blue'], ZONE: ['Khu vực', 'green'], GROUND: ['Nền', 'gray'], DOCK: ['Cửa xuất nhập', 'amber'] }
 const COLORS = { blue: 'Xanh dương', green: 'Xanh lá', amber: 'Vàng', red: 'Đỏ', violet: 'Tím', gray: 'Xám' }
-const RACK0: Record<string, [number, number, number, number, number, number, number]> = { PALLET: [4, 2.7, 1.1, 4, 6, 3, 1], SHELF: [5, 1, 0.6, 6, 2.4, 4, 1], CASSETTE: [1, 10.8, 1.1, 1, 6, 1, 2], CANTILEVER: [1, 10.8, 1.1, 1, 6, 1, 2], FLOOR: [4, 2.4, 2.4, 3, 4.5, 2, 2] }
 const LEGEND: (State | 'held')[] = ['none', 'some', 'full', 'over', 'held', 'off']
 
-/** 1719 Sơ đồ kho: xem tồn và mức đầy trên mặt bằng 2D hoặc 3D, sửa sơ đồ. `?s=` kho, `?at=` khu đang mở, `?u=` chỗ đang chọn, `?m=3d`. */
+/** 1719 Sơ đồ kho: xem tồn và mức đầy trên mặt bằng 2D hoặc 3D, sửa sơ đồ. `?s=` kho, `?at=` khu đang mở, `?u=` chỗ đang chọn, `?m=3d`, `?q=` mã cần tìm ngay khi mở, `?lots=lô:số lượng,…&t=` hàng của phiếu `t`. */
 export function WhMapPage() {
   const { can } = useAuth()
   const { message } = App.useApp()
@@ -57,50 +62,77 @@ export function WhMapPage() {
   }, [qc])
 
   // ===== Chọn, tìm, lọc =====
+  const [level, setLevel] = useState(0)
+  const [color, setColor] = useState<ColorMode>('fill')
+  const [others, setOthers] = useState<'show' | 'dim' | 'hide'>('dim')
+  const items = useItems().data
   const [keys, setKeys] = useState<string[]>([]) // chọn khi sửa: nhiều vị trí và vùng vẽ
   const sel = by.get(Number(sp.get('u')))
   const [only, setOnly] = useState<State | 'held' | null>(null)
-  const [item, setItem] = useState<number | null>(null)
-  const [kw, setKw] = useState('')
-  const [found, setFound] = useState<number[] | null>(null) // các chỗ có mã vừa quét
-  const word = useDeferredValue(kw.trim())
-  useEffect(() => { setKeys([]); setOnly(null); setItem(null); setFound(null); setKw('') }, [scope?.id])
+  const [kw, setKw] = useState('') // chữ trong ô tìm
+  const [look, setLook] = useState<Look | null>(null) // thứ đang tìm
+  const [at, setAt] = useState(0) // đang xem kết quả thứ mấy
+  const typing = useRef<ReturnType<typeof setTimeout>>()
+  const see = (l: Look | null, text = '') => { clearTimeout(typing.current); setLook(l); setAt(0); setKw(text); setOnly(null); setLevel(0) }
+  const type = (v: string) => { setKw(v); clearTimeout(typing.current); if (!v.trim()) return see(null); typing.current = setTimeout(() => { setLook({ t: 'word', kw: v.trim() }); setAt(0); setLevel(0) }, 350) }
+  useEffect(() => () => clearTimeout(typing.current), [])
+  useEffect(() => { setKeys([]); setOnly(null) }, [scope?.id])
+  const spots = useMemo(() => spotsOf(look, units, lots), [look, units, lots])
+  const spot: Spot | undefined = spots[Math.min(at, spots.length - 1)]
+  const hinting = useDeferredValue(kw)
+  const hints = useMemo(() => (look && look.t !== 'word' ? [] : hintsOf(hinting, units, lots)), [hinting, look, units, lots])
+  const item = look?.t === 'item' ? look.id : null
   const up = (ids: Iterable<number>) => { const s = new Set<number>(); for (let id of ids) for (let u = by.get(id); u && !s.has(u.id); u = by.get(u.parent_id ?? 0)) s.add(u.id); return s }
   const hot = useMemo(() => {
-    if (found) return up(found)
-    if (item) return up(lots.filter((l) => l.item_id === item).map((l) => l.unit_id))
-    if (!word) return null
-    const us = units.filter((u) => u.kind !== 'ROOT' && has(word, u.code, u.name)).map((u) => u.id), deep = us.flatMap((id) => (kids.get(id) ?? []).map((c) => c.id))
-    return up([...us, ...deep, ...lots.filter((l) => has(word, l.code, l.name, l.lot_no, ...l.serials)).map((l) => l.unit_id)])
-  }, [found, item, word, lots, units, kids])
+    if (!look) return null
+    return up([...spots.map((s) => s.unit_id), ...spots.filter((s) => !s.goods).flatMap((s) => (kids.get(s.unit_id) ?? []).map((c) => c.id))])
+  }, [look, spots, by, kids]) // eslint-disable-line react-hooks/exhaustive-deps
   const held = useMemo(() => up(lots.filter((l) => l.booked > 0).map((l) => l.unit_id)), [lots, by])
-  const pick = (id: number | null) => { const u = by.get(id ?? 0); if (!u) { setFound(null); setItem(null) } go({ u: u ? u.id : null }) }
-  const open = (u: Unit) => { const t = u.kind === 'AREA' && kids.get(u.id)?.length ? u : null; if (t) go({ at: t.id, u: null }) }
+  const pick = (id: number | null) => go({ u: by.has(id ?? 0) ? id : null })
+  const open = (u: Unit) => { const t = u.kind === 'AREA' && kids.get(u.id)?.length ? u : null; if (t) { see(null); go({ at: t.id, u: null }) } }
   const show = (u: Unit) => { // đưa sơ đồ tới khu chứa vị trí này rồi chọn nó
     let p: Unit | undefined = by.get(u.parent_id ?? 0)
     if (p?.kind === 'RACK') p = by.get(p.parent_id ?? 0)
     go({ u: u.kind === 'ROOT' ? null : u.id, at: p?.kind === 'AREA' ? p.id : null })
   }
-  const [want, setWant] = useState<{ site: number; unit?: number; lots?: number[] } | null>(null)
-  useEffect(() => { // mã vừa quét nằm ở kho khác: chờ tải xong kho đó
-    if (!want || want.site !== site?.id || !units.length || units[0].id !== root?.id) return
-    const u = by.get(want.unit ?? want.lots?.[0] ?? 0)
-    if (!u) return
-    setTimeout(() => { if (want.lots) setFound(want.lots); show(u) })
+  const [want, setWant] = useState<{ site: number; look: Look; text: string } | null>(null)
+  useEffect(() => { // thứ cần tìm nằm ở kho khác: chờ tải xong kho đó
+    if (!want || want.site !== site?.id || !root || !lq.data || lq.isPlaceholderData) return
+    const u = want.look.t === 'unit' ? by.get(want.look.id) : undefined
+    see(want.look, want.text)
+    if (u && !mobile) show(u); else go({ at: null, u: null }) // điện thoại: khung chi tiết sẽ che mất sơ đồ
     setWant(null)
-  }, [want, site?.id, units])
+    if (mobile) document.querySelector('.wm-stage')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) // ô quét nằm dưới sơ đồ
+  }, [want, site?.id, units, lq.data]) // eslint-disable-line react-hooks/exhaustive-deps
+  const goto = (to: number, look: Look, text: string) => { if (to !== site?.id) go({ s: to, at: null, u: null }); setWant({ site: to, look, text }) }
   const scan = async (code: string) => {
-    const r = await api.get<{ kind: string; data: any }>('/wh/scan' + qs({ code }))
-    if (r.kind === 'doc') { nav(`/f/${CODE[r.data.kind as Kind]}?doc=${r.data.id}`); return `Phiếu ${r.data.code}` }
-    setKw(''); setItem(null); setFound(null); setOnly(null)
-    if (r.kind === 'unit') { go({ s: r.data.site_id, at: null, u: null }); setWant({ site: r.data.site_id, unit: r.data.id }); return `Vị trí ${r.data.code}` }
+    const r = await api.get<{ kind: string; data: any; serial: string }>('/wh/scan' + qs({ code }))
+    if (r.kind === 'doc') { nav(docPath(r.data)); return `Phiếu ${r.data.code}` }
+    if (r.kind === 'unit') { goto(r.data.site_id, { t: 'unit', id: r.data.id }, r.data.code); return `Vị trí ${r.data.code}` }
     const all: Lot[] = r.kind === 'lots' ? r.data : await api.get<Lot[]>('/wh/lots' + qs({ item_id: r.data.item_id }))
-    const here = all.filter((l) => l.site_id === site?.id), at = here.length ? here : all.filter((l) => l.site_id === all[0]?.site_id)
-    if (!at.length) throw new Error(`${r.data.code ?? 'Mã này'} không còn hàng trong kho`)
-    if (at[0].site_id !== site?.id) go({ s: at[0].site_id, at: null, u: null })
-    setWant({ site: at[0].site_id, lots: at.map((l) => l.unit_id) })
-    return `${at[0].code} · ${at.length} chỗ`
+    const here = all.filter((l) => l.site_id === site?.id), found = here.length ? here : all.filter((l) => l.site_id === all[0]?.site_id)
+    if (!found.length) throw new Error(`${r.data.code ?? 'Mã này'} không còn hàng trong kho`)
+    const name = [found[0].code, r.kind === 'lots' && (r.serial || found[0].lot_no)].filter(Boolean).join(' · ')
+    goto(found[0].site_id, r.kind === 'lots' ? { t: 'lots', ids: found.map((l) => l.lot_id), name } : { t: 'item', id: found[0].item_id }, name)
+    return `${name} · ${found.length} chỗ`
   }
+  /** Kho đang mở không có: tìm ở mọi kho, rồi thử hiểu là mã quét. */
+  const far = useMutation({
+    mutationFn: async () => {
+      const t = kw.trim(), all = await api.get<Lot[]>('/wh/lots' + qs({ kw: t }))
+      if (all.length) { goto(all[0].site_id, { t: 'word', kw: t }, t); return `Có ở kho ${all[0].site}` }
+      return scan(t)
+    }, onSuccess: (t) => { message.success(t) }, onError: () => { message.warning(`Không kho nào có “${kw.trim()}”`) },
+  })
+  const ask = sp.get('q')
+  useEffect(() => { if (!ask || !sites.data) return; go({ q: null }); scan(ask).catch((e) => { message.error(e.message) }) }, [ask, !!sites.data]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const list = sp.get('lots')
+  useEffect(() => {
+    if (!list || !site) return
+    const take = Object.fromEntries(list.split(',').map((x) => x.split(':').map(Number))), name = sp.get('t') ?? ''
+    go({ lots: null, t: null }); goto(site.id, { t: 'lots', ids: Object.keys(take).map(Number), name, take }, name)
+  }, [list, site?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ===== Sửa sơ đồ =====
   const [tool, setTool] = useState<Tool>('select')
@@ -130,12 +162,12 @@ export function WhMapPage() {
   const turn = (ks: string[]) => each(ks, (p) => (by.get(p.id)?.kind === 'RACK' ? { ...p, r: !p.r } : { ...p, w: p.h, h: p.w }), (z) => ({ ...z, w: z.h, h: z.w }))
   const take = (ks: string[]) => { dr.change({ places: draft!.places.filter((p) => !ks.includes(uKey(p.id))), zones: draft!.zones.filter((z) => !ks.includes('z' + z.id)) }); setKeys([]) }
   const make = useMutation({
-    mutationFn: async ({ kind, x, y }: { kind: string; x: number; y: number }) => {
-      const area = kind === 'AREA', v = RACK0[kind], code = nextCode(units, area ? 'KV' : 'R')
-      const shape = { kind: area ? 'AREA' : 'RACK', sections: v?.[0], section_w: v?.[1], depth: v?.[2] } as Unit
-      const p = drop({ ...shape, id: -1 }, draft!, by, { x, y })
+    mutationFn: async ({ kind, x, y, drawn }: { kind: string; x: number; y: number; drawn?: Rect | Drawn }) => {
+      const area = kind === 'AREA', v = RACK0[kind], rack = drawn && 'sections' in drawn ? drawn : null, sections = rack?.sections ?? v?.[0], section_w = rack?.section_w ?? v?.[1], code = nextCode(units, area ? 'KV' : 'R')
+      const shape = { kind: area ? 'AREA' : 'RACK', sections, section_w, depth: v?.[2] } as Unit
+      const p: Place | null = !drawn ? drop({ ...shape, id: -1 }, draft!, by, { x, y }) : !inside(drawn) || rects(draft!, by).some((o) => hit(o, drawn)) ? null : { id: -1, x: drawn.x, y: drawn.y, ...(area ? { w: drawn.w, h: drawn.h } : rack!.r ? { r: true } : {}) }
       if (!p) throw new Error(NO)
-      const b = { parent_id: scope!.id, code, rack: !area, ...(area ? {} : { rack_kind: kind, sections: v[0], section_w: v[1], depth: v[2], levels: v[3], rack_h: v[4], per_level: v[5], deep: v[6] }) }
+      const b = { parent_id: scope!.id, code, rack: !area, ...(area ? {} : { rack_kind: kind, sections, section_w, depth: v[2], levels: v[3], rack_h: v[4], per_level: v[5], deep: v[6] }) }
       const r = await api.post<{ id: number }>('/wh/units', b)
       await qc.invalidateQueries({ queryKey: ['wh', 'tree'] })
       return { p: { ...p, id: r.id }, code }
@@ -156,7 +188,7 @@ export function WhMapPage() {
     tool, step, onMove: by1,
     onSize: (k, r) => each([k], (p) => ({ ...p, w: r1(r.w), h: r1(r.h) }), (z) => ({ ...z, w: r1(r.w), h: r1(r.h) })),
     onDraw: (kind, r) => { const z: Zone = { id: Math.random().toString(36).slice(2, 10), kind, name: ZONES[kind][0], color: ZONES[kind][1], ...r }; if (apply({ ...draft!, zones: [...draft!.zones, z] })) { setKeys(['z' + z.id]); setTool('select') } },
-    onPut: (kind, x, y) => { if (!make.isPending) make.mutate({ kind, x, y }) },
+    onPut: (kind, x, y, drawn) => { if (!make.isPending) make.mutate({ kind, x, y, drawn }) },
   } : undefined
   useEffect(() => {
     if (!editing) return
@@ -176,15 +208,13 @@ export function WhMapPage() {
   })
 
   // ===== Bày ra =====
-  const [level, setLevel] = useState(0)
-  const [color, setColor] = useState<'fill' | 'item'>('fill')
   const leaves = useMemo(() => { const inScope = new Set<number>(); const walk = (id: number) => (kids.get(id) ?? []).forEach((c) => { if (!kids.get(c.id)?.length) inScope.add(c.id); walk(c.id) }); if (scope) walk(scope.id); return units.filter((u) => inScope.has(u.id)) }, [scope, kids, units])
   const count = (s: State | 'held') => leaves.filter((u) => (s === 'held' ? held.has(u.id) : stateOf(u) === s)).length
   const goods = useMemo(() => {
-    const ids = new Set(leaves.map((u) => u.id)), m = new Map<number, { id: number; code: string; name: string; unit: string; total: number; booked: number; at: Set<number> }>()
-    lots.filter((l) => ids.has(l.unit_id)).forEach((l) => { const g = m.get(l.item_id) ?? { id: l.item_id, code: l.code, name: l.name, unit: l.unit, total: 0, booked: 0, at: new Set() }; g.total += l.total; g.booked += l.booked; g.at.add(l.unit_id); m.set(l.item_id, g) })
-    return [...m.values()].filter((g) => !word || has(word, g.code, g.name) || lots.some((l) => l.item_id === g.id && has(word, l.lot_no, ...l.serials)))
-  }, [leaves, lots, word])
+    const ids = new Set(leaves.map((u) => u.id)), m = new Map<number, { id: number; code: string; name: string; unit: string; total: number; booked: number; at: Set<string> }>()
+    lots.filter((l) => ids.has(l.unit_id)).forEach((l) => { const g = m.get(l.item_id) ?? { id: l.item_id, code: l.code, name: l.name, unit: l.unit, total: 0, booked: 0, at: new Set() }; g.total += l.total; g.booked += l.booked; g.at.add(`${l.unit_id}:${l.slot_no ?? ''}`); m.set(l.item_id, g) })
+    return [...m.values()]
+  }, [leaves, lots])
   const tiers = Math.max(1, ...inner.map((u) => u.levels ?? 1))
   const err = (sites.error || tq.error || dq.error || lq.error) as any
   const crumbs: Unit[] = []; for (let u: Unit | undefined = scope; u; u = by.get(u.parent_id ?? 0)) crumbs.unshift(u)
@@ -193,13 +223,13 @@ export function WhMapPage() {
     <h3>{scope.kind === 'ROOT' ? site?.name : `${scope.code} · ${scope.name}`}</h3>
     <Fill u={scope} wide />
     {blocked.size > 0 && <div className="wh-note bad small">{[...blocked].map((id) => by.get(id)?.code).join(', ')} bị chặn cả hai mặt, không có lối lấy hàng.</div>}
-    <Input.Search allowClear placeholder="Tìm vị trí, mặt hàng, số lô" value={kw} onChange={(e) => { setKw(e.target.value); setItem(null); setFound(null) }} data-testid="wm-kw" style={{ margin: '6px 0 10px' }} />
-    {found && <div className="wh-note ok small">Đang sáng {found.length} chỗ có mã vừa quét. <button type="button" className="lk" onClick={() => setFound(null)}>Tắt</button></div>}
+    {look && spots.length > 0 && <><h4>Tìm thấy ở {spots.length} chỗ</h4>
+      <div className="wm-goods" data-testid="wm-spots">{spots.slice(0, 200).map((s, i) => <button key={s.key} type="button" className={s === spot ? 'on' : ''} aria-pressed={s === spot} onClick={() => setAt(i)}><span><b>{s.label}</b><small>{s.sub}</small></span>{s.lot?.expiry_date && <span className="r"><small style={{ color: isExpired(s.lot.expiry_date) ? 'var(--bad)' : undefined }}>{isExpired(s.lot.expiry_date) ? 'Hết hạn' : 'Hạn'} {fdate(s.lot.expiry_date)}</small></span>}</button>)}</div></>}
     <h4>Hàng đang có ({goods.length})</h4>
-    <div className="wm-goods">{goods.map((g) => <button key={g.id} type="button" className={item === g.id ? 'on' : ''} aria-pressed={item === g.id} onClick={() => { setFound(null); setItem(item === g.id ? null : g.id) }}>{mode === '3d' && color === 'item' && <i style={{ background: itemColor(g.id) }} />}<span><b>{g.code}</b><small>{g.name}</small></span><span className="r"><b>{q4(g.total, g.unit)}</b><small>{g.at.size} chỗ{g.booked > 0 ? ` · giữ ${q4(g.booked)}` : ''}</small></span></button>)}
-      {!goods.length && <div className="muted small">{word ? 'Không có mặt hàng khớp.' : 'Chưa có hàng ở đây.'}</div>}</div>
+    <div className="wm-goods">{goods.map((g) => <button key={g.id} type="button" className={item === g.id ? 'on' : ''} aria-pressed={item === g.id} onClick={() => (item === g.id ? see(null) : see({ t: 'item', id: g.id }, g.code))}>{mode === '3d' && color === 'item' && <i style={{ background: itemColor(g.id) }} />}<span><b>{g.code}</b><small>{g.name}</small></span><span className="r"><b>{q4(g.total, g.unit)}</b><small>{g.at.size} chỗ{g.booked > 0 ? ` · giữ ${q4(g.booked)}` : ''}</small></span></button>)}
+      {!goods.length && <div className="muted small">Chưa có hàng ở đây.</div>}</div>
   </>
-  const detail = sel && sel.kind !== 'ROOT' && <SpotDetail unit={sel} units={units} kids={kids} lots={lots} held={held} onPick={(u) => pick(u.id)} onOpen={open} onItem={(id) => { setFound(null); setItem(id); if (mobile) pick(null) }} />
+  const detail = sel && sel.kind !== 'ROOT' && <SpotDetail unit={sel} units={units} kids={kids} lots={lots} held={held} onPick={(u) => pick(u.id)} onOpen={open} onItem={(id) => { see({ t: 'item', id }, lots.find((l) => l.item_id === id)?.code); if (mobile) pick(null) }} />
 
   const one = keys.length === 1 ? keys[0] : null
   const oneP = one?.[0] === 'u' ? draft?.places.find((p) => uKey(p.id) === one) : undefined, oneU = oneP && by.get(oneP.id), oneZ = one?.[0] === 'z' ? draft?.zones.find((z) => 'z' + z.id === one) : undefined
@@ -237,7 +267,7 @@ export function WhMapPage() {
       {missing.length > 1 && <Button block style={{ marginTop: 8 }} onClick={() => dr.change(arrange(inner, draft!))}>Tự xếp tất cả</Button>}</>}
   </>
   const T = (t: Tool, icon: React.ReactNode, label: string) => <Tooltip title={label}><Button type={tool === t ? 'primary' : 'text'} icon={icon} aria-label={label} aria-pressed={tool === t} onClick={() => setTool(t)} /></Tooltip>
-  const putting = typeof tool === 'object' ? ('draw' in tool ? `Kéo trên sơ đồ để vẽ ${ZONES[tool.draw][0].toLowerCase()}` : `Bấm vào sơ đồ để đặt ${tool.put === 'AREA' ? 'khu chứa hàng' : RACK_KIND[tool.put].toLowerCase()}`) : ''
+  const putting = typeof tool === 'object' ? ('draw' in tool ? `Kéo để vẽ ${ZONES[tool.draw][0].toLowerCase()}, hoặc bấm để đặt cỡ có sẵn` : tool.put === 'AREA' ? 'Kéo để vẽ khu chứa hàng, hoặc bấm để đặt cỡ có sẵn' : `Kéo để vẽ ${RACK_KIND[tool.put].toLowerCase()} theo độ dài, hoặc bấm để đặt kệ có sẵn`) : ''
 
   return (
     <div className="wm">
@@ -247,35 +277,39 @@ export function WhMapPage() {
         <Button type="primary" disabled={!dr.dirty || !!bad?.size} loading={save.isPending} onClick={() => save.mutate()} data-testid="wm-save">{bad?.size ? `Có ${bad.size} chỗ đè nhau` : 'Lưu sơ đồ'}</Button>
       </> : can('1719', 'E') && <Button icon={<EditOutlined />} onClick={begin} data-testid="wm-edit">{dr.draft ? 'Sửa tiếp bản chưa lưu' : 'Sửa sơ đồ'}</Button>)} />
       {err && <Alert type="error" showIcon message={err.message} style={{ marginBottom: 10 }} />}
-      {(sites.data?.length ?? 0) > 1 && !editing && <div className="chips">{sites.data!.filter((s) => s.is_active || s.id === site?.id).map((s) => <button key={s.id} className={'chip' + (s.id === site?.id ? ' on' : '')} onClick={() => go({ s: s.id, at: null, u: null })}>{s.code} · {s.name}</button>)}</div>}
+      {(sites.data?.length ?? 0) > 1 && !editing && <div className="chips">{sites.data!.filter((s) => s.is_active || s.id === site?.id).map((s) => <button key={s.id} className={'chip' + (s.id === site?.id ? ' on' : '')} onClick={() => { see(null); go({ s: s.id, at: null, u: null }) }}>{s.code} · {s.name}</button>)}</div>}
       {!sites.isLoading && !sites.data?.length ? <div className="card pad"><Empty description="Chưa có kho nào. Khai kho và kệ ở màn 1717 trước." /></div> : (
         <div className="wm-split">
           <div className="wm-main">
             <div className="wm-bar">
               {editing ? <>
                 {T('select', <SelectOutlined />, 'Chọn (V)')}{T('pan', <DragOutlined />, 'Dời khung nhìn (H)')}
-                {can('1717', 'A') && <Dropdown trigger={['click']} menu={{ onClick: ({ key }) => setTool({ put: key }), items: [...Object.entries(RACK_KIND).map(([key, label]) => ({ key, label })), { type: 'divider' as const }, { key: 'AREA', label: 'Khu chứa hàng' }] }}><Button icon={<AppstoreAddOutlined />} data-testid="wm-add">Thêm kệ, khu</Button></Dropdown>}
-                <Dropdown trigger={['click']} menu={{ onClick: ({ key }) => setTool({ draw: key as ZoneKind }), items: Object.entries(ZONES).map(([key, [label]]) => ({ key, label })) }}><Button data-testid="wm-draw">Vẽ mặt bằng</Button></Dropdown>
                 <Select value={step} onChange={setStep} style={{ width: 118 }} aria-label="Bước dời" options={[{ value: 1, label: 'Bước 1 m' }, { value: 0.5, label: 'Bước 0,5 m' }, { value: 0.1, label: 'Bước 0,1 m' }]} />
                 {dq.data!.rev > 0 && can('1719', 'D') && <Popconfirm title="Bỏ bản vẽ, về tự xếp?" description="Phòng, khu vực, cửa và chỗ đứng đã vẽ sẽ mất. Kệ và hàng trong kho giữ nguyên." okText="Bỏ bản vẽ" cancelText="Không" onConfirm={() => reset.mutate()}><Button danger type="text">Bỏ bản vẽ</Button></Popconfirm>}
               </> : <>
                 <Segmented value={mode} onChange={(m) => { localStorage.setItem('wh-map', m as string); go({ m: m as string }) }} options={[{ value: '2d', label: '2D' }, { value: '3d', label: '3D' }]} data-testid="wm-mode" />
-                {crumbs.length > 1 && <span className="wm-path">{crumbs.map((u, i) => i < crumbs.length - 1 ? <button key={u.id} type="button" className="lk" onClick={() => go({ at: u.kind === 'ROOT' ? null : u.id, u: null })}>{u.code} ›</button> : <b key={u.id}>{u.code}</b>)}</span>}
+                {crumbs.length > 1 && <span className="wm-path">{crumbs.map((u, i) => i < crumbs.length - 1 ? <button key={u.id} type="button" className="lk" onClick={() => { see(null); go({ at: u.kind === 'ROOT' ? null : u.id, u: null }) }}>{u.code} ›</button> : <b key={u.id}>{u.code}</b>)}</span>}
                 {dq.data?.rev === 0 && <Tooltip title="Kho này chưa có bản vẽ nên các kệ được xếp tạm thành hàng"><Tag>Tự xếp</Tag></Tooltip>}
                 {mode === '3d' && <>
-                  <Select value={color} onChange={setColor} style={{ width: 150 }} aria-label="Cách tô màu" options={[{ value: 'fill', label: 'Màu: mức đầy' }, { value: 'item', label: 'Màu: mặt hàng' }]} />
+                  <Select value={color} onChange={setColor} style={{ width: 150 }} aria-label="Cách tô màu" options={[{ value: 'fill', label: 'Màu: mức đầy' }, { value: 'item', label: 'Màu: mặt hàng' }, { value: 'status', label: 'Màu: đang giữ' }]} />
+                  {spots.length > 0 && <Select value={others} onChange={setOthers} style={{ width: 148 }} aria-label="Kệ khác" options={[{ value: 'dim', label: 'Kệ khác: mờ' }, { value: 'hide', label: 'Kệ khác: ẩn' }, { value: 'show', label: 'Kệ khác: rõ' }]} />}
                   {tiers > 1 && <Select value={level} onChange={setLevel} style={{ width: 124 }} aria-label="Tầng" options={[{ value: 0, label: 'Mọi tầng' }, ...Array.from({ length: tiers }, (_, i) => ({ value: i + 1, label: `Tầng ${i + 1}` }))]} />}
                 </>}
               </>}
             </div>
+            <div className={'wm-stage' + (editing ? ' ed' : '')}>
+            {editing && <Palette tool={tool} setTool={setTool} racks={can('1717', 'A')} zones={ZONES} busy={make.isPending} />}
+            {!editing && shown && inner.length > 0 && <MapFind kw={kw} onKw={type} hints={hints} onHint={(h) => see(h.look, h.look.t === 'lots' ? h.look.name : h.label)} onEnter={() => { if (kw.trim() && !far.isPending) far.mutate() }} busy={far.isPending} active={!!look} spots={spots} at={spot ? spots.indexOf(spot) : 0} setAt={setAt} onSpot={(s) => pick(s.unit_id)} onClear={() => see(null)} />}
             {!shown || !scope ? <div className="fm fm-load"><Spin spinning={!err} /></div> : !inner.length && !shown.zones.length && !editing ? <div className="fm fm-load"><Empty description={can('1719', 'E') && !mobile ? 'Kho này chưa có kệ. Bấm “Sửa sơ đồ” để đặt kệ đầu tiên.' : 'Kho này chưa có kệ.'} /></div>
-              : mode === '3d' ? <Suspense fallback={<div className="fm fm-load"><Spin tip="Đang dựng 3D"><div style={{ padding: 40 }} /></Spin></div>}><Map3D scope={scope.id} units={units} drawing={shown} lots={lots} sel={sel?.id ?? null} onSel={pick} onOpen={open} hot={hot} only={only} held={held} level={level} color={color} /></Suspense>
-              : <FloorMap key={scope.id} scope={scope.id} units={units} drawing={shown} sel={editing ? keys : sel ? [uKey(sel.kind === 'CELL' ? sel.parent_id! : sel.id)] : []} onSel={(k) => (editing ? setKeys(k) : pick(k[0] ? Number(k[0].slice(1)) : null))} onOpen={editing ? undefined : open} hot={hot} only={only} held={held} bad={bad} edit={edit} label={`Sơ đồ ${site?.name}`} />}
+              : mode === '3d' ? <Suspense fallback={<div className="fm fm-load"><Spin tip="Đang dựng 3D"><div style={{ padding: 40 }} /></Spin></div>}><Map3D scope={scope.id} units={units} drawing={shown} lots={lots} items={items} sel={sel?.id ?? null} onSel={pick} onOpen={open} spots={spots} at={spot ? spots.indexOf(spot) : 0} others={others} only={only} held={held} level={level} color={color} /></Suspense>
+              : <FloorMap key={`${scope.id}${editing ? 's' : ''}`} scope={scope.id} units={units} drawing={shown} sel={editing ? keys : sel ? [uKey(sel.kind === 'CELL' ? sel.parent_id! : sel.id)] : []} onSel={(k) => (editing ? setKeys(k) : pick(k[0] ? Number(k[0].slice(1)) : null))} onOpen={editing ? undefined : open} hot={hot} only={only} held={held} bad={bad} edit={edit} label={`Sơ đồ ${site?.name}`} focus={!editing && spot ? { id: spot.unit_id, key: `${scope.id}/${spot.key}` } : null} />}
+            </div>
             {putting && <div className="wm-hint" role="status">{putting} · Esc để thôi</div>}
-            {!editing && legend}
+            {!editing && (mode === '3d' && color === 'status' ? <div className="wm-leg"><span className="chip"><i style={{ background: INK.free }} />Dùng được</span><span className="chip"><i style={{ background: INK.held }} />Đang giữ cho phiếu khác</span></div> : legend)}
+            {mode === '3d' && color === 'fill' && <div className="wm-band"><span>Mức đầy từng chỗ</span>{BANDS.map((c, i) => <span key={c}><i style={{ background: c }} />{['dưới 25%', '25%', '50%', '75%', 'từ 90%', 'quá tải'][i]}</span>)}</div>}
           </div>
           <aside className={'wm-side' + (mobile ? ' m' : ' card pad')}>
-            {editing ? editor : <><ScanBar onScan={scan} placeholder="Quét vị trí, hàng, lô" />{!mobile && detail ? <><button type="button" className="lk" style={{ margin: '10px 0 4px' }} onClick={() => pick(null)}>‹ Cả sơ đồ</button>{detail}</> : overview}</>}
+            {editing ? editor : <><ScanBar once onScan={scan} placeholder="Quét vị trí, hàng, lô" />{!mobile && detail ? <><button type="button" className="lk" style={{ margin: '10px 0 4px' }} onClick={() => pick(null)}>‹ Cả sơ đồ</button>{detail}</> : overview}</>}
             {!editing && dq.data?.updated_at && !sel && <div className="small muted" style={{ marginTop: 12 }}>Bản vẽ lưu {fdatetime(dq.data.updated_at)}{dq.data.updated_by && ` · ${dq.data.updated_by}`}</div>}
           </aside>
         </div>

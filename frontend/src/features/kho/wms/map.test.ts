@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aislesOf, arrange, badOf, blockedOf, drop, nextCode, rectOf, stateOf, type Drawing } from './map'
+import { aislesOf, arrange, badOf, blockedOf, drawRack, drop, nextCode, rectOf, stateOf, type Drawing } from './map'
 import type { Unit } from './wh'
 
 const rack = (id: number, o: Partial<Unit> = {}) => ({ id, kind: 'RACK', code: `R0${id}`, sections: 4, section_w: 2.7, depth: 1.1, ...o }) as Unit
@@ -31,6 +31,12 @@ describe('sơ đồ kho', () => {
     expect(drop(us[1], d, by(us), { x: 10, y: 5.5 })).toBeNull()
     expect(drop(us[1], d, by(us), { x: 10, y: 12 })).toMatchObject({ x: 4.6, y: 11.5 })
     expect(badOf(D([...d.places, drop(us[1], d, by(us))!]), by(us)).size).toBe(0)
+  })
+  it('kéo để vẽ kệ: độ dài ra số khoang, kéo hướng nào kệ theo hướng đó', () => {
+    expect(drawRack('PALLET', 10, 5, 26.5, 5.6)).toMatchObject({ x: 10, y: 5, w: 16.2, h: 1.1, r: false, sections: 6 })
+    expect(drawRack('PALLET', 10, 20, 9.5, 12)).toMatchObject({ x: 8.9, y: 11.9, w: 1.1, h: 8.1, r: true, sections: 3 })
+    expect(drawRack('PALLET', 3, 3, 4, 3)).toMatchObject({ sections: 1, w: 2.7 })
+    expect(drawRack('CANTILEVER', 0, 0, 6.5, 0)).toMatchObject({ sections: 1, section_w: 6.5, w: 6.5 })
   })
   it('đo lối đi, bỏ lối bị kệ khác cắt', () => {
     const us = [rack(1), rack(2), rack(3)]

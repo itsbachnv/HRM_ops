@@ -2,8 +2,11 @@ import { Tag } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { api, qs } from '../../../api/client'
-import { num, unaccent } from '../../../utils/format'
+import { num } from '../../../utils/format'
+import { has } from './text'
 import type { Drawing } from './map'
+
+export { has, place, q4 } from './text'
 
 // Kiểu dữ liệu và phần dùng chung của các màn kho (1711–1718).
 
@@ -13,6 +16,8 @@ export type Item = {
   id: number; code: string; name: string; kind: string; category: string | null; unit: string; barcode: string | null; tracking: string; policy: string; code_source: string | null; per_lot: number | null
   min_stock: number | null; max_stock: number | null; volume: number | null; weight: number | null; per_carton: number | null; per_pallet: number | null
   length: number | null; width: number | null; height: number | null; note: string | null; is_active: boolean; total: number; available: number; last_cost: number | null
+  photo_id: number | null; /** Ảnh để hiện: ảnh riêng, chưa có thì ảnh của sản phẩm đang nối */ pic: number | null
+  /** Sản phẩm bán đang nối và tên biến thể */ prod_id: number | null; prod_name: string | null; sku_name: string | null; sku_seq: number | null
 }
 export type Site = { id: number; code: string; name: string; kind: string; manager_id: number | null; manager: string | null; address: string | null; note: string | null; is_active: boolean; root_id: number; capacity: number | null; cells: number; skus: number }
 export type Unit = {
@@ -37,6 +42,9 @@ export type DocLine = {
 export type Config = { volume: string; weight: string; size: string; order: string; source: string; lists: { people: { id: number; name: string }[]; categories: string[]; units: string[]; partners: string[] } }
 
 export const CODE: Record<Kind, string> = { IN: '1712', OUT: '1713', MOVE: '1714' }
+/** Đường mở một phiếu tìm được bằng mã quét; COUNT là phiếu kiểm kê. */
+export const docPath = (d: { id: number; kind: string }) => (d.kind === 'COUNT' ? `/f/1715?c=${d.id}` : `/f/${CODE[d.kind as Kind]}?doc=${d.id}`)
+export const docCode = (kind: string) => (kind === 'COUNT' ? '1715' : CODE[kind as Kind])
 export const DOC_NAME: Record<Kind, string> = { IN: 'Phiếu nhập', OUT: 'Phiếu xuất', MOVE: 'Phiếu chuyển' }
 export const ITEM_KIND: Record<string, string> = { RAW: 'Vật tư', WIP: 'Bán thành phẩm', FG: 'Thành phẩm', SPARE: 'Phụ tùng' }
 export const TRACKING: Record<string, string> = { NONE: 'Không theo dõi', LOT: 'Theo lô', SERIAL: 'Theo serial', LOT_SERIAL: 'Lô và serial' }
@@ -59,13 +67,10 @@ export type SavedDrawing = Drawing & { unit_id: number; rev: number; updated_at:
 export const useDrawing = (unit?: number | null) => useQuery({ queryKey: ['wh', 'layout', unit], enabled: !!unit, queryFn: () => api.get<SavedDrawing>(`/wh/layouts/${unit}`) })
 export const useLots = (p: Record<string, any>, enabled = true) => useQuery({ queryKey: ['wh', 'lots', p], enabled, queryFn: () => api.get<Lot[]>('/wh/lots' + qs(p)) })
 
-export const has = (kw: string, ...v: (string | null | undefined)[]) => { const t = unaccent(v.filter(Boolean).join(' ')); return unaccent(kw).split(/\s+/).every((w) => t.includes(w)) }
 export const searchLabel = (kw: string, o: any) => has(kw, String(o?.search ?? o?.label ?? ''))
 export const isExpired = (d: string | null) => !!d && dayjs(d).isBefore(dayjs(), 'day')
 export const isSerial = (tracking: string) => tracking === 'SERIAL' || tracking === 'LOT_SERIAL'
 export const isLot = (tracking: string) => tracking === 'LOT' || tracking === 'LOT_SERIAL'
-export const place = (code: string | null, slot: number | null) => (code ? code + (slot ? ` · chỗ ${slot}` : '') : '')
-export const q4 = (v: number | null | undefined, unit = '') => (v === null || v === undefined ? '' : `${num(v, 4)}${unit ? ' ' + unit : ''}`)
 export const round4 = (v: number) => Math.round(v * 1e4) / 1e4
 /** Đường dẫn trong mã QR của tem vị trí: camera điện thoại mở thẳng màn Tồn kho tại vị trí đó; id không đổi khi đổi mã, đổi tên. */
 export const placeUrl = (u: { id: number }) => `${window.location.origin}/f/1711?u=${u.id}`

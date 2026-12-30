@@ -219,3 +219,158 @@ func postMove(ctx context.Context, tx pgx.Tx, d *docT) error {
 	}
 	return nil
 }
+
+type countRow struct {
+	ID, Unit, Item int64
+	Slot           int
+	Lot            *int64
+	LotNo          string
+	Counted        float64
+	System         float64 // số sổ tại lúc đếm
+	Late           bool    // lô vào kho sau thời điểm đếm
+	Newer          bool    // lô đã có phiếu kiểm kê hoàn tất tính tới thời điểm muộn hơn
+	Serial         bool
+	it             itemT
+}
+
+// postCount đưa phần lệch của phiếu kiểm kê vào tồn, trả về số lô có thay đổi. Mọi dòng đã có số đếm.
+func postCount(ctx context.Context, tx pgx.Tx, c *countT) (changed int, err error) {
+	rows, err := tx.Query(ctx, `SELECT l.id, l.unit_id, l.item_id, COALESCE(l.slot_no,0), l.lot_id, COALESCE(l.lot_no,''), l.counted::float8, COALESCE(`+bookAt+`,0)::float8, i.code, i.tracking IN ('SERIAL','LOT_SERIAL'),
+			COALESCE((SELECT min(at) FROM wh_move m WHERE m.lot_id = l.lot_id) > `+asOf+`, false),
+			EXISTS (SELECT 1 FROM wh_count_line o JOIN wh_count k ON k.id = o.count_id WHERE o.lot_id = l.lot_id AND k.id <> l.count_id AND k.status = 'DONE' AND LEAST(o.counted_at, (k.count_date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') > `+asOf+`)
+		FROM wh_count_line l JOIN wh_item i ON i.id = l.item_id LEFT JOIN wh_lot b ON b.id = l.lot_id WHERE l.count_id = $1 ORDER BY l.id`, c.ID, dayEnd(c.Date))
+	if err != nil {
+		return 0, err
+	}
+	lines, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*countRow, error) {
+		l := &countRow{}
+		return l, r.Scan(&l.ID, &l.Unit, &l.Item, &l.Slot, &l.Lot, &l.LotNo, &l.Counted, &l.System, &l.it.Code, &l.Serial, &l.Late, &l.Newer)
+	})
+	if err != nil {
+		return 0, err
+	}
+	for _, l := range lines {
+		var diff, system float64
+		var lot int64
+		skip := l.Late || l.Newer
+		switch {
+		case l.Lot == nil:
+			if l.Counted <= 0 {
+				skip = true
+				break
+			}
+			if err = tx.QueryRow(ctx, `INSERT INTO wh_lot (item_id,unit_id,slot_no,lot_no,total,unit_cost,expiry_date,warranty_date) SELECT $1,$2,NULLIF($3,0),NULLIF($4,''),0, o.unit_cost, o.expiry_date, o.warranty_date
+				FROM (SELECT 1) x LEFT JOIN LATERAL (SELECT unit_cost, CASE WHEN lower(COALESCE(lot_no,'')) = lower($4) AND $4 <> '' THEN expiry_date END AS expiry_date, CASE WHEN lower(COALESCE(lot_no,'')) = lower($4) AND $4 <> '' THEN warranty_date END AS warranty_date
+					FROM wh_lot WHERE item_id = $1 ORDER BY lower(COALESCE(lot_no,'')) = lower($4) DESC, unit_cost IS NULL, id DESC LIMIT 1) o ON true RETURNING id`, l.Item, l.Unit, l.Slot, l.LotNo).Scan(&lot); err != nil {
+				return
+			}
+			diff = l.Counted
+		case l.Serial:
+			lot = *l.Lot
+			if err = tx.QueryRow(ctx, `SELECT count(*)::float8 FROM wh_count_serial WHERE line_id = $1 AND known`, l.ID).Scan(&system); err != nil {
+				return
+			}
+		default:
+			lot, system, diff = *l.Lot, l.System, l.Counted-l.System
+		}
+		if !skip && l.Serial {
+			if diff, err = postSerials(ctx, tx, c, l, lot); err != nil {
+				return
+			}
+		}
+		if diff = round4(diff); skip {
+			diff = 0
+		}
+		if diff != 0 {
+			if err = shift(ctx, tx, c, l.it.Code, l.LotNo, lot, diff); err != nil {
+				return
+			}
+			changed++
+		}
+		if _, err = tx.Exec(ctx, `UPDATE wh_count_line SET system = $2, posted = $3, new_lot_id = CASE WHEN lot_id IS NULL THEN NULLIF($4::bigint,0) END WHERE id = $1`, l.ID, system, !skip, lot); err != nil {
+			return
+		}
+	}
+	return
+}
+
+// shift cộng phần lệch vào một lô và ghi sổ.
+func shift(ctx context.Context, tx pgx.Tx, c *countT, item, lotNo string, lot int64, diff float64) error {
+	var total, booked float64
+	if err := tx.QueryRow(ctx, `SELECT total::float8, booked::float8 FROM wh_lot WHERE id = $1`, lot).Scan(&total, &booked); err != nil {
+		return err
+	}
+	name := item + " lô " + nz(lotNo, "không số")
+	if total+diff < -eps {
+		return platform.Conflict("%s: sau lúc đếm đã xuất nhiều hơn số đếm được, đếm lại lô này", name)
+	}
+	if total+diff < booked-eps {
+		return platform.Conflict("%s: phiếu khác đang giữ %v, sau kiểm kê chỉ còn %v. Trả phiếu đó về trước rồi hoàn tất lại", name, booked, round4(total+diff))
+	}
+	if _, err := tx.Exec(ctx, `UPDATE wh_lot SET total = total + $2 WHERE id = $1`, lot, diff); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO wh_move (kind,site_id,unit_id,item_id,lot_id,qty,count_id,user_id) SELECT 'COUNT', u.site_id, u.id, b.item_id, b.id, $2, $3, $4 FROM wh_lot b JOIN wh_unit u ON u.id = b.unit_id WHERE b.id = $1`, lot, diff, c.ID, c.user)
+	return err
+}
+
+// postSerials: serial không thấy thì loại khỏi tồn, serial thấy ngoài sổ thì đưa vào lô. Serial đã xuất sau khi đếm giữ nguyên. Trả về phần lệch của lô.
+func postSerials(ctx context.Context, tx pgx.Tx, c *countT, l *countRow, lot int64) (diff float64, err error) {
+	type row struct {
+		no           string
+		known, found bool
+		id, at       *int64
+		status, unit *string
+	}
+	rows, err := tx.Query(ctx, `SELECT z.serial_no, z.known, z.found, s.id, s.lot_id, s.status, u.code FROM wh_count_serial z LEFT JOIN wh_serial s ON s.item_id = $2 AND lower(s.serial_no) = lower(z.serial_no) LEFT JOIN wh_lot b ON b.id = s.lot_id LEFT JOIN wh_unit u ON u.id = b.unit_id
+		WHERE z.line_id = $1 ORDER BY z.found, z.id`, l.ID, l.Item)
+	if err != nil {
+		return
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (x row, err error) {
+		return x, r.Scan(&x.no, &x.known, &x.found, &x.id, &x.at, &x.status, &x.unit)
+	})
+	if err != nil {
+		return
+	}
+	for _, x := range all {
+		here := x.at != nil && *x.at == lot
+		in_ := x.status != nil && (*x.status == "IN" || *x.status == "BOOKED")
+		switch {
+		case !x.found:
+			if !here || !in_ { // đã xuất hoặc đã chuyển sang lô khác sau khi đếm
+				continue
+			}
+			if *x.status == "BOOKED" {
+				return 0, platform.Conflict("%s: serial %s đếm không thấy nhưng phiếu khác đang giữ. Trả phiếu đó về trước rồi hoàn tất lại", l.it.Code, x.no)
+			}
+			if _, err = tx.Exec(ctx, `UPDATE wh_serial SET status = 'SCRAP' WHERE id = $1`, *x.id); err != nil {
+				return
+			}
+			diff--
+		case x.known: // thấy và có trong sổ: chỉ sửa khi phiếu kiểm kê khác vừa loại nó
+			if here && *x.status == "SCRAP" {
+				if _, err = tx.Exec(ctx, `UPDATE wh_serial SET status = 'IN' WHERE id = $1`, *x.id); err != nil {
+					return
+				}
+				diff++
+			}
+		case x.id == nil:
+			if _, err = tx.Exec(ctx, `INSERT INTO wh_serial (item_id, lot_id, serial_no) VALUES ($1,$2,$3)`, l.Item, lot, x.no); err != nil {
+				return
+			}
+			diff++
+		case in_:
+			if here {
+				continue
+			}
+			return 0, platform.Conflict("%s: serial %s trong sổ đang ở %s. Đếm cả chỗ đó, hoặc lập phiếu chuyển kho", l.it.Code, x.no, *x.unit)
+		default: // từng xuất hoặc từng bị loại, nay thấy lại
+			if _, err = tx.Exec(ctx, `UPDATE wh_serial SET status = 'IN', lot_id = $2 WHERE id = $1`, *x.id, lot); err != nil {
+				return
+			}
+			diff++
+		}
+	}
+	return
+}

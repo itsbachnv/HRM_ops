@@ -148,6 +148,15 @@ func (s *Service) canRead(ctx context.Context, p *rbac.Principal, id int64, uplo
 			return true
 		}
 	}
+	for _, m := range []string{"1711", "1712", "1713", "1714", "1715", "1716", "1717", "1718", "1719", "2003", "2004", "2005", "2010"} { // ảnh hàng: ai xem được kho hoặc bán hàng
+		if p.Can(m, rbac.View) {
+			var ok bool
+			if s.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wh_item WHERE photo_id = $1) OR EXISTS (SELECT 1 FROM sl_product WHERE photo_id = $1) OR EXISTS (SELECT 1 FROM sl_sku WHERE photo_id = $1)`, id).Scan(&ok) == nil && ok {
+				return true
+			}
+			break
+		}
+	}
 	checks := []struct{ sql, feature string }{
 		{`SELECT EXISTS (SELECT 1 FROM hr_contract WHERE file_id = $1)`, "1202"},
 		{`SELECT EXISTS (SELECT 1 FROM hr_document WHERE file_id = $1)`, "1206"},

@@ -2,6 +2,7 @@ import { Alert, App, AutoComplete, Button, Input, Popconfirm, Segmented, Select,
 import { DeleteOutlined, PlusOutlined, PrinterOutlined, UploadOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../../api/client'
 import { useAuth } from '../../../app/auth'
 import { Dock, Keep } from '../../../app/motion'
@@ -9,8 +10,11 @@ import { useMobile } from '../../../app/useMobile'
 import { DataTable } from '../../../components/DataTable'
 import { NumInput } from '../../../components/NumInput'
 import { PageHeader } from '../../../components/PageHeader'
+import { PhotoInput, Thumb } from '../../../components/Photo'
 import { Sheet } from '../../../components/Sheet'
+import { Tiles, useView, ViewSwitch } from '../../../components/Tiles'
 import { ImportSheet } from './Excel'
+import { ItemDetail, itemLabel, itemTag } from './ItemDetail'
 import { LabelSheet } from './Print'
 import { has, isLot, isSerial, ITEM_KIND, optionsOf, POLICY, q4, TRACKING, useConfig, useItems, type Item } from './wh'
 
@@ -26,23 +30,28 @@ export function WhItemsPage() {
   const [excel, setExcel] = useState(false)
   const [print, setPrint] = useState(false)
   const [keys, setKeys] = useState<number[]>([])
-  const rows = useMemo(() => (q.data ?? []).filter((i) => (!kind || i.kind === kind) && (!kw || has(kw, i.code, i.name, i.barcode, i.category))), [q.data, kind, kw])
+  const [view, setView] = useView('1718')
+  const [sp, setSp] = useSearchParams()
+  const id = Number(sp.get('id')) || 0, open = (n: number) => { setSp({ id: String(n) }, { replace: !!id }); window.scrollTo(0, 0) }
+  const rows = useMemo(() => (q.data ?? []).filter((i) => (!kind || (kind === 'LOW' ? i.is_active && !!i.min_stock && i.total < i.min_stock : i.kind === kind)) && (!kw || has(kw, i.code, i.name, i.barcode, i.category, i.prod_name))), [q.data, kind, kw])
   const picked = (q.data ?? []).filter((i) => keys.includes(i.id))
+  if (id) return <ItemDetail key={id} id={id} onOpen={open} onBack={() => setSp({}, { replace: true })} />
   return (
     <div style={{ paddingBottom: mobile ? 76 : 0 }}>
       <PageHeader code="1718" title="Mặt hàng kho" desc="Danh mục hàng cất trong kho: cách theo dõi lô hoặc serial, thứ tự xuất và quy cách để tính chỗ cất." actions={<>
-        <Input.Search allowClear placeholder="Tìm mã, tên, mã vạch" value={kw} onChange={(e) => setKw(e.target.value)} style={{ width: mobile ? '100%' : 240 }} />
+        <Input.Search allowClear placeholder="Tìm mã, tên, mã vạch" value={kw} onChange={(e) => setKw(e.target.value)} style={{ width: mobile ? 'calc(100% - 92px)' : 240 }} />
+        <ViewSwitch value={view} onChange={setView} />
         {keys.length > 0 && <Button icon={<PrinterOutlined />} onClick={() => setPrint(true)}>In tem ({keys.length})</Button>}
         {can('1718', 'A') && can('1718', 'E') && <Button icon={<UploadOutlined />} onClick={() => setExcel(true)}>Nhập Excel</Button>}
         {!mobile && can('1718', 'A') && <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ item: null })}>Thêm mặt hàng</Button>}
       </>} />
-      <div className="chips">{[['', 'Tất cả'], ...Object.entries(ITEM_KIND)].map(([k, t]) => <button key={k} className={'chip' + (kind === k ? ' on' : '')} onClick={() => setKind(k)}>{t}</button>)}</div>
+      <div className="chips">{[['', 'Tất cả'], ...Object.entries(ITEM_KIND), ['LOW', 'Dưới tối thiểu']].map(([k, t]) => <button key={k} className={'chip' + (kind === k ? ' on' : '')} onClick={() => setKind(k)}>{t}</button>)}</div>
       {q.error && <Alert type="error" showIcon message={(q.error as any).message} style={{ marginBottom: 10 }} />}
-      <div className="card">
+      {view === 'grid' ? <Tiles rows={rows.map((i) => ({ id: i.id, pic: i.pic, name: i.name, sub: [i.code, ITEM_KIND[i.kind], i.category].filter(Boolean).join(' · '), main: <><b>{q4(i.total)}</b> {i.unit}</>, tag: itemTag(i) }))} loading={q.isFetching} onOpen={open} keys={keys} setKeys={setKeys} /> : <div className="card">
         <DataTable<Item> rowKey="id" loading={q.isFetching} dataSource={rows} pagination={{ pageSize: 50, showSizeChanger: false }} rowSelection={{ selectedRowKeys: keys, onChange: (k) => setKeys(k as number[]) }}
-          onRow={(r) => ({ onClick: () => setForm({ item: r }), style: { cursor: 'pointer' } })} columns={[
+          onRow={(r) => ({ onClick: () => open(r.id), style: { cursor: 'pointer' } })} columns={[
             { title: 'Mã hàng', dataIndex: 'code', m: 'sub', render: (v) => <b>{v}</b> },
-            { title: 'Tên hàng', dataIndex: 'name', m: 'title', render: (v, r) => <>{v}{!r.is_active && <Tag style={{ marginLeft: 6 }}>Ngừng dùng</Tag>}</> },
+            { title: 'Tên hàng', dataIndex: 'name', m: 'title', render: (v, r) => <span className="ph-n"><Thumb id={r.pic} /><span>{v}{!r.is_active && <Tag style={{ marginLeft: 6 }}>Ngừng dùng</Tag>}</span></span> },
             { title: 'Loại', dataIndex: 'kind', m: 'sub', render: (v) => ITEM_KIND[v] },
             { title: 'Nhóm', dataIndex: 'category' },
             { title: 'Theo dõi', dataIndex: 'tracking', render: (v) => (v === 'NONE' ? '' : TRACKING[v]) },
@@ -50,10 +59,10 @@ export function WhItemsPage() {
             { title: 'Tồn tối thiểu', dataIndex: 'min_stock', align: 'right', m: 'more', render: (v) => q4(v) },
             { title: 'Tồn', dataIndex: 'total', align: 'right', m: 'right', render: (v, r) => <b style={{ color: r.min_stock && v < r.min_stock ? 'var(--bad)' : undefined }}>{q4(v, r.unit)}</b> },
           ]} />
-      </div>
+      </div>}
       {mobile && can('1718', 'A') && <Dock><button className="m-fab" aria-label="Thêm mặt hàng" onClick={() => setForm({ item: null })}><PlusOutlined /></button></Dock>}
       <Keep>{form && <ItemForm item={form.item} onClose={() => setForm(null)} />}</Keep>
-      <Keep>{print && <LabelSheet title="In tem mặt hàng" onClose={() => setPrint(false)} labels={picked.map((i) => ({ key: String(i.id), qr: i.code, bar: i.barcode || i.code, title: i.code, sub: i.name, note: [i.unit, i.category].filter(Boolean).join(' · ') }))} />}</Keep>
+      <Keep>{print && <LabelSheet title="In tem mặt hàng" onClose={() => setPrint(false)} labels={picked.map(itemLabel)} />}</Keep>
       <Keep>{excel && <ImportSheet<{ added: number; updated: number; errors: any[] }> title="Nhập mặt hàng từ Excel" path="/wh/items/import" sample="/wh/items/template" onClose={() => { setExcel(false); qc.invalidateQueries({ queryKey: ['wh'] }) }}
         done={(r) => `Đã thêm ${r.added}, cập nhật ${r.updated} mặt hàng`} note="Mã hàng đã có thì được cập nhật. Cột nào không có trong file thì giữ nguyên." />}</Keep>
     </div>
@@ -64,28 +73,30 @@ const num_ = ['min_stock', 'max_stock', 'volume', 'weight', 'per_carton', 'per_p
 const NEW: Partial<Item> = { code: '', name: '', kind: 'RAW', category: '', unit: '', barcode: '', tracking: 'NONE', policy: 'FIFO', code_source: '', note: '', is_active: true }
 
 /** Thêm, sửa mặt hàng; `code` để thêm nhanh từ mã vừa quét. */
-export function ItemForm({ item, start, onClose, onSaved }: { item: Item | null; start?: Partial<Item>; onClose: () => void; onSaved?: (id: number) => void }) {
+export function ItemForm({ item, start, onClose, onSaved, onDeleted }: { onDeleted?: () => void; item: Item | null; start?: Partial<Item>; onClose: () => void; onSaved?: (id: number) => void }) {
   const { message } = App.useApp()
   const { can } = useAuth()
   const qc = useQueryClient()
   const cfg = useConfig().data
   const [v, setV] = useState<Partial<Item>>(item ?? { ...NEW, ...start })
+  const [busy, setBusy] = useState(false)
   const up = (p: Partial<Item>) => setV((x) => ({ ...x, ...p }))
   const ro = !can('1718', item ? 'E' : 'A')
   const miss = !v.code?.trim() ? 'Nhập mã hàng' : !v.name?.trim() ? 'Nhập tên hàng' : ''
-  const done = () => qc.invalidateQueries({ queryKey: ['wh'] })
+  const done = () => { qc.invalidateQueries({ queryKey: ['sl'] }); return qc.invalidateQueries({ queryKey: ['wh'] }) }
   const save = useMutation({
-    mutationFn: () => { const b = { ...v, category: v.category ?? '', barcode: v.barcode ?? '', note: v.note ?? '', code_source: v.code_source ?? '' }; return item ? api.put(`/wh/items/${item.id}`, b) : api.post('/wh/items', b) },
+    mutationFn: () => { const b = { ...v, category: v.category ?? '', barcode: v.barcode ?? '', note: v.note ?? '', code_source: v.code_source ?? '', photo_id: v.photo_id ?? 0 }; return item ? api.put(`/wh/items/${item.id}`, b) : api.post('/wh/items', b) },
     onSuccess: (r: any) => { message.success('Đã lưu mặt hàng'); done(); onSaved?.(r.id); onClose() },
     onError: (e: any) => { message.error(e.message) },
   })
-  const del = useMutation({ mutationFn: () => api.del(`/wh/items/${item!.id}`), onSuccess: () => { message.success('Đã xóa mặt hàng'); done(); onClose() }, onError: (e: any) => { message.error(e.message) } })
+  const del = useMutation({ mutationFn: () => api.del(`/wh/items/${item!.id}`), onSuccess: () => { message.success('Đã xóa mặt hàng'); done(); onClose(); onDeleted?.() }, onError: (e: any) => { message.error(e.message) } })
   const N = (k: (typeof num_)[number], label: string, unit?: string) => <label className="tv-l">{label}<NumInput size="large" min={0} disabled={ro} value={v[k] ?? null} onChange={(x) => up({ [k]: x })} addonAfter={unit} style={{ width: '100%' }} data-testid={`wh-${k}`} /></label>
   const perPlace = (v.per_carton || 1) * (v.per_pallet ?? 0)
   return (
     <Sheet title={item ? item.code : 'Thêm mặt hàng'} onClose={onClose} footer={ro ? undefined : <>
       {item && can('1718', 'D') ? <Popconfirm title="Xóa mặt hàng này?" description="Hàng đã có phiếu thì không xóa được, hãy tắt “Đang dùng”." onConfirm={() => del.mutate()} okText="Xóa" cancelText="Không"><Button danger icon={<DeleteOutlined />} style={{ flex: '0 0 56px' }} aria-label="Xóa mặt hàng" loading={del.isPending} /></Popconfirm> : <Button onClick={onClose} style={{ flex: '0 0 84px' }}>Hủy</Button>}
-      <Button type="primary" disabled={!!miss} loading={save.isPending} onClick={() => save.mutate()} data-testid="wh-item-save">{miss || 'Lưu mặt hàng'}</Button></>}>
+      <Button type="primary" disabled={!!miss || busy} loading={save.isPending} onClick={() => save.mutate()} data-testid="wh-item-save">{miss || 'Lưu mặt hàng'}</Button></>}>
+      <PhotoInput value={v.photo_id ?? null} shared={item && !item.photo_id ? item.pic : null} disabled={ro} onBusy={setBusy} onChange={(photo_id) => up({ photo_id })} />
       <div className="sl-2">
         <label className="tv-l">Mã hàng<Input size="large" disabled={ro} maxLength={50} value={v.code} onChange={(e) => up({ code: e.target.value })} data-testid="wh-item-code" /></label>
         <label className="tv-l">Đơn vị<AutoComplete size="large" disabled={ro} style={{ width: '100%' }} value={v.unit} onChange={(x) => up({ unit: x ?? '' })} options={(cfg?.lists.units ?? []).map((x) => ({ value: x }))} filterOption placeholder="cái, kg, tấm" /></label>

@@ -14,10 +14,10 @@ import { fdate, fdatetime, money, num } from '../../../utils/format'
 import { LotTable } from './LotTable'
 import { PlaceDetail } from './Places'
 import { ScanBar } from './Scan'
-import { childrenOf, CODE, has, isExpired, ITEM_KIND, q4, useLots, useSites, useTree, type Kind } from './wh'
+import { childrenOf, docCode, docPath, has, isExpired, ITEM_KIND, q4, useLots, useSites, useTree } from './wh'
 
 type Row = { id: number; code: string; name: string; unit: string; kind: string; category: string | null; min_stock: number | null; max_stock: number | null; total: number; booked: number; available: number; value: number; lots: number; places: string; expiry_date: string | null }
-type Move = { id: number; at: string; kind: string; qty: number; unit_code: string; site: string; lot_no: string; doc_id: number | null; doc_code: string | null; partner: string | null; user: string; balance: number; unit: string }
+type Move = { id: number; at: string; kind: string; qty: number; unit_code: string; site: string; lot_no: string; doc_id: number | null; count_id: number | null; doc_code: string | null; partner: string | null; user: string; balance: number; unit: string }
 const low = (r: Row) => !!r.min_stock && r.total < r.min_stock
 
 /** 1711 Tồn kho. `?u=<id>` là mã QR dán ở vị trí: mở thẳng vị trí đó. */
@@ -43,7 +43,7 @@ export function StockPage() {
   const scan = async (code: string) => {
     const r = await api.get<{ kind: string; data: any }>('/wh/scan' + qs({ code, site_id: site }))
     if (r.kind === 'unit') { setU(r.data.id); return `Vị trí ${r.data.code}` }
-    if (r.kind === 'doc') { nav(`/f/${CODE[r.data.kind as Kind]}?doc=${r.data.id}`); return `Phiếu ${r.data.code}` }
+    if (r.kind === 'doc') { nav(docPath(r.data)); return `Phiếu ${r.data.code}` }
     const d = r.kind === 'lots' ? r.data[0] : r.data
     setItem({ id: d.item_id, code: d.code, name: d.name, unit: d.unit })
     return `${d.code} · ${d.name}`
@@ -55,7 +55,7 @@ export function StockPage() {
         <Select allowClear placeholder="Tất cả kho" value={site} onChange={setSite} style={{ width: mobile ? '100%' : 200 }} options={sites.map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))} />
         {can('1711', 'X') && <Button icon={<DownloadOutlined />} onClick={() => download('/wh/stock' + qs({ site_id: site, format: 'xlsx' })).catch((e) => message.error(e.message))}>Xuất Excel</Button>}
       </>} />
-      <ScanBar onScan={scan} placeholder="Quét hàng, lô, serial, vị trí, phiếu" />
+      <ScanBar once onScan={scan} placeholder="Quét hàng, lô, serial, vị trí, phiếu" />
       {q.error && <Alert type="error" showIcon message={(q.error as any).message} style={{ margin: '10px 0' }} />}
       <div className="grid-stats" style={{ margin: '12px 0' }}>
         <div className="stat"><div className="l">Mặt hàng đang có</div><div className="v">{num((q.data ?? []).filter((r) => r.total > 0).length, 0)}</div></div>
@@ -93,14 +93,14 @@ function ItemStock({ item, site, onClose }: { item: Pick<Row, 'id' | 'code' | 'n
   const [tab, setTab] = useState('lots')
   const lots = useLots({ item_id: item.id, site_id: site })
   const mv = useQuery({ queryKey: ['wh', 'moves', item.id, site], enabled: tab === 'moves', queryFn: () => api.get<Move[]>('/wh/moves' + qs({ item_id: item.id, site_id: site })) })
-  const goDoc = (m: Move) => { const k = m.doc_code && (m.kind as Kind); if (k && CODE[k] && can(CODE[k])) nav(`/f/${CODE[k]}?doc=${m.doc_id}`) }
+  const goDoc = (m: Move) => { const id = m.doc_id ?? m.count_id; if (id && can(docCode(m.kind))) nav(docPath({ id, kind: m.kind })) }
   return (
     <Sheet wide title={`${item.code} · ${item.name}`} onClose={onClose}>
       <Segmented block value={tab} onChange={(v) => setTab(String(v))} options={[{ value: 'lots', label: 'Đang ở đâu' }, { value: 'moves', label: 'Lịch sử nhập xuất' }]} style={{ marginBottom: 12 }} />
       <Swap k={tab} i={tab === 'lots' ? 0 : 1}>{tab === 'lots' ? <LotTable lots={lots.data ?? []} loading={lots.isFetching} showSite /> : (
         <DataTable<Move> rowKey="id" size="small" loading={mv.isFetching} dataSource={mv.data ?? []} pagination={{ pageSize: 50, showSizeChanger: false, hideOnSinglePage: true }} onRow={(m) => ({ onClick: () => goDoc(m) })} columns={[
           { title: 'Lúc', dataIndex: 'at', m: 'sub', render: fdatetime },
-          { title: 'Phiếu', dataIndex: 'doc_code', m: 'title', render: (v, m) => <><b>{v}</b>{m.partner && <span className="muted"> {m.partner}</span>}</> },
+          { title: 'Phiếu', dataIndex: 'doc_code', m: 'title', render: (v, m) => <><b>{v}</b>{(m.partner || m.kind === 'COUNT') && <span className="muted"> {m.partner || 'Kiểm kê'}</span>}</> },
           { title: 'Vị trí', dataIndex: 'unit_code', m: 'sub', render: (v, m) => [v, m.lot_no && `lô ${m.lot_no}`].filter(Boolean).join(' · ') },
           { title: 'Số lượng', dataIndex: 'qty', align: 'right', m: 'right', render: (v) => <b style={{ color: v < 0 ? 'var(--bad)' : 'var(--ok)' }}>{v > 0 ? '+' : ''}{q4(v)}</b> },
           { title: 'Tồn sau', dataIndex: 'balance', align: 'right', m: undefined, render: (v) => q4(v) },

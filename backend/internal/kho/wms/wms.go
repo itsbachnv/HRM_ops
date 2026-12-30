@@ -1,4 +1,4 @@
-// Package wms: phân hệ 17 — kho: mặt hàng, vị trí, nhập / xuất / chuyển, tồn và sổ biến động.
+// Package wms: phân hệ 17 — kho: mặt hàng, vị trí, nhập / xuất / chuyển, kiểm kê, tồn và sổ biến động.
 //
 // Nghiệp vụ theo đặc tả specs/WMS của nfactory-web, nhánh fix/wms-layout-stocktake. Tồn thật nằm ở wh_lot; chỉ post.go được sửa wh_lot, và lần nào cũng ghi wh_move.
 package wms
@@ -61,6 +61,17 @@ func (s *Service) routes(r chi.Router) {
 	r.Get("/wh/docs/{id}", h(s.doc))
 	r.Put("/wh/docs/{id}", h(s.saveDoc))
 	r.Delete("/wh/docs/{id}", h(s.deleteDoc))
+	r.Get("/wh/counts", h(s.counts))
+	r.Post("/wh/counts", h(s.saveCount))
+	r.Post("/wh/counts/finish", h(s.finishCounts))
+	r.Get("/wh/counts/{id}", h(s.count))
+	r.Put("/wh/counts/{id}", h(s.saveCount))
+	r.Delete("/wh/counts/{id}", h(s.deleteCount))
+	r.Post("/wh/counts/{id}/places", h(s.countPlaces))
+	r.Post("/wh/counts/{id}/marks", h(s.countMarks))
+	r.Post("/wh/counts/{id}/lines", h(s.countExtra))
+	r.Delete("/wh/counts/{id}/lines/{line}", h(s.dropExtra))
+	r.Get("/wh/counts/{id}/diff", h(s.countDiff))
 	r.Post("/wh/putaway", h(s.planPutaway))
 	r.Post("/wh/allot", h(s.planAllot))
 }
@@ -83,7 +94,7 @@ func need(r *http.Request, code string, op byte) (*rbac.Principal, error) {
 // needAny: danh mục dùng chung, ai vào được một màn kho bất kỳ thì đọc được.
 func needAny(r *http.Request, codes ...string) (*rbac.Principal, error) {
 	if len(codes) == 0 {
-		codes = []string{"1711", "1712", "1713", "1714", "1717", "1718", "1719"}
+		codes = []string{"1711", "1712", "1713", "1714", "1715", "1716", "1717", "1718", "1719"}
 	}
 	for _, c := range codes {
 		if p, err := need(r, c, rbac.View); err == nil {

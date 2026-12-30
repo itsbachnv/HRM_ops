@@ -13,7 +13,7 @@ import { useShops, type Shop, type Site } from './sell'
 
 type F = [code: string, name: string, desc: string, need?: string]
 const GROUPS: [string, F[]][] = [
-  ['Hàng hóa', [['donvi', 'Nhiều đơn vị bán', 'Bao, tấn, lốc, thùng quy đổi về đơn vị gốc'], ['bienthe', 'Cỡ, màu', 'Mỗi cỡ, màu có mã vạch và tồn riêng'], ['tuychon', 'Tùy chọn món', 'Cỡ ly, đường, đá, topping cộng tiền'], ['combo', 'Combo', 'Bán theo bộ, kho trừ từng món']]],
+  ['Hàng hóa', [['donvi', 'Nhiều đơn vị bán', 'Bao, tấn, lốc, thùng quy đổi về đơn vị gốc'], ['bienthe', 'Biến thể (màu, cỡ)', 'Mỗi cỡ, màu có mã vạch và tồn riêng'], ['tuychon', 'Tùy chọn món', 'Cỡ ly, đường, đá, topping cộng tiền'], ['combo', 'Combo', 'Bán theo bộ, kho trừ từng món']]],
   ['Kho', [['kho', 'Trừ kho khi bán', 'Chọn kho lấy hàng ở dưới'], ['lo', 'Theo lô, hạn dùng', 'Xuất đúng thứ tự lô của mặt hàng', 'kho'], ['seri', 'Số seri, bảo hành', 'Chọn seri khi bán, tra hạn bảo hành ở 2011', 'kho'], ['dinhluong', 'Định lượng', 'Bán một ly thì trừ nguyên liệu', 'kho'], ['banam', 'Cho bán khi kho báo hết', 'Bán được dù thiếu tồn, phần thiếu không trừ kho', 'kho']]],
   ['Bán theo đơn', [['baogia', 'Báo giá', 'Lưu báo giá, khách đồng ý thì chốt đơn'], ['giao', 'Giao nhiều đợt', 'Một đơn giao nhiều lần, công nợ ghi theo từng đợt']]],
   ['Bán tại quầy', [['quay', 'Bán tại quầy', 'Mở màn 2004, 2006'], ['ca', 'Ca bán, đếm tiền', 'Mở ca, đóng ca, so tiền thực đếm', 'quay'], ['ban', 'Bàn', 'Sơ đồ bàn, chuyển và gộp bàn', 'quay'], ['bep', 'Gửi pha chế', 'Món gọi hiện ở màn 2007', 'quay'], ['doitra', 'Đổi trả', 'Nhận lại hàng, hoàn tiền hoặc trừ nợ']]],

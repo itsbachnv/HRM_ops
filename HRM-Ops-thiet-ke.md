@@ -206,6 +206,8 @@ flowchart LR
 | 1712 | Nhập kho | Màn riêng | Phiếu nhập, nhập tồn đầu kỳ từ Excel, in tem |
 | 1713 | Xuất kho | Màn riêng | Tự chia lô theo FIFO / LIFO / FEFO |
 | 1714 | Chuyển kho | Màn riêng | Giữa các vị trí hoặc giữa các kho |
+| 1715 | Kiểm kê | Màn riêng | Đếm theo kệ, ô; quét mã; chênh lệch và giá trị; xuất Excel |
+| 1716 | Quét nhanh | Màn riêng | Một ô quét cho phiếu, hàng, lô, serial, vị trí |
 | 1719 | Sơ đồ kho | Màn riêng | Mặt bằng 2D và 3D: mức đầy, tìm và quét hàng; vẽ, sắp kệ, phòng, cửa trên máy tính |
 | 1717 | Kho & vị trí | Màn riêng | Khu, kệ, ô; sức chứa; tem QR |
 | 1718 | Mặt hàng kho | Màn riêng | Theo dõi lô / serial, quy cách cất |
@@ -655,7 +657,13 @@ THỰC LĨNH (nháp)  = Lương theo công + OT + Phụ cấp + Bốc xếp − 
   - Tham số ở 1005: `WH_CAP_VOLUME/WEIGHT/SIZE/STRUCT` (OFF / WARN / BLOCK), `WH_ISSUE_ORDER` (thứ tự xuất), `WH_CODE_SOURCE` (số lô, serial của nhà CC hay tự sinh).
   - Mã quét: tem vị trí `…/f/1711?u=<id>`, tem hàng `Mã hàng: X; Lô/Serial: Y; Số lượng: Z`, GTIN / GS1, mã hàng, số lô, serial. Nhận bằng camera, máy quét cầm tay hoặc gõ tay.
   - Dữ liệu bắt đầu trống; tồn đầu kỳ nhập từ Excel thành phiếu nhập nháp.
-  - Chưa làm: kiểm kê và Quick Scan (đợt 2); yêu cầu vật tư, lịch tồn, tổng quan, nhật ký (đợt 3); sơ đồ 2D/3D (đợt 4). Không làm RFID và phần cần lệnh sản xuất / BOM.
+  - **Kiểm kê (1715, migration 00039):** phiếu `STK-…` theo kho và ngày; chọn từng kệ hoặc cả kho, đếm theo ô, ô trống phải xác nhận. Quét tem vị trí để mở kệ, quét hàng thì ghi đủ số sổ rồi sửa nếu khác; hàng thấy ngoài sổ thêm được ngay. Số đếm lưu ở máy trước (`localStorage` `wh.count.<id>`) nên mất mạng vẫn đếm, có mạng thì tự gửi.
+    - Chênh lệch = số đếm − tồn sổ **tại lúc đếm** (không muộn hơn cuối ngày kiểm kê), tính lại từ `wh_move`. Hàng nhập, xuất sau lúc đếm vì vậy không bị ghi đè khi hoàn tất.
+    - Tồn chỉ đổi khi hoàn tất (quyền duyệt), một lần cho cả các phiếu đang chọn; không mở lại được. Bút toán điều chỉnh nằm trong `wh_move` với `count_id`.
+  - **Quét nhanh (1716):** một ô quét cho mọi mã. Mã phiếu thì mở phiếu; hàng, lô, serial, vị trí thì hiện tồn và nút mở sơ đồ 3D đúng chỗ.
+  - **Tìm trên sơ đồ (1719):** ô tìm nổi trên cả 2D và 3D, theo hàng, lô, serial, vị trí. Chỗ tìm thấy tô cam, camera bay tới và cắm ghim, mũi tên sang chỗ kế tiếp. Tham số địa chỉ: `?q=<mã>`, `?lots=<lô>:<số lượng>,…` (hàng của một phiếu, xếp theo đường đi).
+  - Phiếu nhập, chuyển: "Xếp vào kệ, khu" xếp cả nhóm dòng vào nơi đã chọn, theo sức chứa. Phiếu có nút "Sơ đồ" để xem chỗ cần tới lấy.
+  - Chưa làm: yêu cầu vật tư, lịch tồn, tổng quan, nhật ký. Không làm RFID, tồn kho công đoạn và phần cần lệnh sản xuất / BOM.
 - **Giai đoạn 2:** API đồng bộ phiếu nhập/xuất (nếu hệ thống kho có API) → tự gợi ý ghép chuyến hàng ↔ phiếu kho theo biển số + ngày.
 
 ### 7.9 Giao diện web & mobile (PWA)
@@ -1017,6 +1025,9 @@ CREATE TABLE py_payroll_line (
 | `00028_auto_codes.sql` | Mã danh mục tự sinh khi bỏ trống (`@CODE:`) |
 | `00029_employee_accounts.sql` | Cột Tài khoản ở màn 1201 |
 | `00038_retail.sql` | Bán hàng nhiều ngành: `sl_shop`, `sl_table`, `sl_product`, `sl_sku`, `sl_unit`, `sl_option`, `sl_part`, `sl_price_list`, `sl_price`, `sl_promo`, `sl_shift`, `sl_sale(_line)`, `sl_delivery(_line)`, `sl_return(_line)`, `sl_pay`, `sl_point`; `sl_account.credit_limit`, `price_list_id`; `wh_doc.sale_id`; mở rộng view `v_sl_entry`; tính năng 2003–2011 |
+| `00039_warehouse_count.sql` | Kiểm kê kho: `wh_count`, `wh_count_place`, `wh_count_line`, `wh_count_serial`; `wh_move.count_id`; tính năng 1715, 1716 |
+| `00040_item_photo.sql` | Ảnh hàng: `wh_item.photo_id`, `sl_product.photo_id`. Bên chưa có ảnh dùng chung ảnh của bên đang nối; ảnh thu nhỏ còn 1000px trên máy người dùng trước khi gửi |
+| `00041_sku_variant.sql` | Biến thể: `sl_product.attrs` (tên thuộc tính theo thứ tự trong tên biến thể "Trắng, M"), `sl_sku.photo_id`. SKU để trống thì tự đặt từ mã sản phẩm và tên biến thể (AT01-TRANG-M). 1718 và 2003 mặc định xem lưới ảnh, bấm vào ra màn chi tiết (`?id=`) |
 
 Mỗi file có phần `-- +goose Down` để quay lui khi cần.
 
@@ -1267,6 +1278,8 @@ Các điểm dưới đây đã được đồng ý (“mọi đề xuất và m
 - Phiếu cân: “Tạo chuyến” trả về dữ liệu điền sẵn (ngày, xe, tài xế, KL tấn, loại hàng đoán theo tên hàng) để người dùng chọn đội rồi lưu — không tự tạo chuyến khi chưa có đội.
 - Biển số tự chuẩn hóa: `29c 12345` → `29C-123.45`, `51C123456` → `51C1-234.56`, `30A1234` → `30A-1234`.
 - Lương: khóa bảng lương (1603 P) **chỉ khi kỳ công đã khóa (1106)**; khi khóa, các dòng bốc xếp “vào lương” được đánh dấu đã trả (kiểm tra lại không bị trả tiền mặt trong lúc chờ). Mở khóa kỳ công bị chặn nếu bảng lương kỳ đó đã khóa. Phiếu lương 1604 chỉ hiện khi bảng lương đã khóa (kế toán xem được bản nháp). Thực lĩnh nháp có thể âm (vd tạm ứng lớn) — để kế toán xử lý.
+- Cập nhật app: service worker giữ sẵn giao diện nên lần tải đầu sau khi lên bản vẫn là bản cũ. `UpdateNotice` tự tải lại nếu vừa mở trang, còn đang làm dở thì hiện nút "Tải lại".
+- Vẽ kệ, khu (1719, chế độ sửa): bộ công cụ bên trái; kéo để vẽ (độ dài ra số khoang, kéo dọc ra kệ dọc), bấm để đặt cỡ có sẵn. Kệ, khu được tạo ở `wh_unit` ngay khi vẽ, chỗ đứng chỉ giữ khi lưu sơ đồ.
 - Sơ đồ kho (1719): bản vẽ ở `wh_layout`, mỗi kho hoặc khu có vị trí con một bản; chỉ lưu chỗ đứng, hướng và vùng vẽ, còn dài × sâu của kệ luôn lấy từ `wh_unit`. Chưa lưu thì tự xếp thành hàng. Lưu kiểm đè nhau, ngoài khung 200 × 200 m và người khác vừa lưu (`rev`). Bản đang sửa giữ trong bộ nhớ khi chuyển màn. 3D dùng three.js, chỉ tải khi mở. Không có RFID, sơ đồ nhiều kho trên một mặt bằng, vùng gấp khúc, nhập / xuất tệp sơ đồ, xem phiếu trên sơ đồ.
 - 1702 (đồng bộ WMS) đã ẩn: kho được làm thẳng trong app ở 1711–1718.
 
