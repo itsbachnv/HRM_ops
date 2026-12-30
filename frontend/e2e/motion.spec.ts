@@ -84,3 +84,37 @@ test('máy bật Giảm chuyển động: mở, đóng ngay, không trượt', a
   await expect(page.locator('.m-pop')).toHaveCount(0)
   await page.context().close()
 })
+
+test('điện thoại: mở phòng là có ngay tên và ô nhập; bàn phím mở thì không lộ màn phía sau, vẫn thấy tin cuối', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.goto('/f/2101')
+  const item = page.getByTestId('chat-item').first()
+  await item.waitFor()
+  await page.waitForTimeout(1200) // tải trước lúc rảnh
+  // Khung hình đầu tiên có phòng thì phải có đủ tên và ô nhập
+  const first = page.evaluate(() => new Promise<{ name: string; input: boolean }>((done) => {
+    const f = () => { const t = document.querySelector('.ch-th'); if (t) done({ name: t.querySelector('header b')!.textContent!, input: !!t.querySelector('textarea') }); else requestAnimationFrame(f) }
+    f()
+  }))
+  await item.click()
+  const got = await first
+  expect(got.name).not.toBe('')
+  expect(got.input).toBe(true)
+  for (let i = 0; i < 14; i++) { await page.getByTestId('chat-input').fill(`dòng ${i}\nthêm`); await page.getByTestId('chat-send').click() }
+  await expect(page.locator('.ch-m.me')).not.toHaveCount(0)
+  await page.waitForTimeout(500)
+  // Giả bàn phím iPhone: chạm vào rồi 0,3 giây sau máy mới báo cỡ mới
+  await page.evaluate(() => {
+    let h: number | null = null
+    Object.defineProperty(visualViewport!, 'height', { configurable: true, get: () => h ?? innerHeight })
+    ;(document.activeElement as HTMLElement).blur()
+    setTimeout(() => { h = 480; visualViewport!.dispatchEvent(new Event('resize')) }, 300)
+  })
+  await page.getByTestId('chat-input').tap()
+  await expect(page.getByTestId('chat-input')).toBeFocused()
+  await expect.poll(() => page.locator('.ch-th').evaluate((e) => (e as HTMLElement).offsetHeight)).toBe(480)
+  // Dưới khung chat là nền trắng, không phải danh sách hay thanh tab
+  expect(await page.evaluate(() => document.elementFromPoint(200, 700)?.className)).toBe('ch-back')
+  await expect.poll(() => page.locator('.ch-ms').evaluate((e) => Math.round(e.scrollHeight - e.scrollTop - e.clientHeight))).toBeLessThan(3)
+  await page.context().close()
+})

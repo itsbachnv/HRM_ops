@@ -25,6 +25,8 @@ export function useChatSocket() {
   useEffect(() => {
     if (!on) return
     let ws: WebSocket | null = null
+    // Tải sẵn danh sách phòng, để mở Tin nhắn là thấy ngay
+    const early = setTimeout(() => qc.prefetchQuery({ queryKey: ['chat', 'rooms'], queryFn: () => api.get('/chat/rooms') }), 1500)
     let retry: ReturnType<typeof setTimeout> | undefined
     let soon: ReturnType<typeof setTimeout> | undefined
     let wait = 1000
@@ -77,6 +79,7 @@ export function useChatSocket() {
     open()
     return () => {
       dead = true
+      clearTimeout(early)
       clearTimeout(retry); clearTimeout(soon); clearInterval(beat)
       window.removeEventListener('pointerdown', touch)
       window.removeEventListener('keydown', touch)

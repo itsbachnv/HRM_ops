@@ -707,6 +707,9 @@ Dùng chung ở `app/motion.tsx`, thời lượng ở đầu `global.css` (`--t-
 - Khung trượt dùng `components/Popup.tsx` (`Popup`, `SideDrawer`), không dùng `Popup` của antd-mobile.
 - Tab con bọc `<Swap k={tab}>`. Nút nổi `.m-fab` và thanh `.m-bar` bọc `<Dock>` để không trôi theo trang.
 - Màn mới khai bằng `screen(() => import(…))` trong `routes.tsx`: app tải trước lúc rảnh, và giữ màn cũ tới khi màn mới sẵn sàng.
+- Đổi màn: màn cũ được giữ lại (bản chụp `.ghost`) tới khi màn mới có dữ liệu lần đầu, tối đa 0,45 giây, rồi mới chuyển. Không để lộ trang trống.
+- Mở phòng chat: tên, ảnh, ô nhập có ngay từ khung đầu (lấy ở danh sách); tin và thông tin phòng tải trước (`chat/prime.ts`), rời phòng thì cất lại 40 tin cuối.
+- Bàn phím điện thoại (`chat/keyboard.ts`): Safari báo cỡ mới muộn, nên khung chat co ngay theo chiều cao bàn phím lần trước rồi chỉnh lại. Ô nhập nhận con trỏ với `preventScroll` để Safari không đẩy trang. Sau phòng luôn có nền trắng `.ch-back`.
 - Đổi màn thì về đầu trang; bấm quay lại thì về đúng chỗ đang xem.
 - Máy bật "Giảm chuyển động" thì tắt hết. Kiểm tra: `npx playwright test --project=motion`.
 

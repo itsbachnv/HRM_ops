@@ -355,12 +355,13 @@ td.ant-table-cell{word-break:normal}
 .m-chat{background:#fff}.m-chat .m-page{padding:0}
 .ch,.ch-full,.ch-menu{--gray:#f0f2f6;--hair:#e8ecf2}
 :where(.ch,.ch-full,.ch-menu) button:where(:not(.ant-btn)){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-.ch{display:grid;grid-template-columns:348px minmax(0,1fr) 0px;transition:grid-template-columns var(--t-in) var(--e-out);grid-template-rows:minmax(0,1fr);height:calc(100dvh - 59px);min-height:420px;background:#fff;position:relative;overflow:hidden}
+.ch{display:grid;grid-template-columns:348px minmax(0,1fr) 0px;grid-template-rows:minmax(0,1fr);height:calc(100dvh - 59px);min-height:420px;background:#fff;position:relative;overflow:hidden}
 .ch.with-info{grid-template-columns:348px minmax(0,1fr) 300px}
 .ch.mob{display:block;height:auto;min-height:0;overflow:visible}
 @media(max-width:1100px){.ch{grid-template-columns:290px minmax(0,1fr)}}
+.ch.mv{transition:grid-template-columns var(--t-in) var(--e-out)}
 .ch-side{min-width:0;overflow:hidden;display:flex;height:100%}.ch-side .ch-info{width:300px;flex:none;height:100%}
-@media(max-width:1330px){.ch.with-info{grid-template-columns:290px minmax(0,1fr)}.ch-side{position:absolute;inset:0 0 0 auto;width:320px;z-index:5;box-shadow:-10px 0 30px rgba(15,30,58,.14);animation:slide-in var(--t-in) var(--e-out)}.ch-side.leaving{animation:slide-out var(--t-out) var(--e-in) forwards}.ch-side .ch-info{width:auto}}
+@media(max-width:1330px){.ch.with-info{grid-template-columns:290px minmax(0,1fr)}.ch-side{position:absolute;inset:0 0 0 auto;width:320px;z-index:5;box-shadow:-10px 0 30px rgba(15,30,58,.14)}.mv .ch-side{animation:slide-in var(--t-in) var(--e-out)}.ch-side.leaving{animation:slide-out var(--t-out) var(--e-in) forwards}.ch-side .ch-info{width:auto}}
 .ch .ch-ib,.ch-full .ch-ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--brand)}
 .ch-ib:hover,.ch-ib:active{background:var(--gray)}
 .ch .ch-btn,.ch-full .ch-btn{height:40px;padding:0 18px;border-radius:20px;background:var(--brand);color:#fff;font-weight:600;font-size:14.5px;white-space:nowrap;flex:none}
@@ -548,7 +549,10 @@ body:has(.ch-vw) .ant-image-preview-close{top:calc(12px + env(safe-area-inset-to
 .fold{display:grid;grid-template-rows:1fr;animation:fold-in .22s var(--e-out)}.fold>div{min-height:0;overflow:hidden}
 .fold.leaving{animation:fold-out .18s var(--e-in) forwards}
 /* tab con */
-.swap{transition:opacity var(--t-fast)}.swap.busy{opacity:.45;pointer-events:none}
+.swap{transition:opacity var(--t-fast)}.swap.busy{opacity:.45;pointer-events:none;transition-delay:.15s}
+/* màn cũ giữ lại tới khi màn mới có dữ liệu */
+.ghost{position:fixed;pointer-events:none;z-index:1}.m-app.ghost{z-index:35;background:var(--bg)}.m-app.m-chat.ghost{background:#fff}
+html[data-hold] :is(.m-fab,.m-bar){visibility:hidden}
 .chip,.ch-fil button,.nav a,.nav-h,.att-btns button,.permg button{transition:background-color var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
 .mcal .d{transition:background-color var(--t-fast)}
 /* tab dưới */
@@ -560,11 +564,14 @@ body:has(.ch-vw) .ant-image-preview-close{top:calc(12px + env(safe-area-inset-to
 .ant-spin-spinning{animation:fade-in .2s .2s linear backwards}
 .ant-spin-container.ant-spin-blur{transition-delay:.2s}
 /* tin nhắn */
+/* nền sau phòng chat: bàn phím co khung lại thì không lộ danh sách và thanh tab. Chỉ hiện sau khi phòng đã trượt xong */
+.ch-back{position:fixed;inset:0;z-index:59;background:#fff;animation:fade-in 0s .3s backwards}
+.ch-th.full[data-kb]>footer{padding-bottom:8px}
 .ch-th.full{animation:slide-in var(--t-in) var(--e-out);box-shadow:-6px 0 24px rgba(15,30,58,.1)}.ch-th.full.calm:not(.leaving){animation:none}.ch-th.full.leaving{animation:slide-out .22s var(--e-in) forwards}
 .ch.mob .ch-list{transition:transform var(--t-in) var(--e-out)}.ch.mob.deep .ch-list{transform:translateX(-22%)}
 .ch-m.in{animation:msg-in .2s var(--e-out)}.ch-m.me.in{transform-origin:100% 100%}.ch-m.in:not(.me){transform-origin:0 100%}
 .ch-m .x,.ch-m .q{transition:border-radius var(--t-fast)}
-.ch-re,.ch-fmt,.ch-pin,.ch-off,.ch-rx{animation:drop-in .18s var(--e-out)}
+.ch-re,.ch-fmt,.ch-rx{animation:drop-in .18s var(--e-out)}
 .ch .ch-new{animation:fade-in .18s linear}
 .ch-snd{transition:background-color var(--t-fast),color var(--t-fast)}
 .ch-dim{animation:dim-in .2s linear}.ch-dim.leaving{animation:dim-out .17s linear forwards}

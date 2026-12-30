@@ -43,7 +43,7 @@ test.describe.serial('m01 · Mobile', () => {
       await expect(menu).toBeVisible()
       await menu.getByText(name, { exact: true }).click()
       await expect(menu).toBeHidden()
-      await expect(page.locator('.m-top')).toContainText(name)
+      await expect(page.locator('.m-app:not(.ghost) .m-top')).toContainText(name)
     }
   })
 
@@ -68,7 +68,7 @@ test.describe.serial('m01 · Mobile', () => {
     await expect(tiles).toHaveText(want)
     await page.screenshot({ path: 'e2e-shots/m01-home.png' })
     await tiles.filter({ hasText: 'Hồ sơ nhân sự' }).click()
-    await expect(page.locator('.m-top')).toContainText('Hồ sơ nhân sự')
+    await expect(page.locator('.m-app:not(.ghost) .m-top')).toContainText('Hồ sơ nhân sự')
     await page.goto('/')
     await page.getByRole('button', { name: 'Tùy chỉnh' }).click()
     await page.getByRole('button', { name: 'Về mặc định' }).click()
@@ -91,7 +91,7 @@ test.describe.serial('m01 · Mobile', () => {
     await toast(page, /Đã lưu thanh menu/)
     await expect(bar(page)).toHaveText(['Trang chủ', 'Tin nhắn', 'Nhân sự', 'Chấm công', 'Xe hàng', 'Thêm'])
     await page.locator('.m-tabbar').getByText('Nhân sự').click()
-    await expect(page.locator('.m-top')).toContainText('Hồ sơ nhân sự')
+    await expect(page.locator('.m-app:not(.ghost) .m-top')).toContainText('Hồ sơ nhân sự')
 
     const ctx = await browser.newContext({ ...test.info().project.use })
     const boc = await ctx.newPage()

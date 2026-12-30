@@ -8,16 +8,17 @@ import type { Msg } from './types'
 const drafts = new Map<number, string>()
 
 /** Ô nhập tin. Tách khỏi Thread để mỗi lần gõ không phải vẽ lại cả danh sách tin. */
-export function Composer({ id, mobile, title, input, reply, fmt, onFmt, onUnreply, onSend, onFiles, onAttach, onPickImage }: {
-  id: number; mobile: boolean; title: string; input: RefObject<HTMLTextAreaElement>; reply: Msg | null; fmt: boolean
+export function Composer({ id, ready, mobile, title, input, reply, fmt, onFmt, onUnreply, onSend, onFiles, onAttach, onPickImage }: {
+  id: number; ready: boolean; mobile: boolean; title: string; input: RefObject<HTMLTextAreaElement>; reply: Msg | null; fmt: boolean
   onFmt: (on: boolean) => void; onUnreply: () => void; onSend: (body: string) => void; onFiles: (l: FileList) => void; onAttach: () => void; onPickImage: () => void
 }) {
   const [text, set] = useState(drafts.get(id) ?? '')
   const setText = (s: string) => { set(s); if (s) drafts.set(id, s); else drafts.delete(id) }
-  const send = () => { const s = text.trim(); if (!s) return; setText(''); onSend(s) }
+  const send = () => { const s = text.trim(); if (!s || !ready) return; setText(''); onSend(s) }
 
   // Ô nhập tự cao lên theo nội dung
   // Chỉ đo lại từ đầu khi chữ ngắn đi: co về auto là trình duyệt phải dàn lại cả danh sách tin
+  const tap = useRef([0, 0])
   const len = useRef(Infinity)
   useLayoutEffect(() => {
     const t = input.current
@@ -47,7 +48,7 @@ export function Composer({ id, mobile, title, input, reply, fmt, onFmt, onUnrepl
       from = to = s0 + out.length
     }
     setText(next)
-    requestAnimationFrame(() => { t.focus(); t.setSelectionRange(from, to) })
+    requestAnimationFrame(() => { t.focus({ preventScroll: true }); t.setSelectionRange(from, to) })
   }
 
   return (
@@ -60,6 +61,16 @@ export function Composer({ id, mobile, title, input, reply, fmt, onFmt, onUnrepl
         <button className="ch-ib" aria-label="Gửi kèm" onClick={() => onAttach()}><Ic n="plus" s={26} w={2} /></button>
         <button className="ch-ib" aria-label="Gửi ảnh" onClick={() => onPickImage()}><Ic n="img" /></button>
         <textarea ref={input} rows={1} value={text} maxLength={4000} aria-label="Nội dung tin nhắn" placeholder={mobile ? 'Nhắn tin' : `Nhắn cho ${title}`} data-testid="chat-input"
+          onTouchStart={(e) => { tap.current = [e.touches[0].clientX, e.touches[0].clientY] }}
+          onTouchEnd={(e) => {
+            // Tự đặt con trỏ, không để Safari đẩy cả trang lên cho lộ ô nhập: khung chat đã tự co theo bàn phím
+            const t = e.changedTouches[0]
+            if (document.activeElement === e.currentTarget || !e.cancelable || Math.hypot(t.clientX - tap.current[0], t.clientY - tap.current[1]) > 10) return
+            e.preventDefault()
+            const n = e.currentTarget
+            n.focus({ preventScroll: true })
+            n.setSelectionRange(n.value.length, n.value.length)
+          }}
           onChange={(e) => { setText(e.target.value) }}
           onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); onFiles(e.clipboardData.files) } }}
           onKeyDown={(e) => {
@@ -67,7 +78,7 @@ export function Composer({ id, mobile, title, input, reply, fmt, onFmt, onUnrepl
             // Bộ gõ tiếng Việt đang ghép chữ thì Enter là chốt chữ, không phải gửi
             if (e.key === 'Enter' && !e.shiftKey && !mobile && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); send() }
           }} />
-        <button className="ch-snd" aria-label="Gửi" disabled={!text.trim()} onMouseDown={(e) => e.preventDefault()} onClick={() => send()} data-testid="chat-send"><Ic n="send" s={22} w={2.2} /></button>
+        <button className="ch-snd" aria-label="Gửi" disabled={!text.trim() || !ready} onMouseDown={(e) => e.preventDefault()} onClick={() => send()} data-testid="chat-send"><Ic n="send" s={22} w={2.2} /></button>
       </div>
     </>
   )

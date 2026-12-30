@@ -55,6 +55,8 @@ export async function openCode(page: Page, code: string) {
   await input.fill(code)
   await input.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/f/${code}`))
+  // Màn cũ được giữ lại tới khi màn mới có dữ liệu: chờ chuyển xong để không đếm trúng bản chụp
+  await expect(page.locator('.ghost')).toHaveCount(0)
 }
 
 /** Chọn giá trị trong antd Select (gõ để lọc rồi chọn đúng nhãn). */

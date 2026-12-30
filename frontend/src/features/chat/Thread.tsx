@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import dayjs from 'dayjs'
 import { api, ApiError, fileUrl } from '../../api/client'
 import { useAuth } from '../../app/auth'
-import { isStill, Keep, useClosing, useStable } from '../../app/motion'
+import { isStill, Keep, useClosing, useRise, useStable } from '../../app/motion'
 import { useMobile } from '../../app/useMobile'
 import { TaskForm } from '../hrm/tasks/TaskDetail'
 import { Bubble, FileBox, isImage, Quote, Rich } from './Bubble'
@@ -12,16 +12,17 @@ import { Composer } from './Composer'
 import { AttachTray, CardView } from './CardPicker'
 import { Ic } from './ic'
 import { useRoomInfo } from './Info'
-import { joined, mergeMessages, newKey, roomTitle, taskTitle, textOf } from './logic'
+import { isInbox, joined, mergeMessages, newKey, roomTitle, taskTitle, textOf } from './logic'
+import { useKeyboard } from './keyboard'
 import { Menu, type Action } from './Menu'
 import { Forward } from './Pick'
+import { forget, primed, stash, type Page } from './prime'
 import { pushClear } from './pushClient'
 import { onChat, useChatLive } from './socket'
-import type { Card, FileRef, Msg } from './types'
+import type { Card, FileRef, Msg, Room } from './types'
 import { Avatar, dayName, TeamIcon } from './ui'
 import { uploadFiles } from './upload'
 
-type Page = { rev: number; messages: Msg[]; more?: boolean; delta: boolean; read_id?: number }
 type Pending = { key: string; body: string; files: File[]; refs?: FileRef[]; reply: Msg | null; card?: Card; state: 'sending' | 'fail'; err?: string }
 
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.gif,.heic,.pdf,.doc,.docx,.xls,.xlsx,.txt'
@@ -37,21 +38,7 @@ async function copyText(s: string) {
   t.remove()
 }
 
-/** Điện thoại: khung chat vừa đúng phần màn hình còn lại khi bàn phím mở. Đặt thẳng vào khung, không vẽ lại danh sách tin. */
-function useViewport(on: boolean, box: RefObject<HTMLElement>, after: () => void) {
-  const done = useStable(after)
-  useLayoutEffect(() => {
-    const vv = window.visualViewport, el = box.current
-    if (!on || !vv || !el) return
-    const f = () => { el.style.height = vv.height + 'px'; el.style.top = vv.offsetTop + 'px'; done() }
-    f()
-    vv.addEventListener('resize', f)
-    vv.addEventListener('scroll', f)
-    const old = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); document.body.style.overflow = old; el.style.height = el.style.top = '' }
-  }, [on, box, done])
-}
+const firstUnread = (p: Page, uid: number) => (p.read_id ? p.messages.find((m) => m.id > p.read_id! && m.sender_id != null && m.sender_id !== uid)?.id ?? 0 : 0)
 
 export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: number; calm?: boolean; onBack: () => void; onInfo?: () => void }) {
   const { me, can } = useAuth()
@@ -60,15 +47,25 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
   const { message, modal } = App.useApp()
   const qc = useQueryClient()
   const live = useChatLive()
+  const [lost, setLost] = useState(false) // chỉ báo khi mất kết nối thật, không báo lúc đang nối lần đầu
+  useEffect(() => {
+    if (live) { setLost(false); return }
+    const t = setTimeout(() => setLost(true), 2500)
+    return () => clearTimeout(t)
+  }, [live])
   const info = useRoomInfo(id)
-  const [msgs, setMsgs] = useState<Msg[]>([])
-  const [more, setMore] = useState(false)
-  const [loaded, setLoaded] = useState(false)
+  // Có sẵn tin (tải trước, hoặc từng mở) thì hiện ngay, máy chủ trả về rồi thay sau
+  const [seed] = useState(() => (jump ? null : primed(qc, id)))
+  const [look] = useState(() => qc.getQueryData<{ rooms: Room[] }>(['chat', 'rooms'])?.rooms.find((r) => r.id === id))
+  const [msgs, setMsgs] = useState<Msg[]>(seed?.page.messages ?? [])
+  const [more, setMore] = useState(!!seed?.page.more)
+  const [loaded, setLoaded] = useState(!!seed)
+  const [synced, setSynced] = useState(false) // máy chủ đã trả lời lần đầu
   const [err, setErr] = useState('')
   const [pending, setPending] = useState<Pending[]>([])
   const [reply, setReply] = useState<Msg | null>(null)
   const [act, setAct] = useState<{ m: Msg; at: DOMRect } | null>(null)
-  const [mark, setMark] = useState(0) // tin đầu tiên chưa đọc lúc mở phòng
+  const [mark, setMark] = useState(() => (seed?.hot ? firstUnread(seed.page, uid) : 0)) // tin đầu tiên chưa đọc lúc mở phòng
   const [view, setView] = useState({ on: false, i: 0 }) // ảnh đang xem lớn
   const [fmt, setFmt] = useState(false)
   const [fresh, setFresh] = useState(false)
@@ -79,7 +76,7 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
   const input = useRef<HTMLTextAreaElement>(null)
   const pick = useRef<HTMLInputElement>(null)
   const pickImg = useRef<HTMLInputElement>(null)
-  const rev = useRef(-1)
+  const rev = useRef(seed?.hot ? seed.page.rev : -1)
   const busy = useRef(false)
   const dirty = useRef(false)
   const alive = useRef(true)
@@ -88,6 +85,7 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
   const keep = useRef<number | null>(null) // tải tin cũ: giữ nguyên chỗ đang đọc
   const readTo = useRef(0)
   const sec = useRef<HTMLElement>(null)
+  const tall = useRef(0)
   const gliding = useRef(false) // đang tự cuộn mượt xuống cuối
   const base = useRef(Infinity) // tin mới nhất lúc mở phòng: chỉ tin đến sau mới có hiệu ứng hiện ra
   const sent = useRef(new Map<string, number>()) // lúc bấm gửi từng tin, để tin thật chạy tiếp hiệu ứng của bong bóng tạm
@@ -106,19 +104,29 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
         const p = await api.get<Page>(`/chat/rooms/${id}/messages` + (first ? (jump ? `?from=${jump}` : '') : `?after_rev=${rev.current}`))
         if (!alive.current) return
         rev.current = p.rev
-        if (p.delta) setMsgs((l) => mergeMessages(l, p.messages))
+        if (p.delta) {
+          setMsgs((l) => mergeMessages(l, p.messages))
+          if (base.current === Infinity) {
+            // Mở từ bản có sẵn: phần đổi đầu tiên có thể gồm tin chưa đọc tới sau lúc tải trước
+            const read = seed?.page.read_id
+            const late = [...p.messages].sort((a, b) => a.id - b.id)
+            base.current = Math.max(0, ...(seed?.page.messages ?? []).map((m) => m.id), ...late.map((m) => m.id))
+            setMark((m) => m || firstUnread({ ...p, messages: late, read_id: read }, uid))
+            setSynced(true)
+          }
+        }
         else {
           base.current = p.messages[p.messages.length - 1]?.id ?? 0
-          setMsgs(p.messages); setMore(!!p.more); setLoaded(true)
-          if (first && !jump && p.read_id) setMark(p.messages.find((m) => m.id > p.read_id! && m.sender_id != null && m.sender_id !== uid)?.id ?? 0)
+          setMsgs(p.messages); setMore(!!p.more); setLoaded(true); setSynced(true)
+          if (first && !jump) setMark(firstUnread(p, uid))
         }
         setErr('')
       } while (dirty.current)
     } catch (e: any) {
-      if (alive.current && e instanceof ApiError && (e.status === 404 || e.status === 403)) setErr(e.message)
+      if (alive.current && e instanceof ApiError && (e.status === 404 || e.status === 403)) { forget(qc, id); setMsgs([]); setLoaded(false); setErr(e.message) }
       else if (alive.current && rev.current < 0) setErr('Chưa tải được tin nhắn. Kiểm tra mạng rồi thử lại.')
     } finally { busy.current = false }
-  }, [id, jump, uid])
+  }, [id, jump, uid, qc, seed])
 
   useEffect(() => {
     sync()
@@ -132,6 +140,11 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
     const t = setInterval(() => { sync(); qc.invalidateQueries({ queryKey: ['chat', 'room', id] }) }, 8000)
     return () => clearInterval(t)
   }, [live, sync, id, qc])
+
+  const ready = loaded && (!!info.data || info.isError) // tin và các thanh phía trên hiện cùng một lượt, không đẩy nhau
+  const latest = useRef({ msgs, more })
+  latest.current = { msgs, more }
+  useEffect(() => () => { if (rev.current >= 0 && !jump) stash(qc, id, latest.current.msgs, latest.current.more, rev.current, readTo.current) }, [qc, id, jump])
 
   // Đánh dấu đã đọc khi màn đang mở thật
   const last = msgs[msgs.length - 1]?.id ?? 0
@@ -169,7 +182,7 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
   const marked = useRef(false)
   useLayoutEffect(() => {
     const b = box.current
-    if (!b || !loaded) return
+    if (!b || !ready) return
     if (jump && !jumped.current) {
       jumped.current = true
       const el = b.querySelector(`[data-mid="${jump}"]`)
@@ -180,12 +193,12 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
     // Nhiều tin chưa đọc hơn một màn hình: đứng ở vạch "Tin chưa đọc" thay vì cuộn tuột xuống cuối
     const opened = marked.current
     const line = !opened && b.querySelector<HTMLElement>('.ch-nw')
-    marked.current = true
+    if (synced) marked.current = true
     if (line && b.scrollHeight - line.offsetTop > b.clientHeight) { stick.current = false; b.scrollTop = line.offsetTop - 12; setFresh(true); return }
     if (stick.current) toEnd(opened)
     else setFresh(true)
-  }, [last, waiting.length, loaded, msgs[0]?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  useViewport(mobile, sec, () => { if (stick.current) toEnd() })
+  }, [last, waiting.length, ready, synced, msgs[0]?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useKeyboard(mobile, sec, () => { if (stick.current) toEnd() })
   // Ô nhập vừa hiện ra, cao lên, mở khung trả lời hay cột thông tin đều làm vùng tin đổi cỡ: vẫn phải thấy tin cuối
   const shown = !(err && !loaded)
   useLayoutEffect(() => {
@@ -210,8 +223,11 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
       if (dirty.current) sync()
     }
   }
+  useRise(() => box.current, ready)
   const onScroll = () => {
     const b = box.current!
+    // Vùng tin vừa đổi cỡ (bàn phím mở, đóng) chứ không phải người dùng cuộn: vẫn bám tin cuối
+    if (b.clientHeight !== tall.current) { tall.current = b.clientHeight; if (stick.current) { toEnd(); return } }
     const near = b.scrollHeight - b.scrollTop - b.clientHeight < 60
     if (gliding.current) { if (near) gliding.current = false; else return }
     stick.current = near
@@ -273,9 +289,11 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
 
   const d = info.data
   const room = d?.room
-  const title = room ? roomTitle(room, uid) : ''
+  // Chưa có thông tin đầy đủ thì lấy tên và ảnh ở danh sách, để khung phòng đứng yên ngay từ đầu
+  const face0 = room ?? look
+  const title = face0 ? roomTitle(face0, uid) : ''
   const ask = room?.kind === 'ASK'
-  const team = room?.kind === 'TEAM' || (ask && !d?.in_team)
+  const team = face0?.kind === 'TEAM' || (face0?.kind === 'ASK' && (d ? !d.in_team : !isInbox(face0, uid)))
   const lastMine = [...msgs].reverse().find((m) => m.sender_id != null)
   const seen = lastMine && lastMine.sender_id === uid && !lastMine.recalled ? (d?.members ?? []).filter((m) => m.id !== uid && m.last_read_id >= lastMine.id) : []
   const fatal = err && !loaded
@@ -285,11 +303,11 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
   const onView = useStable((m: Msg, f: number) => setView({ on: true, i: Math.max(0, pics.findIndex((x) => x.m.id === m.id && x.f.id === f)) }))
   const onAct = useStable((m: Msg, el: HTMLElement) => setAct({ m, at: el.getBoundingClientRect() }))
   const canTicket = can('1501', 'A'), canFwd = can('2101', 'A')
-  const face = (size: number) => room && (team ? <TeamIcon icon={room.icon} size={size} /> : <Avatar id={room.peer_id ?? 0} name={title} size={size} online={room.online} />)
+  const face = (size: number) => face0 && (team ? <TeamIcon icon={face0.icon} size={size} /> : <Avatar id={face0.peer_id ?? 0} name={title} size={size} online={face0.online} />)
 
   const actions = (m: Msg): Action[] => {
     const l: (Action | false | undefined)[] = [
-      d?.can_send && { n: 'reply', t: 'Trả lời', f: () => { setReply(m); setTimeout(() => input.current?.focus(), 60) } },
+      d?.can_send && { n: 'reply', t: 'Trả lời', f: () => { setReply(m); setTimeout(() => input.current?.focus({ preventScroll: true }), 60) } },
       canFwd && { n: 'fwd', t: 'Chuyển tiếp', f: () => setFwd(m) },
       can('1302', 'A') && !m.card && { n: 'task', t: 'Giao thành việc', f: () => setJob(m) },
       canTicket && m.files.some(isImage) && { n: 'scale', t: 'Đưa ảnh vào soát phiếu cân', f: () => toTickets(m) },
@@ -306,6 +324,7 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
         {mobile && <button className="ch-ib" aria-label="Quay lại" onClick={onBack}><Ic n="back" s={26} w={2.2} /></button>}
         <button className="who" onClick={onInfo} tabIndex={-1}>{face(40)}
           <span className="t"><b>{title}</b><span>
+            {!d && '\u00a0'}
             {room?.kind === 'TEAM' && `${d!.members.length} người`}
             {ask && (d!.in_team ? `Hỏi ${room!.team_name}${room!.peer_dept ? ', ' + room!.peer_dept : ''}` : room!.status === 'DOING' ? `${room!.assignee_name} đang trả lời` : `${d!.members.length - 1} người cùng nhận tin`)}
             {room?.kind === 'DM' && (room.online ? 'Đang mở app' : room.peer_dept || 'Nhắn riêng')}
@@ -329,9 +348,9 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
       )}
       {fatal ? <div className="ch-empty"><p>{err}</p><Button onClick={() => { setErr(''); sync(); info.refetch() }}>Thử lại</Button></div> : (
         <div className="ch-ms" ref={box} onScroll={onScroll} onWheel={grab} onTouchStart={grab} data-testid="chat-messages" role="log" aria-live="polite" tabIndex={0}>
-          {!loaded && <Spin style={{ margin: 'auto' }} />}
-          {loaded && more && <Button type="link" onClick={older} style={{ alignSelf: 'center' }}>Xem tin cũ hơn</Button>}
-          {loaded && !more && d && <div className="ch-hi">{face(64)}<b>{title}</b>
+          {!ready && <Spin style={{ margin: 'auto' }} />}
+          {ready && more && <Button type="link" onClick={older} style={{ alignSelf: 'center' }}>Xem tin cũ hơn</Button>}
+          {ready && !more && d && <div className="ch-hi">{face(64)}<b>{title}</b>
             {ask && !d.in_team && <span><Ic n="lock" s={15} /> Chỉ bạn và {room!.team_name} thấy cuộc trò chuyện này.</span>}
             {!msgs.length && !waiting.length && <span>{d.can_send ? 'Chưa có tin nhắn. Gửi tin đầu tiên nhé.' : 'Chưa có tin nhắn.'}</span>}</div>}
           <Image.PreviewGroup items={pics.map((x) => fileUrl(x.f.id))} preview={{
@@ -346,7 +365,7 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
                 </div>
               </>),
           }}>
-            {msgs.map((m, i) => {
+            {ready && msgs.map((m, i) => {
               const prev = msgs[i - 1]
               const newDay = !prev || !dayjs(prev.created_at).isSame(m.created_at, 'day')
               const mine = m.sender_id === uid
@@ -379,18 +398,18 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
         </div>
       )}
       {fresh && !fatal && <button className="ch-new" onClick={() => toEnd(true)}><Ic n="down" s={18} w={2.2} /> Tin mới</button>}
-      {!live && loaded && <div className="ch-off" role="status">Mất kết nối trực tiếp, đang nối lại…</div>}
+      {lost && ready && <div className="ch-off" role="status">Mất kết nối trực tiếp, đang nối lại…</div>}
       {err && loaded && <div className="ch-off" role="alert">{err}</div>}
-      {d && !fatal && (d.can_send && !err ? (
+      {(d || look) && !fatal && (!d || (d.can_send && !err) ? (
         <footer>
-          <Composer id={id} mobile={mobile} title={title} input={input} reply={reply} fmt={fmt} onFmt={setFmt} onUnreply={() => setReply(null)} onSend={(b) => send(b)} onFiles={sendFiles} onAttach={() => setAttach(true)} onPickImage={() => pickImg.current?.click()} />
+          <Composer id={id} ready={!!d} mobile={mobile} title={title} input={input} reply={reply} fmt={fmt} onFmt={setFmt} onUnreply={() => setReply(null)} onSend={(b) => send(b)} onFiles={sendFiles} onAttach={() => setAttach(true)} onPickImage={() => pickImg.current?.click()} />
           <input ref={pick} type="file" hidden multiple accept={ACCEPT} data-testid="chat-file" onChange={(e) => { sendFiles(e.target.files); e.target.value = '' }} />
           <input ref={pickImg} type="file" hidden multiple accept="image/*" onChange={(e) => { sendFiles(e.target.files); e.target.value = '' }} />
         </footer>
       ) : <footer className="ro">{d.closed ? 'Cuộc trò chuyện đã đóng, chỉ xem lại được.' : err ? '' : 'Kênh thông báo: chỉ trưởng đội và quản trị được gửi.'}</footer>)}
 
       <Keep>{act && <Menu m={act.m} mine={act.m.sender_id === uid} at={act.at} actions={actions(act.m)} onReact={(kind) => { call(`/chat/messages/${act.m.id}/react`, { kind }); setAct(null) }} onClose={() => setAct(null)} />}</Keep>
-      <Keep>{attach && <AttachTray onClose={() => setAttach(false)} onFile={() => { setAttach(false); pick.current?.click() }} onFormat={() => { setAttach(false); setFmt(true); setTimeout(() => input.current?.focus(), 60) }} onCard={(c) => { setAttach(false); send('', [], c) }} />}</Keep>
+      <Keep>{attach && <AttachTray onClose={() => setAttach(false)} onFile={() => { setAttach(false); pick.current?.click() }} onFormat={() => { setAttach(false); setFmt(true); setTimeout(() => input.current?.focus({ preventScroll: true }), 60) }} onCard={(c) => { setAttach(false); send('', [], c) }} />}</Keep>
       <Keep>{fwd && <Forward m={fwd} onClose={() => setFwd(null)} />}</Keep>
       <Keep>{job && <TaskForm id={null} heading="Giao thành việc" init={{ title: taskTitle(job.body), description: job.body ? `${job.body}\n\n(Từ tin nhắn của ${job.sender_name})` : `Từ tin nhắn của ${job.sender_name}` }} onClose={() => setJob(null)}
         onSaved={(t) => { setJob(null); if (t && d?.can_send) send('', [], { kind: 'TASK', id: t.id, title: t.task_no, sub: '', feature: '1303', link: `/f/1303?task=${t.id}` }, job) }} />}</Keep>

@@ -1,5 +1,5 @@
 import { App, Button, Empty, Spin } from 'antd'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, qs } from '../../api/client'
@@ -10,6 +10,7 @@ import { useMobileTabs } from '../../layout/tabs'
 import { Ic } from './ic'
 import { Info } from './Info'
 import { filterRooms, isInbox, preview, roomTitle, unmark, type Filter } from './logic'
+import { prime, primed } from './prime'
 import { Compose, Line, Mark, plain, Search, Sec, usePeople, useRooms } from './Pick'
 import { PushBanner } from './push'
 import { useChatLive } from './socket'
@@ -40,6 +41,7 @@ export function ChatPage() {
   const nav = useNavigate()
   const loc = useLocation()
   const { message } = App.useApp()
+  const qc = useQueryClient()
   const [sp] = useSearchParams()
   const rid = Number(sp.get('r')) || 0
   const mid = Number(sp.get('m')) || undefined
@@ -57,6 +59,7 @@ export function ChatPage() {
   const open = async (b: { user_id?: number; team_id?: number }) => {
     try {
       const r = await api.post<{ id: number }>('/chat/open', b)
+      await Promise.race([prime(qc, r.id), new Promise((f) => setTimeout(f, 250))])
       setS(''); setCompose(false); shut()
       go(r.id)
     } catch (e: any) { message.error(e.message) }
@@ -64,6 +67,13 @@ export function ChatPage() {
   const back = () => { setInfo(false); if ((loc.state as any)?.list) nav(-1); else nav('/f/2101', { replace: true }) }
 
   const all = q.data?.rooms ?? []
+  // Tải trước vài phòng đầu lúc rảnh: trên điện thoại chạm vào là có tin ngay
+  const top = all.slice(0, 6).map((r) => r.id).join()
+  useEffect(() => {
+    let dead = false
+    const t = setTimeout(async () => { for (const id of top.split(',').filter(Boolean)) { if (dead) return; if (!primed(qc, +id)) await prime(qc, +id) } }, 300)
+    return () => { dead = true; clearTimeout(t) }
+  }, [top, qc])
   const rooms = filterRooms(all, f, uid)
   const wait = f === 'wait' || all.some((r) => isInbox(r, uid)) // chỉ người có hộp thư đội mới cần lọc này
   const tiles = q.data?.teams ?? []
@@ -103,7 +113,7 @@ export function ChatPage() {
           {rooms.map((r) => {
             const inbox = isInbox(r, uid), n = r.unread, t = when(r.last_at)
             return (
-              <button key={r.id} className={'ch-it' + (r.id === rid ? ' on' : '') + (n ? ' un' : '')} onClick={() => go(r.id)} data-testid="chat-item">
+              <button key={r.id} className={'ch-it' + (r.id === rid ? ' on' : '') + (n ? ' un' : '')} onPointerEnter={() => prime(qc, r.id)} onPointerDown={() => prime(qc, r.id)} onClick={() => go(r.id)} data-testid="chat-item">
                 {r.kind === 'TEAM' || (r.kind === 'ASK' && !inbox) ? <TeamIcon icon={r.icon} /> : <Avatar id={r.peer_id!} name={r.peer_name ?? ''} online={r.online} />}
                 <span className="m">
                   <span className="t"><b>{roomTitle(r, uid)}</b>{r.muted && <Ic n="mute" s={15} />}{t && <time>{t}</time>}</span>
@@ -118,14 +128,19 @@ export function ChatPage() {
     </div>
   )
   const side = info && rid > 0
+  // Cột thông tin chỉ trượt khi tự tay mở, đóng; mở phòng thì cột có sẵn cùng lúc với phòng
+  const [slide, setSlide] = useState(false)
+  const toggle = (v: boolean) => { setSlide(true); setInfo(v) }
+  useEffect(() => setSlide(false), [rid])
   const was = useRef(0) // phòng đang mở: nhảy tới tin khác trong cùng phòng thì không trượt lại
   useEffect(() => { was.current = rid }, [rid])
   return (
-    <div className={'ch' + (mobile ? ' mob' : '') + (side && !mobile ? ' with-info' : '') + (rid ? ' deep' : '')}>
+    <div className={'ch' + (mobile ? ' mob' : '') + (side && !mobile ? ' with-info' : '') + (rid ? ' deep' : '') + (slide ? ' mv' : '')}>
       {list}
-      <Keep>{rid > 0 ? <Thread key={`${rid}-${mid ?? ''}`} id={rid} jump={mid} onBack={back} onInfo={() => setInfo((v) => !v)} calm={was.current === rid} />
+      {mobile && rid > 0 && <div className="ch-back" />}
+      <Keep>{rid > 0 ? <Thread key={`${rid}-${mid ?? ''}`} id={rid} jump={mid} onBack={back} onInfo={() => toggle(!info)} calm={was.current === rid} />
         : !mobile && <div className="ch-empty"><Ic n="help" s={44} w={1.3} /><p>Chọn một cuộc trò chuyện, hoặc bấm một đội để nhắn.</p></div>}</Keep>
-      <Keep>{side && <Side bare={mobile}><Info key={rid} id={rid} onClose={() => setInfo(false)} onDM={(user_id) => open({ user_id })} onJump={(m) => { shut(); go(rid, m) }} /></Side>}</Keep>
+      <Keep>{side && <Side bare={mobile}><Info key={rid} id={rid} onClose={() => toggle(false)} onDM={(user_id) => open({ user_id })} onJump={(m) => { shut(); go(rid, m) }} /></Side>}</Keep>
       <Keep>{compose && <Compose tiles={tiles} people={(people.data ?? []).filter((p) => p.id !== uid)} onPick={open} onClose={() => setCompose(false)} />}</Keep>
     </div>
   )
