@@ -77,9 +77,9 @@ export function ItemForm({ item, start, onClose, onSaved }: { item: Item | null;
   const save = useMutation({
     mutationFn: () => { const b = { ...v, category: v.category ?? '', barcode: v.barcode ?? '', note: v.note ?? '', code_source: v.code_source ?? '' }; return item ? api.put(`/wh/items/${item.id}`, b) : api.post('/wh/items', b) },
     onSuccess: (r: any) => { message.success('Đã lưu mặt hàng'); done(); onSaved?.(r.id); onClose() },
-    onError: (e: any) => message.error(e.message),
+    onError: (e: any) => { message.error(e.message) },
   })
-  const del = useMutation({ mutationFn: () => api.del(`/wh/items/${item!.id}`), onSuccess: () => { message.success('Đã xóa mặt hàng'); done(); onClose() }, onError: (e: any) => message.error(e.message) })
+  const del = useMutation({ mutationFn: () => api.del(`/wh/items/${item!.id}`), onSuccess: () => { message.success('Đã xóa mặt hàng'); done(); onClose() }, onError: (e: any) => { message.error(e.message) } })
   const N = (k: (typeof num_)[number], label: string, unit?: string) => <label className="tv-l">{label}<NumInput size="large" min={0} disabled={ro} value={v[k] ?? null} onChange={(x) => up({ [k]: x })} addonAfter={unit} style={{ width: '100%' }} data-testid={`wh-${k}`} /></label>
   const perPlace = (v.per_carton || 1) * (v.per_pallet ?? 0)
   return (

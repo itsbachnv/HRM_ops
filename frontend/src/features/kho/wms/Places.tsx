@@ -1,5 +1,5 @@
 import { Alert, App, Button, Empty, Input, Popconfirm, Select, Spin, Switch, Tag, Tree } from 'antd'
-import { CopyOutlined, DeleteOutlined, EditOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
+import { CopyOutlined, DeleteOutlined, EditOutlined, EnvironmentOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../../api/client'
@@ -11,8 +11,10 @@ import { PageHeader } from '../../../components/PageHeader'
 import { Sheet } from '../../../components/Sheet'
 import { num, unaccent } from '../../../utils/format'
 import { LotTable } from './LotTable'
+import { FloorMap, uKey } from './FloorMap'
+import { arrange } from './map'
 import { PlaceLabels } from './Print'
-import { childrenOf, Fill, ITEM_KIND, optionsOf, pathOf, RACK_KIND, RackFace, searchLabel, useConfig, useLots, useSites, useTree, type Site, type Unit } from './wh'
+import { childrenOf, Fill, ITEM_KIND, optionsOf, pathOf, RACK_KIND, RackFace, searchLabel, useConfig, useDrawing, useLots, useSites, useTree, type Site, type Unit } from './wh'
 
 const natural = (a: Unit, b: Unit) => a.code.localeCompare(b.code, 'vi', { numeric: true })
 
@@ -37,7 +39,7 @@ export function WhPlacesPage() {
   const [open, setOpen] = useState<number[]>([])
   useEffect(() => { setSel(null); setOpen(root ? [root.id] : []) }, [root?.id])
   const done = () => qc.invalidateQueries({ queryKey: ['wh'] })
-  const act = useMutation({ mutationFn: (f: () => Promise<any>) => f(), onSuccess: done, onError: (e: any) => message.error(e.message) })
+  const act = useMutation({ mutationFn: (f: () => Promise<any>) => f(), onSuccess: done, onError: (e: any) => { message.error(e.message) } })
   const node = (u: Unit): any => ({ key: u.id, title: <span className={'wh-node' + (u.open ? '' : ' off')}><b>{u.code}</b>{u.name !== u.code && <span className="muted"> {u.name}</span>}<Fill u={u} /></span>, children: u.kind === 'RACK' ? [] : (kids.get(u.id) ?? []).map(node) })
   const add = can('1717', 'A')
   const detail = cur && (
@@ -100,8 +102,8 @@ function SiteForm({ site, onClose, onSaved }: { site: Site | null; onClose: () =
   const { can } = useAuth()
   const cfg = useConfig().data
   const [v, setV] = useState({ code: site?.code ?? '', name: site?.name ?? '', kind: site?.kind ?? 'RAW', manager_id: site?.manager_id ?? null, address: site?.address ?? '', note: site?.note ?? '', capacity: site?.capacity ?? null, is_active: site?.is_active ?? true })
-  const save = useMutation({ mutationFn: () => (site ? api.put(`/wh/sites/${site.id}`, v) : api.post('/wh/sites', v)), onSuccess: (r: any) => { message.success('Đã lưu kho'); onSaved(r.id); onClose() }, onError: (e: any) => message.error(e.message) })
-  const del = useMutation({ mutationFn: () => api.del(`/wh/sites/${site!.id}`), onSuccess: () => { message.success('Đã xóa kho'); onSaved(null); onClose() }, onError: (e: any) => message.error(e.message) })
+  const save = useMutation({ mutationFn: () => (site ? api.put(`/wh/sites/${site.id}`, v) : api.post('/wh/sites', v)), onSuccess: (r: any) => { message.success('Đã lưu kho'); onSaved(r.id); onClose() }, onError: (e: any) => { message.error(e.message) } })
+  const del = useMutation({ mutationFn: () => api.del(`/wh/sites/${site!.id}`), onSuccess: () => { message.success('Đã xóa kho'); onSaved(null); onClose() }, onError: (e: any) => { message.error(e.message) } })
   const miss = !v.code.trim() ? 'Nhập mã kho' : !v.name.trim() ? 'Nhập tên kho' : ''
   return (
     <Sheet title={site ? `Sửa kho ${site.code}` : 'Thêm kho'} onClose={onClose} footer={<>
@@ -129,7 +131,7 @@ type RackV = Record<(typeof KEYS)[number], number | null>
 const rackOf = (k: string) => Object.fromEntries(KEYS.map((x, i) => [x, RACK[k][i]])) as RackV
 const r3 = (v: number) => Math.round(v * 1000) / 1000
 
-function UnitForm({ unit, parent, rack, onClose, onSaved }: { unit?: Unit; parent: Unit; rack: boolean; onClose: () => void; onSaved: (id: number) => void }) {
+export function UnitForm({ unit, parent, rack, onClose, onSaved }: { unit?: Unit; parent: Unit; rack: boolean; onClose: () => void; onSaved: (id: number) => void }) {
   const { message } = App.useApp()
   const [v, setV] = useState({ code: unit?.code ?? '', name: unit && unit.name !== unit.code ? unit.name : '', capacity: unit?.capacity ?? null, max_kg: unit?.max_kg ?? null, length: unit?.length ?? null, width: unit?.width ?? null, height: unit?.height ?? null, note: unit?.note ?? '', is_active: unit?.is_active ?? true, rack_kind: unit?.rack_kind ?? 'PALLET' })
   const [r, setR] = useState<RackV>(() => (unit?.rack_kind ? (Object.fromEntries(KEYS.map((k) => [k, unit[k]])) as RackV) : rackOf('PALLET')))
@@ -151,7 +153,7 @@ function UnitForm({ unit, parent, rack, onClose, onSaved }: { unit?: Unit; paren
   const miss = !v.code.trim() ? `Nhập mã ${rack ? 'kệ' : 'vị trí'}` : holes ? 'Điền đủ số đo của kệ' : ''
   const save = useMutation({
     mutationFn: () => { const b = { ...v, ...(rack ? r : {}), rack, parent_id: parent.id }; return unit ? api.put(`/wh/units/${unit.id}`, b) : api.post('/wh/units', b) },
-    onSuccess: (x: any) => { message.success(`Đã lưu ${v.code}`); onSaved(x.id); onClose() }, onError: (e: any) => message.error(e.message),
+    onSuccess: (x: any) => { message.success(`Đã lưu ${v.code}`); onSaved(x.id); onClose() }, onError: (e: any) => { message.error(e.message) },
   })
   const N = (k: (typeof KEYS)[number], label: string, unitName?: string, int?: boolean) => <label className="tv-l">{label}<NumInput size="large" min={0} precision={int ? 0 : 3} addonAfter={unitName} style={{ width: '100%' }} value={r[k]} onChange={(x) => setNum(k, x)} data-testid={`wh-r-${k}`} /></label>
   const S = (k: 'capacity' | 'max_kg' | 'length' | 'width' | 'height', label: string, unitName: string) => <label className="tv-l">{label}<NumInput size="large" min={0} addonAfter={unitName} style={{ width: '100%' }} value={v[k]} onChange={(x) => setV({ ...v, [k]: x })} /></label>
@@ -186,7 +188,14 @@ export function PlacePicker({ site, doc, item, not, onPick, onClose }: { site: n
   const kids = useMemo(() => childrenOf(units), [units])
   const areas = units.filter((u) => u.kind === 'AREA' && u.leaf && u.open)
   const racks = units.filter((u) => u.kind === 'RACK' && u.open)
-  const [tab, setTab] = useState<number | 'area' | null>(null)
+  const [tab, setTab] = useState<number | 'area' | 'map' | null>(null)
+  const [scope, setScope] = useState<number | null>(null) // khu đang mở trên sơ đồ, trống = cả kho
+  const root = units.find((u) => u.kind === 'ROOT')
+  const on = scope ?? root?.id
+  const dq = useDrawing(tab === 'map' ? on : null)
+  const drawing = useMemo(() => (on && dq.data ? arrange(kids.get(on) ?? [], dq.data) : null), [on, dq.data, kids])
+  const same = useMemo(() => (item ? new Set(units.filter((u) => u.items.includes(item)).flatMap((u) => [u.id, u.parent_id ?? 0])) : undefined), [units, item])
+  const onMap = (id?: number) => { const u = units.find((x) => x.id === id); if (!u?.open) return; if (u.kind === 'RACK') setTab(u.id); else if (u.leaf) pick(u); else setScope(u.id) }
   const at = tab ?? racks[0]?.id ?? 'area'
   const [cell, setCell] = useState<Unit | null>(null)
   const pick = (u: Unit) => (u.id === not ? undefined : u.kind === 'CELL' && u.slots > 1 ? setCell(u) : onPick(u, null))
@@ -198,8 +207,12 @@ export function PlacePicker({ site, doc, item, not, onPick, onClose }: { site: n
       <Input size="large" allowClear placeholder="Tìm mã vị trí" value={kw} onChange={(e) => { setKw(e.target.value); setCell(null) }} style={{ marginBottom: 12 }} data-testid="wh-place-kw" />
       <Spin spinning={tq.isLoading}>
         {t ? <List of={hits} /> : <>
-          <div className="chips">{racks.map((r) => <button key={r.id} className={'chip' + (at === r.id ? ' on' : '')} onClick={() => { setTab(r.id); setCell(null) }}>{r.code}</button>)}{areas.length > 0 && <button className={'chip' + (at === 'area' ? ' on' : '')} onClick={() => { setTab('area'); setCell(null) }}>Khu vực</button>}</div>
-          {at === 'area' ? <List of={areas} /> : <RackFace cells={(kids.get(at) ?? []).map((c) => (c.id === not ? { ...c, open: false } : c))} on={cell?.id} item={item} onCell={pick} />}
+          <div className="chips"><button className={'chip' + (at === 'map' ? ' on' : '')} onClick={() => { setTab('map'); setScope(null); setCell(null) }} data-testid="wh-on-map"><EnvironmentOutlined /> Sơ đồ</button>{racks.map((r) => <button key={r.id} className={'chip' + (at === r.id ? ' on' : '')} onClick={() => { setTab(r.id); setCell(null) }}>{r.code}</button>)}{areas.length > 0 && <button className={'chip' + (at === 'area' ? ' on' : '')} onClick={() => { setTab('area'); setCell(null) }}>Khu vực</button>}</div>
+          {at === 'map' ? <>
+            {scope && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setScope(null)}>Về cả kho</Button>}
+            {drawing && on ? <FloorMap key={on} scope={on} units={units} drawing={drawing} sel={[]} height="min(46vh, 380px)" onSel={(k) => k[0] && onMap(Number(k[0].slice(uKey(0).length - 1)))} /> : <Spin />}
+            <div className="small muted" style={{ marginTop: 6 }}>Bấm một kệ để chọn ô, bấm một khu để cất vào đó.{same && same.size > 0 ? ` Đang có cùng mặt hàng ở: ${units.filter((u) => u.kind !== 'CELL' && same.has(u.id)).map((u) => u.code).join(', ')}.` : ''}</div>
+          </> : at === 'area' ? <List of={areas} /> : <RackFace cells={(kids.get(at) ?? []).map((c) => (c.id === not ? { ...c, open: false } : c))} on={cell?.id} item={item} onCell={pick} />}
         </>}
       </Spin>
       {cell && <div className="sl-box" style={{ marginTop: 12 }}><b>Chỗ trong ô {cell.code}</b>

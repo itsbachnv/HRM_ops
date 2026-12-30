@@ -100,7 +100,7 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
       return r
     },
     onSuccess: (r) => { setWarn(r.warnings); if (r.placed.length) message.success(`Đã xếp chỗ cho ${r.placed.length} dòng`); if (r.left.length) message.warning(`${r.left.length} dòng chưa tìm được chỗ, hãy chọn tay hoặc tách dòng`) },
-    onError: (e: any) => message.error(e.message),
+    onError: (e: any) => { message.error(e.message) },
   })
 
   /** Số lượng nhiều hơn một chỗ (pallet) chứa được: tách thành nhiều dòng, mỗi dòng một chỗ. */
@@ -176,9 +176,9 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
       setDirty(false); qc.invalidateQueries({ queryKey: ['wh'] })
       if (doc || r.then) onClose(); else onOpen(r.id)
     },
-    onError: (e: any) => message.error(e.message, 6),
+    onError: (e: any) => { message.error(e.message, 6) },
   })
-  const del = useMutation({ mutationFn: () => api.del(`/wh/docs/${doc!.id}`), onSuccess: () => { message.success(`Đã xóa ${doc!.code}`); qc.invalidateQueries({ queryKey: ['wh'] }); onClose() }, onError: (e: any) => message.error(e.message) })
+  const del = useMutation({ mutationFn: () => api.del(`/wh/docs/${doc!.id}`), onSuccess: () => { message.success(`Đã xóa ${doc!.code}`); qc.invalidateQueries({ queryKey: ['wh'] }); onClose() }, onError: (e: any) => { message.error(e.message) } })
   const close = async () => { if (!dirty || (await ask('Đóng phiếu?', 'Những thay đổi chưa lưu sẽ mất.', 'Đóng, không lưu'))) onClose() }
 
   const next = doc && NEXT[doc.status]

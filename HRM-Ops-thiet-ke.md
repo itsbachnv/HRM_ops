@@ -201,11 +201,12 @@ flowchart LR
 | 1604 | Phiếu lương | Màn riêng | Từng người, in / xem trên điện thoại |
 | 1605 | Lương thời vụ | Màn riêng | Tính theo khoảng ngày bất kỳ, trả từng người, hủy phiếu *(mục 20)* |
 | **17** | **Kho** (hệ thống kho hiện có) | | |
-| 1701 | Mở hệ thống kho | Liên kết | |
+| 1701 | Mở hệ thống kho | Liên kết | Phần mềm kho bên ngoài; ẩn khi chưa khai `WMS_URL`, bật lại ở 1003 |
 | 1711 | Tồn kho | Màn riêng | Theo mặt hàng, lô, vị trí; quét mã để tra; xuất Excel |
 | 1712 | Nhập kho | Màn riêng | Phiếu nhập, nhập tồn đầu kỳ từ Excel, in tem |
 | 1713 | Xuất kho | Màn riêng | Tự chia lô theo FIFO / LIFO / FEFO |
 | 1714 | Chuyển kho | Màn riêng | Giữa các vị trí hoặc giữa các kho |
+| 1719 | Sơ đồ kho | Màn riêng | Mặt bằng 2D và 3D: mức đầy, tìm và quét hàng; vẽ, sắp kệ, phòng, cửa trên máy tính |
 | 1717 | Kho & vị trí | Màn riêng | Khu, kệ, ô; sức chứa; tem QR |
 | 1718 | Mặt hàng kho | Màn riêng | Theo dõi lô / serial, quy cách cất |
 | **18** | **CRM** | | |
@@ -1256,6 +1257,7 @@ Các điểm dưới đây đã được đồng ý (“mọi đề xuất và m
 - Phiếu cân: “Tạo chuyến” trả về dữ liệu điền sẵn (ngày, xe, tài xế, KL tấn, loại hàng đoán theo tên hàng) để người dùng chọn đội rồi lưu — không tự tạo chuyến khi chưa có đội.
 - Biển số tự chuẩn hóa: `29c 12345` → `29C-123.45`, `51C123456` → `51C1-234.56`, `30A1234` → `30A-1234`.
 - Lương: khóa bảng lương (1603 P) **chỉ khi kỳ công đã khóa (1106)**; khi khóa, các dòng bốc xếp “vào lương” được đánh dấu đã trả (kiểm tra lại không bị trả tiền mặt trong lúc chờ). Mở khóa kỳ công bị chặn nếu bảng lương kỳ đó đã khóa. Phiếu lương 1604 chỉ hiện khi bảng lương đã khóa (kế toán xem được bản nháp). Thực lĩnh nháp có thể âm (vd tạm ứng lớn) — để kế toán xử lý.
+- Sơ đồ kho (1719): bản vẽ ở `wh_layout`, mỗi kho hoặc khu có vị trí con một bản; chỉ lưu chỗ đứng, hướng và vùng vẽ, còn dài × sâu của kệ luôn lấy từ `wh_unit`. Chưa lưu thì tự xếp thành hàng. Lưu kiểm đè nhau, ngoài khung 200 × 200 m và người khác vừa lưu (`rev`). Bản đang sửa giữ trong bộ nhớ khi chuyển màn. 3D dùng three.js, chỉ tải khi mở. Không có RFID, sơ đồ nhiều kho trên một mặt bằng, vùng gấp khúc, nhập / xuất tệp sơ đồ, xem phiếu trên sơ đồ.
 - 1702 (đồng bộ WMS) đã ẩn: kho được làm thẳng trong app ở 1711–1718.
 
 ## 16. Kiểm thử

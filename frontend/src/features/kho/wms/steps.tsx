@@ -48,6 +48,6 @@ export function useSteps(kind: Kind) {
       return confirmed((confirm) => api.post<{ count: number; codes: string[] }>('/wh/docs/step', { ids: fit.map((d) => d.id), kind, step, confirm }))
     },
     onSuccess: (r, v) => { if (r) message.success(`${{ submit: 'Đã gửi duyệt', approve: 'Đã duyệt', finish: 'Đã hoàn tất', back: 'Đã trả về' }[v.step]} ${r.count > 1 ? `${r.count} phiếu` : r.codes[0]}`); qc.invalidateQueries({ queryKey: ['wh'] }) },
-    onError: (e: any) => message.error(e.message, 6),
+    onError: (e: any) => { message.error(e.message, 6) },
   })
 }

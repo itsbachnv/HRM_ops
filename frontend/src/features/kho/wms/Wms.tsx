@@ -12,7 +12,7 @@ export function WmsLinkPage() {
       <PageHeader code="1701" title="Mở WMS" />
       {url ? (
         <Result status="info" title="Hệ thống quản lý kho (WMS)" subTitle={url} extra={<Button type="primary" href={url} target="_blank" rel="noreferrer">Mở WMS trong tab mới</Button>} />
-      ) : !q.isLoading && <Empty description="Chưa cấu hình WMS_URL (tham số 1005)" />}
+      ) : !q.isLoading && <Empty description="Màn này để mở phần mềm kho bên ngoài và chưa khai địa chỉ. Kho trong app nằm ở các màn 1711 đến 1719." />}
     </div>
   )
 }

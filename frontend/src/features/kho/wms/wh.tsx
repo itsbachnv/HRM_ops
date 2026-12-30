@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { api, qs } from '../../../api/client'
 import { num, unaccent } from '../../../utils/format'
+import type { Drawing } from './map'
 
 // Kiểu dữ liệu và phần dùng chung của các màn kho (1711–1718).
 
@@ -53,6 +54,9 @@ export const useItems = () => useQuery({ queryKey: ['wh', 'items'], queryFn: () 
 export const useSites = () => useQuery({ queryKey: ['wh', 'sites'], queryFn: () => api.get<Site[]>('/wh/sites') })
 export const useConfig = () => useQuery({ queryKey: ['wh', 'config'], queryFn: () => api.get<Config>('/wh/config'), staleTime: 60_000 })
 export const useTree = (site?: number | null, p: { open?: 1; doc?: number } = {}) => useQuery({ queryKey: ['wh', 'tree', site, p], enabled: !!site, queryFn: () => api.get<Unit[]>(`/wh/sites/${site}/units` + qs(p)) })
+export type SavedDrawing = Drawing & { unit_id: number; rev: number; updated_at: string | null; updated_by: string | null }
+/** Bản vẽ của một kho hoặc khu; rev = 0 là chưa lưu lần nào. */
+export const useDrawing = (unit?: number | null) => useQuery({ queryKey: ['wh', 'layout', unit], enabled: !!unit, queryFn: () => api.get<SavedDrawing>(`/wh/layouts/${unit}`) })
 export const useLots = (p: Record<string, any>, enabled = true) => useQuery({ queryKey: ['wh', 'lots', p], enabled, queryFn: () => api.get<Lot[]>('/wh/lots' + qs(p)) })
 
 export const has = (kw: string, ...v: (string | null | undefined)[]) => { const t = unaccent(v.filter(Boolean).join(' ')); return unaccent(kw).split(/\s+/).every((w) => t.includes(w)) }
@@ -69,7 +73,7 @@ export const placeUrl = (u: { id: number }) => `${window.location.origin}/f/1711
 export const goodsCode = (code: string, no: string, qty: number) => `Mã hàng: ${code}; Lô/Serial: ${no}; Số lượng: ${qty}`
 
 export const fillOf = (u: Pick<Unit, 'room' | 'm3'>) => (u.room > 0 ? (u.m3 / u.room) * 100 : null)
-export const fillTone = (p: number | null, used = 0) => (p === null ? (used ? 'some' : 'none') : p > 100.05 ? 'over' : p >= 85 ? 'full' : p > 0 || used ? 'some' : 'none')
+export const fillTone = (p: number | null, used = 0) => (p === null ? (used ? 'some' : 'none') : p > 100.05 ? 'over' : p >= 90 ? 'full' : p > 0 || used ? 'some' : 'none')
 /** Mức lấp đầy: % theo m³, kèm số chỗ. Hàng chưa khai số đo không vào %, nên phải nói rõ. */
 export function Fill({ u, wide }: { u: Pick<Unit, 'room' | 'm3' | 'used' | 'slots' | 'unknown'>; wide?: boolean }) {
   const p = fillOf(u)

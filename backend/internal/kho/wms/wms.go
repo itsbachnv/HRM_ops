@@ -47,6 +47,9 @@ func (s *Service) routes(r chi.Router) {
 	r.Put("/wh/units/{id}", h(s.saveUnit))
 	r.Post("/wh/units/{id}/copy", h(s.copyRack))
 	r.Delete("/wh/units/{id}", h(s.deleteUnit))
+	r.Get("/wh/layouts/{id}", h(s.layout))
+	r.Put("/wh/layouts/{id}", h(s.saveLayout))
+	r.Delete("/wh/layouts/{id}", h(s.resetLayout))
 	r.Get("/wh/stock", h(s.stock))
 	r.Get("/wh/lots", h(s.lots))
 	r.Get("/wh/moves", h(s.moves))
@@ -80,7 +83,7 @@ func need(r *http.Request, code string, op byte) (*rbac.Principal, error) {
 // needAny: danh mục dùng chung, ai vào được một màn kho bất kỳ thì đọc được.
 func needAny(r *http.Request, codes ...string) (*rbac.Principal, error) {
 	if len(codes) == 0 {
-		codes = []string{"1711", "1712", "1713", "1714", "1717", "1718"}
+		codes = []string{"1711", "1712", "1713", "1714", "1717", "1718", "1719"}
 	}
 	for _, c := range codes {
 		if p, err := need(r, c, rbac.View); err == nil {
