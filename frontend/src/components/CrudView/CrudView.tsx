@@ -95,7 +95,7 @@ export function CrudView({ code, embedded, readOnly, extraActions, onCreated }: 
         )}
         {extraActions && <div style={{ marginBottom: 8 }}>{extraActions}</div>}
         <div className="small muted" style={{ margin: '0 4px 6px' }}>{listQ.data?.total ?? 0} bản ghi</div>
-        <Swap k={JSON.stringify(applied)} busy={listQ.isPlaceholderData}><div className="m-card">
+        <Swap k={JSON.stringify(applied)} i={chipField && 1 + chipField.options_json!.findIndex((o) => o.v === applied[chipField.field_name])} busy={listQ.isPlaceholderData}><div className="m-card">
           {(listQ.data?.rows ?? []).map((r) => (
             <button key={r[pk]} className="m-row" onClick={() => setEditing({ id: String(r[pk]) })}>
               <div className="av">{String(textValue(fieldMap[titleF], r[titleF]) || '?').trim().split(' ').pop()?.slice(0, 2).toUpperCase()}</div>

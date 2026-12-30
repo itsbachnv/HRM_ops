@@ -118,3 +118,53 @@ test('điện thoại: mở phòng là có ngay tên và ô nhập; bàn phím m
   await expect.poll(() => page.locator('.ch-ms').evaluate((e) => Math.round(e.scrollHeight - e.scrollTop - e.clientHeight))).toBeLessThan(3)
   await page.context().close()
 })
+
+test('điện thoại: đổi tab trượt liền nhau theo thứ tự tab, thanh đầu đứng yên, bấm dồn không sót khung', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.goto('/')
+  await page.locator('.m-tabbar').getByText('Công việc').waitFor()
+  await page.waitForTimeout(1500)
+  // Vị trí màn mới, màn cũ và thanh đầu ở từng khung hình
+  const watch = () => page.evaluate(() => new Promise<{ now: number; old: number; head: number }[]>((done) => {
+    const out: { now: number; old: number; head: number }[] = [], t0 = performance.now()
+    const x = (s: string) => document.querySelector(s)?.getBoundingClientRect().left ?? NaN
+    const f = () => {
+      if (document.querySelector('.m-page.sliding')) out.push({ now: x('.m-app:not(.ghost) .m-page'), old: x('.m-app.ghost'), head: x('.m-app:not(.ghost) .m-top') })
+      if (performance.now() - t0 < 1100) requestAnimationFrame(f); else done(out)
+    }
+    f()
+  }))
+  const w = page.viewportSize()!.width
+  const tab = (t: string) => page.locator('.m-tabbar').getByText(t, { exact: true }).tap()
+  let run = watch()
+  await tab('Công việc')
+  let fr = await run
+  expect(fr.length).toBeGreaterThan(8)
+  expect(fr[0].now).toBeGreaterThan(0) // tab bên phải thì vào từ phải
+  for (const f of fr) { expect(Math.abs(f.now - f.old - w)).toBeLessThan(2); expect(f.head).toBe(0) }
+  run = watch()
+  await tab('Trang chủ')
+  fr = await run
+  expect(fr[0].now).toBeLessThan(0)
+  // Mở màn con: màn dưới chỉ lùi 30%
+  run = watch()
+  await page.locator('.mq button').first().tap()
+  fr = await run
+  expect(fr[0].now).toBeGreaterThan(0)
+  expect(Math.min(...fr.map((f) => f.old))).toBeGreaterThan(-w * 0.31)
+  for (const t of ['Công việc', 'Chấm công', 'Trang chủ', 'Công việc']) { await tab(t); await page.waitForTimeout(90) }
+  await expect(page.locator('.ghost, .sliding, html[data-hold]')).toHaveCount(0)
+  await expect(page.locator('.m-top')).toContainText('Việc của tôi')
+  await expect(page.locator('.m-page')).toHaveCSS('transform', 'none')
+  await page.context().close()
+})
+
+test('các màn trên thanh dưới được tải trước lúc rảnh, bấm vào không phải tải thêm gói', async ({ browser }) => {
+  const page = await phone(browser, { serviceWorkers: 'block' })
+  await page.waitForTimeout(4000)
+  const late: string[] = []
+  page.on('request', (r) => { if (/\/assets\/.*\.js/.test(r.url())) late.push(r.url()) })
+  for (const t of ['Công việc', 'Chấm công']) { await page.locator('.m-tabbar').getByText(t, { exact: true }).tap(); await page.waitForTimeout(500) }
+  expect(late).toEqual([])
+  await page.context().close()
+})

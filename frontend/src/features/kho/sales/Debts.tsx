@@ -42,7 +42,7 @@ export function DebtsPage() {
       </div>
       <Segmented block value={show} onChange={(v) => setShow(String(v))} style={{ marginBottom: 10 }} options={[{ value: 'owing', label: 'Còn nợ' }, { value: 'overdue', label: 'Quá hạn' }, { value: 'all', label: 'Tất cả' }]} />
       <Input size="large" allowClear placeholder="Tìm khách hàng…" value={kw} onChange={(e) => setKw(e.target.value)} style={{ marginBottom: 10 }} />
-      <Swap k={show}><div className="card">
+      <Swap k={show} i={['owing', 'overdue', 'all'].indexOf(show)}><div className="card">
         <DataTable rowKey="customer_id" loading={q.isFetching} dataSource={rows} pagination={{ pageSize: 20 }} onRow={(r) => ({ onClick: () => setOpen(r), style: { cursor: 'pointer' } })} columns={[
           { title: 'Khách hàng', dataIndex: 'name', m: 'title' },
           { title: 'Điện thoại', dataIndex: 'phone', m: 'sub' },

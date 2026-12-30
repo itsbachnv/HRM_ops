@@ -5,7 +5,7 @@
   --ok:#137a4b;--ok-bg:#e0f5ea;--warn:#8f5500;--warn-bg:#fff0d4;--half:#c27a00;--bad:#c4291d;--bad-bg:#fde6e3;--info:#1457d9;--info-bg:#e3edfe;
   --leave:#6b46c1;--leave-bg:#efe9fd;
   /* Nhịp chuyển động. Đóng luôn nhanh hơn mở. Xem thêm app/motion.tsx */
-  --t-fast:.16s;--t-in:.28s;--t-out:.2s;--e-out:cubic-bezier(.2,.8,.2,1);--e-in:cubic-bezier(.4,0,1,1);
+  --t-fast:.16s;--t-in:.28s;--t-out:.2s;--e-out:cubic-bezier(.2,.8,.2,1);--e-in:cubic-bezier(.4,0,1,1);--e-ios:cubic-bezier(.32,.72,0,1);
   --font:"Inter Variable",Inter,system-ui,sans-serif;--font-head:"Be Vietnam Pro","Inter Variable",system-ui,sans-serif;
 }
 :root:root{--adm-color-primary:#1457d9;--adm-color-danger:#c4291d;--adm-font-family:var(--font)}
@@ -106,7 +106,7 @@ h1,h2,h3,.sg{font-family:var(--font-head);letter-spacing:-.01em}
 .fld.touched{box-shadow:inset 0 0 0 1px var(--brand)}
 
 /* ===== Mobile shell ===== */
-.m-app{min-height:100vh;padding-bottom:calc(72px + env(safe-area-inset-bottom));background:var(--panel)}
+.m-app{min-height:100vh;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom));background:var(--panel)}
 .m-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:4px;min-height:calc(60px + env(safe-area-inset-top));padding:calc(8px + env(safe-area-inset-top)) 8px 8px;background:var(--brand);color:#fff}
 .m-top .t{flex:1;min-width:0;line-height:1.25;padding-left:8px}
 .m-top .ibtn+.t{padding-left:0}
@@ -542,22 +542,26 @@ body:has(.ch-vw) .ant-image-preview-close{top:calc(12px + env(safe-area-inset-to
 /* khung trượt từ dưới lên */
 .m-pop{position:fixed;inset:0;z-index:1000}
 .m-pop-mask{position:absolute;inset:0;background:rgba(15,30,58,.5);animation:fade-in .22s linear}
-.m-pop-body{position:absolute;left:0;right:0;bottom:0;background:#fff;animation:up-in .3s var(--e-out)}
+.m-pop-body{position:absolute;left:0;right:0;bottom:0;background:#fff;animation:up-in .4s var(--e-ios)}
 .m-pop.leaving .m-pop-mask{animation:fade-out var(--t-out) linear forwards}
-.m-pop.leaving .m-pop-body{animation:up-out var(--t-out) var(--e-in) forwards}
+.m-pop.leaving .m-pop-body{animation:up-out .32s var(--e-ios) forwards}
 /* phần xổ ra trong trang */
 .fold{display:grid;grid-template-rows:1fr;animation:fold-in .22s var(--e-out)}.fold>div{min-height:0;overflow:hidden}
 .fold.leaving{animation:fold-out .18s var(--e-in) forwards}
 /* tab con */
 .swap{transition:opacity var(--t-fast)}.swap.busy{opacity:.45;pointer-events:none;transition-delay:.15s}
 /* màn cũ giữ lại tới khi màn mới có dữ liệu */
-.ghost{position:fixed;pointer-events:none;z-index:1}.m-app.ghost{z-index:35;background:var(--bg)}.m-app.m-chat.ghost{background:#fff}
-html[data-hold] :is(.m-fab,.m-bar){visibility:hidden}
+.ghost{position:fixed;pointer-events:none;z-index:1}.main .ghost{background:var(--bg)}.m-app.ghost{z-index:35;background:var(--panel)}.m-app.m-chat.ghost{background:#fff}
+html[data-hold] :is(.m-fab,.m-bar){display:none}
+.m-page.sliding{position:relative;z-index:2;min-height:100vh;background:var(--panel);pointer-events:none;will-change:transform}.m-chat .m-page.sliding{background:#fff}
+.m-app.ghost.sliding{will-change:transform}.m-app.ghost.under{z-index:1}.m-app.ghost.sl-pop{z-index:3}
+.m-page.sl-push,.m-app.ghost.sl-pop{box-shadow:-8px 0 28px rgba(15,30,58,.16)}
 .chip,.ch-fil button,.nav a,.nav-h,.att-btns button,.permg button{transition:background-color var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
 .mcal .d{transition:background-color var(--t-fast)}
 /* tab dưới */
 .m-tabbar .adm-tab-bar-item{transition:color var(--t-fast)}.m-tabbar .adm-tab-bar-item-icon{transition:transform .2s var(--e-out)}
 .m-tabbar .adm-tab-bar-item-active .adm-tab-bar-item-icon{transform:scale(1.1)}
+.m-tabbar .adm-tab-bar{position:relative;z-index:1;background:none}.m-pill{position:absolute;left:0;top:4px;bottom:calc(3px + env(safe-area-inset-bottom));transition:transform .38s var(--e-ios)}.m-pill::before{content:'';position:absolute;inset:0 4px;border-radius:14px;background:var(--brand-tint-2)}
 .m-fab{animation:pop-in .2s var(--e-out)}.m-fab,.m-row,.dt-card.tap,.mq button{transition:background-color var(--t-fast)}
 .m-bar{animation:drop-in .2s var(--e-out)}
 /* tải nhanh dưới 0,2 giây thì không nháy vòng xoay */
@@ -567,8 +571,8 @@ html[data-hold] :is(.m-fab,.m-bar){visibility:hidden}
 /* nền sau phòng chat: bàn phím co khung lại thì không lộ danh sách và thanh tab. Chỉ hiện sau khi phòng đã trượt xong */
 .ch-back{position:fixed;inset:0;z-index:59;background:#fff;animation:fade-in 0s .3s backwards}
 .ch-th.full[data-kb]>footer{padding-bottom:8px}
-.ch-th.full{animation:slide-in var(--t-in) var(--e-out);box-shadow:-6px 0 24px rgba(15,30,58,.1)}.ch-th.full.calm:not(.leaving){animation:none}.ch-th.full.leaving{animation:slide-out .22s var(--e-in) forwards}
-.ch.mob .ch-list{transition:transform var(--t-in) var(--e-out)}.ch.mob.deep .ch-list{transform:translateX(-22%)}
+.ch-th.full{animation:slide-in .38s var(--e-ios);box-shadow:-6px 0 24px rgba(15,30,58,.1)}.ch-th.full.calm:not(.leaving){animation:none}.ch-th.full.leaving{animation:slide-out .34s var(--e-ios) forwards}
+.ch.mob .ch-list{transition:transform .38s var(--e-ios)}.ch.mob.deep .ch-list{transform:translateX(-30%)}
 .ch-m.in{animation:msg-in .2s var(--e-out)}.ch-m.me.in{transform-origin:100% 100%}.ch-m.in:not(.me){transform-origin:0 100%}
 .ch-m .x,.ch-m .q{transition:border-radius var(--t-fast)}
 .ch-re,.ch-fmt,.ch-rx{animation:drop-in .18s var(--e-out)}

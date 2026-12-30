@@ -237,7 +237,7 @@ export function AttendancePage() {
           <Segmented block value={tab} onChange={(v) => setTab(v as any)} style={{ marginBottom: 12 }} size="large"
             options={[{ value: 'me', label: 'Của tôi' }, { value: 'team', label: 'Điểm danh tổ' }]} />
         )}
-        <Swap k={tab}>{tab === 'me' && me?.employee_id ? <MyAttendanceCard /> : team ? <DailyBoard /> : <Empty description="Tài khoản chưa gắn nhân viên" />}</Swap>
+        <Swap k={tab} i={['me', 'team'].indexOf(tab)}>{tab === 'me' && me?.employee_id ? <MyAttendanceCard /> : team ? <DailyBoard /> : <Empty description="Tài khoản chưa gắn nhân viên" />}</Swap>
       </div>
     )
   }

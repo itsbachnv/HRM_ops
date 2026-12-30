@@ -152,7 +152,7 @@ export function AdjustApprovePage() {
       <PageHeader code="1103" title="Duyệt điều chỉnh công" desc="Yêu cầu trong phạm vi của bạn. Không hiện yêu cầu do chính bạn tạo." actions={
         <Segmented value={view} onChange={(v) => setView(v as any)} options={[{ value: 'pending', label: 'Chờ duyệt' }, { value: 'decided', label: 'Đã xử lý' }]} />
       } />
-      <Swap k={view} busy={q.isPlaceholderData}><div className="card">
+      <Swap k={view} i={['pending', 'decided'].indexOf(view)} busy={q.isPlaceholderData}><div className="card">
         <AdjustList rows={q.data ?? []} loading={q.isFetching} actions={view === 'pending' ? (r) => (
           <Space>
             <Button type="primary" size="small" onClick={() => approve.mutate(r.id)} loading={approve.isPending} data-testid={`approve-${r.req_no}`}>Duyệt</Button>

@@ -152,7 +152,7 @@ export function SalesPipelinePage() {
             {Object.entries(STAGES).map(([k, s]) => <button key={k} className={'chip' + (mStage === k ? ' on' : '')} onClick={() => setMStage(k)}>{s.title} {(opps.data ?? []).filter((o) => o.stage === k).length}</button>)}
           </div>
         )}
-        <Swap k={viewMode + (mobile ? mStage : '')}>{viewMode === 'BOARD' ? (
+        <Swap k={viewMode + (mobile ? mStage : '')} i={(viewMode === 'BOARD' ? 0 : 100) + (mobile ? Object.keys(STAGES).indexOf(mStage) : 0)}>{viewMode === 'BOARD' ? (
           <div style={{ display: 'grid', gridTemplateColumns: mobile ? 'minmax(0, 1fr)' : 'repeat(5, minmax(220px, 1fr))', gap: 10, overflowX: mobile ? undefined : 'auto', paddingBottom: 8 }}>
             {Object.entries(STAGES).filter(([k]) => !mobile || k === mStage).map(([stageKey, stage]) => {
               const items = (opps.data ?? []).filter((o) => o.stage === stageKey)

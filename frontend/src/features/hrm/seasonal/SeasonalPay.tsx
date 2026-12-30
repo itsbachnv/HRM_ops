@@ -49,7 +49,7 @@ export function SeasonalPayPage() {
         <Segmented value={tab} onChange={(v) => setTab(v as any)} options={[{ value: 'open', label: 'Tính lương' }, { value: 'paid', label: 'Phiếu đã trả' }]} />
         {tab === 'open' && <DatePicker.RangePicker value={range} onChange={(r) => r && setRange(r as Range)} format="DD/MM/YYYY" allowClear={false} inputReadOnly />}
       </>} />
-      <Swap k={tab}>{tab === 'open' ? <>
+      <Swap k={tab} i={['open', 'paid'].indexOf(tab)}>{tab === 'open' ? <>
         <div className="chips">
           {PRESETS.map(([t, f]) => { const r = f(); const on = iso(r[0]) === p.from && iso(r[1]) === p.to; return <button key={t} className={'chip' + (on ? ' on' : '')} onClick={() => setRange(r)}>{t}</button> })}
         </div>

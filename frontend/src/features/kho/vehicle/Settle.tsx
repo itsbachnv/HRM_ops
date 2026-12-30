@@ -234,7 +234,7 @@ export function DailyApprovePage() {
           {review.length > 0 && <Button type="link" onClick={() => setSel(review.filter(ready).map((r) => r.id))}>Chọn phiếu sẵn sàng ({review.filter(ready).length})</Button>}
         </Space>
       )}
-      <Swap k={status}><div className="card">
+      <Swap k={status} i={['REVIEW', 'CONFIRMED', 'ALL'].indexOf(status)}><div className="card">
         <DataTable rowKey="id" size="small" loading={q.isFetching && !q.data} dataSource={rows} columns={columns} scroll={{ x: 2100 }} pagination={{ pageSize: 100, hideOnSinglePage: true }}
           rowSelection={canApprove ? { selectedRowKeys: sel, onChange: (k) => setSel(k as number[]), getCheckboxProps: (r: any) => ({ disabled: r.status !== 'REVIEW' }) } : undefined}
           mSummary={[
@@ -343,7 +343,7 @@ export function StatementPage() {
           </ul>}
           action={can('1505', 'V') && <Button onClick={() => nav('/f/1505')}>Đi duyệt (1505)</Button>} />
       )}
-      <Swap k={scope}>{total && (
+      <Swap k={scope} i={['open', 'all'].indexOf(scope)}>{total && (
         <div className="grid-stats" style={{ marginBottom: 14 }}>
           <div className="stat"><div className="l">Số phiếu</div><div className="v">{total.tickets}</div></div>
           <div className="stat"><div className="l">KL sau trừ lồ</div><div className="v">{num(total.net_after_kg / 1000, 3)} tấn</div></div>

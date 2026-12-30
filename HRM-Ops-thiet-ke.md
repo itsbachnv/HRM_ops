@@ -697,17 +697,21 @@ Dùng chung ở `app/motion.tsx`, thời lượng ở đầu `global.css` (`--t-
 
 | Chỗ | Nhịp |
 |---|---|
-| Đổi màn, tab con | hiện dần + nhích lên 6–8px, 200–220 ms |
-| Form trên điện thoại | trượt lên 300 ms, xuống 200 ms |
-| Phòng chat trên điện thoại | trượt từ phải 280 ms, ra 220 ms, danh sách lùi 22% |
+| Đổi tab ở thanh dưới (điện thoại) | hai màn trượt liền nhau theo thứ tự tab, 380 ms; thanh đầu đứng yên, chỉ đổi chữ; viên nền ở thanh dưới trượt theo |
+| Mở màn con / quay lại (điện thoại) | màn trên trượt hết cỡ, màn dưới lùi 30%, 380 ms |
+| Đổi màn (máy tính) | màn cũ tan dần trên màn mới, 240 ms |
+| Tab con | trượt vào 36px từ phía tab vừa bấm, 340 ms |
+| Form trên điện thoại | trượt lên 400 ms, xuống 320 ms |
+| Phòng chat trên điện thoại | trượt từ phải 380 ms, ra 340 ms, danh sách lùi 30% |
 | Khay "+", thao tác với tin | 200–240 ms, đóng 150–170 ms |
 | Tin mới | 200 ms, chỉ với tin gửi hoặc tới sau khi mở phòng |
 
 - **Khung mở theo điều kiện phải bọc `Keep`**: `<Keep>{open && <Form onClose=… />}</Keep>`, không thì đóng là biến mất (`Sheet.test.ts` kiểm tra). Mở lại khi khung cũ còn đang trượt ra thì luôn là khung mới, không dính dữ liệu lần nhập trước.
 - Khung trượt dùng `components/Popup.tsx` (`Popup`, `SideDrawer`), không dùng `Popup` của antd-mobile.
-- Tab con bọc `<Swap k={tab}>`. Nút nổi `.m-fab` và thanh `.m-bar` bọc `<Dock>` để không trôi theo trang.
+- Các chuyển động trượt dùng chung đường cong của iPhone `--e-ios` (`cubic-bezier(.32,.72,0,1)`): đi ngay khi chạm, dừng êm.
+- Tab con bọc `<Swap k={tab} i={thứ tự}>`; `i` để biết trượt từ trái hay phải (ngày tháng thì tự biết). Nút nổi `.m-fab` và thanh `.m-bar` bọc `<Dock>` để không trôi theo trang.
 - Màn mới khai bằng `screen(() => import(…))` trong `routes.tsx`: app tải trước lúc rảnh, và giữ màn cũ tới khi màn mới sẵn sàng.
-- Đổi màn: màn cũ được giữ lại (bản chụp `.ghost`) tới khi màn mới có dữ liệu lần đầu, tối đa 0,45 giây, rồi mới chuyển. Không để lộ trang trống.
+- Đổi màn: màn cũ được giữ lại (bản chụp `.ghost`) một nhịp tối đa 0,12 giây chờ dữ liệu lần đầu, rồi hai màn chạy cùng lúc. Không có nhịp trống ở giữa.
 - Mở phòng chat: tên, ảnh, ô nhập có ngay từ khung đầu (lấy ở danh sách); tin và thông tin phòng tải trước (`chat/prime.ts`), rời phòng thì cất lại 40 tin cuối.
 - Bàn phím điện thoại (`chat/keyboard.ts`): Safari báo cỡ mới muộn, nên khung chat co ngay theo chiều cao bàn phím lần trước rồi chỉnh lại. Ô nhập nhận con trỏ với `preventScroll` để Safari không đẩy trang. Sau phòng luôn có nền trắng `.ch-back`.
 - Đổi màn thì về đầu trang; bấm quay lại thì về đúng chỗ đang xem.

@@ -68,7 +68,7 @@ export function SalesOrdersPage() {
         <div className="stat"><div className="l">Số phiếu</div><div className="v">{live.length}</div></div>
       </div>
       <Segmented block value={view} onChange={(v) => setView(String(v))} style={{ marginBottom: 10 }} options={[{ value: 'list', label: 'Từng phiếu' }, { value: 'customer', label: 'Theo khách' }, { value: 'product', label: 'Theo loại hạt' }]} />
-      <Swap k={view}><div className="card">
+      <Swap k={view} i={['list', 'customer', 'product'].indexOf(view)}><div className="card">
         {view === 'list' ? (
           <DataTable rowKey="id" loading={q.isFetching} dataSource={rows} pagination={{ pageSize: 20 }} onRow={(r) => ({ onClick: () => setDetail(r), style: { cursor: 'pointer' } })} columns={[
             { title: 'Số phiếu', dataIndex: 'order_no', m: 'sub' },

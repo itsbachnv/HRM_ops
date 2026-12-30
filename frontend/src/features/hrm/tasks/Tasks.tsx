@@ -52,7 +52,7 @@ export function MyTasksPage() {
           <button key={k} className={'chip' + (st === k ? ' on' : '')} onClick={() => setSt(k)}>{t}</button>
         ))}
       </div>
-      <Swap k={st} busy={q.isPlaceholderData}>{list.length === 0 && !q.isLoading ? <Empty description="Không có việc" /> : (
+      <Swap k={st} i={['OPEN', 'DONE', 'CANCEL', 'ALL'].indexOf(st)} busy={q.isPlaceholderData}>{list.length === 0 && !q.isLoading ? <Empty description="Không có việc" /> : (
         <div className={mobile ? 'm-card' : 'card'} style={mobile ? undefined : { overflow: 'hidden' }}>
           {list.map((t) => <TaskCard key={t.id} t={t} onClick={() => setOpen(t.id)} />)}
         </div>
@@ -102,7 +102,7 @@ export function AssignTasksPage() {
   return (
     <div>
       {header}
-      <Swap k={mode}>{mobile ? (
+      <Swap k={mode} i={['list', 'kanban'].indexOf(mode)}>{mobile ? (
         <>
           {filters}
           <div className="m-card">{list.map((t) => <TaskCard key={t.id} t={t} onClick={() => setOpen(t.id)} />)}</div>

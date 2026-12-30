@@ -34,11 +34,12 @@ export function App() {
   const mobile = useMobile()
   useChatSocket()
   const uid = me?.user_id
+  const got = features.length > 0 // danh sách tính năng về sau thông tin người dùng: chờ có rồi mới tải trước
   useEffect(() => {
-    if (!uid) return
+    if (!uid || !got) return
     const codes = [...pickTabs(me?.mobile_tabs, features).map((f) => f.code), ...features.map((f) => f.code).filter((c) => can(c))]
     return preload(codes.map((c) => CUSTOM_SCREENS[c]))
-  }, [uid]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [uid, got]) // eslint-disable-line react-hooks/exhaustive-deps
   if (loading) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}><Spin size="large" /></div>
   if (!me) return <LoginPage />
   if (me.must_change_pw)
@@ -56,7 +57,7 @@ export function App() {
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <PushOpen />
       <Shell>
-        <Stage>
+        <Stage tabs={['/', ...pickTabs(me.mobile_tabs, features).map((f) => f.route || `/f/${f.code}`)]}>
         {/* Một Suspense chung cho mọi màn: đang tải gói của màn mới thì giữ màn cũ, không nháy vòng xoay */}
         <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><Spin /></div>}>
         <Routes>

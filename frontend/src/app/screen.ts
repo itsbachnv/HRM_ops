@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from 'react'
+import { createElement, lazy, useState, type ComponentType } from 'react'
 
 type Load = () => Promise<{ default: ComponentType }>
 const loads = new WeakMap<object, Load>()
@@ -8,9 +8,14 @@ export const isPreloading = () => quiet > 0
 
 /** Màn tách gói JS riêng, tải trước được. */
 export function screen(load: Load): ComponentType {
-  const c = lazy(load)
-  loads.set(c, load)
-  return c as unknown as ComponentType
+  let ready: ComponentType | undefined
+  const get: Load = async () => { const m = await load(); ready = m.default; return m }
+  const Lazy = lazy(get)
+  // Gói đã tải thì vẽ thẳng: `lazy` luôn dừng một nhịp (~0,1 giây) ở lần mở đầu, kể cả khi đã có gói.
+  // Chọn một lần lúc gắn vào, để không bị gắn lại giữa chừng.
+  const c = () => createElement(useState(() => ready ?? Lazy)[0])
+  loads.set(c, get)
+  return c
 }
 
 /** Tải trước lần lượt lúc máy rảnh, để đổi tab lần đầu không phải chờ. Trả về hàm dừng. */

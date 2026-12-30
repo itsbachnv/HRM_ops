@@ -209,7 +209,7 @@ export function ReviewPage() {
       <PageHeader code="1502" title="Soát phiếu cân" desc="Phiếu chờ soát. Ô đỏ phải kiểm tra (bấm ✓ hoặc sửa) trước khi xác nhận." actions={
         <Segmented value={status} onChange={(v) => setStatus(v as string)} options={[{ value: 'REVIEW', label: 'Chờ soát' }, { value: 'CONFIRMED', label: 'Đã xác nhận' }, { value: 'REJECTED', label: 'Từ chối' }]} />
       } />
-      <Swap k={status} busy={q.isPlaceholderData}><div className={mobile ? 'm-card' : 'card'}>
+      <Swap k={status} i={['REVIEW', 'CONFIRMED', 'REJECTED'].indexOf(status)} busy={q.isPlaceholderData}><div className={mobile ? 'm-card' : 'card'}>
         {mobile ? (q.data ?? []).map((t) => (
           <button key={t.id} className="m-row" onClick={() => setSp({ id: String(t.id) })}>
             <div className="mid"><div className="tt">{t.ticket_no || `Phiếu #${t.id}`}</div><div className="st">{t.vehicle_plate || '—'} · {fdatetime(t.weigh_time)}</div></div>
@@ -414,7 +414,7 @@ export function VehicleReportPage() {
         <div className="stat"><div className="l">Khối lượng</div><div className="v">{num(tot.tons, 2)} tấn</div></div>
         <div className="stat"><div className="l">Thành tiền</div><div className="v">{money(tot.amount)}</div></div>
       </div>
-      <Swap k={group}><div className="card" style={{ marginBottom: 16 }}>
+      <Swap k={group} i={['day', 'partner', 'customer', 'goods'].indexOf(group)}><div className="card" style={{ marginBottom: 16 }}>
         <DataTable rowKey="key" size="middle" loading={q.isFetching} dataSource={rows} pagination={false} columns={[
           { title: group === 'day' ? 'Ngày' : group === 'customer' ? 'Khách hàng' : group === 'partner' ? 'Công ty' : 'Mặt hàng', dataIndex: 'key', render: (v) => (group === 'day' ? dayjs(v).format('DD/MM/YYYY') : v || '(trống)') },
           { title: 'Số phiếu', dataIndex: 'tickets', align: 'right' },

@@ -7,6 +7,9 @@ import { useLocation, useNavigationType } from 'react-router-dom'
 /** Khung đang đóng được giữ lại chừng này để chạy hết hiệu ứng (dài hơn mọi hiệu ứng đóng, gồm cả Drawer của antd). */
 const LEAVE = 360
 const OUT = 'cubic-bezier(.2,.8,.2,1)'
+/** Đường cong chuyển màn của iPhone: đi nhanh ngay khi chạm, dừng rất êm. Khớp --e-ios ở global.css. */
+const IOS = 'cubic-bezier(.32,.72,0,1)'
+const SLIDE = 380
 
 /** Máy bật "Giảm chuyển động", hoặc hệ điều hành vừa tự chạy hiệu ứng (vuốt mép màn hình để quay lại). */
 export const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.still === '1'
@@ -67,19 +70,30 @@ export function useRise(get: () => Element | null | undefined, ready: boolean) {
   }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** Hướng trượt: có thứ tự tab thì theo thứ tự, là ngày tháng thì theo thời gian, còn lại chỉ hiện dần. */
+function side(a: { k: string | number; i?: number }, b: { k: string | number; i?: number }) {
+  if (a.i !== undefined && b.i !== undefined) return Math.sign(b.i - a.i)
+  const day = /^\d{4}-\d\d/
+  return day.test(String(a.k)) && day.test(String(b.k)) ? (String(b.k) > String(a.k) ? 1 : -1) : 0
+}
+
 /**
- * Nội dung của một tab con. Đổi `k` là nội dung mới hiện dần, không gắn lại nên không mất dữ liệu đang nhập.
+ * Nội dung của một tab con. Đổi `k` là nội dung mới trượt vào từ phía tab vừa bấm, không gắn lại nên không mất dữ liệu đang nhập.
+ * `i`: thứ tự của tab, để biết trượt từ trái hay phải.
  * `busy`: đang hiện tạm dữ liệu của tab trước (keepPreviousData): mờ đi, không cho bấm, có dữ liệu mới thì mới chuyển.
  */
-export function Swap({ k, busy, children }: { k: string | number; busy?: boolean; children: ReactNode }) {
+export function Swap({ k, i, busy, children }: { k: string | number; i?: number; busy?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
-  const was = useRef(k)
+  const was = useRef({ k, i })
   useLayoutEffect(() => {
-    if (busy || was.current === k) return
-    was.current = k
-    rise(box.current, 6, 200)
-  }, [k, busy])
-  const wait = busy && was.current !== k // chỉ khi đổi tab, không phải lúc tải thêm hay làm mới
+    if (busy || was.current.k === k) return
+    const dir = side(was.current, { k, i })
+    was.current = { k, i }
+    if (!box.current || isStill()) return
+    box.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
+    if (dir) box.current.animate([{ transform: `translateX(${dir * 36}px)` }, { transform: 'none' }], { duration: 340, easing: IOS })
+  }, [k, i, busy])
+  const wait = busy && was.current.k !== k // chỉ khi đổi tab, không phải lúc tải thêm hay làm mới
   return <div ref={box} className={'swap' + (wait ? ' busy' : '')} aria-busy={wait || undefined}>{children}</div>
 }
 
@@ -112,8 +126,59 @@ class Before extends Component<{ view: string; take: () => void; children: React
 
 const scrolls = new Map<string, number>()
 
-/** Vùng nội dung của app: đổi màn thì hiện dần và về đầu trang; bấm quay lại thì về đúng chỗ đang xem. */
-export function Stage({ children }: { children: ReactNode }) {
+/** Các hiệu ứng đang chạy của lần đổi màn gần nhất, và việc phải dọn khi xong hoặc khi bị lần sau chen ngang. */
+type Run = { list: Animation[]; clean: () => void }
+
+/**
+ * Điện thoại đổi màn kiểu iPhone. Hai màn luôn chạy cùng lúc, không có lúc nào trống.
+ * - `page`: giữa các tab ở thanh dưới, hai màn trượt liền nhau như lật trang màn hình chính.
+ * - `push` / `pop`: mở màn con / quay lại, màn trên trượt hết cỡ, màn dưới chỉ lùi 30%.
+ * Thanh đầu màu xanh đứng yên, chỉ đổi chữ.
+ */
+function slide(page: HTMLElement, g: HTMLElement, mode: 'page' | 'push' | 'pop', dir: 1 | -1): Run {
+  const app = page.closest<HTMLElement>('.m-app')!, w = window.innerWidth
+  const live = app.querySelector<HTMLElement>(':scope > .m-top'), old = g.querySelector<HTMLElement>('.m-top')
+  const list: Animation[] = [], extra: HTMLElement[] = []
+  const go = (el: HTMLElement, from: number, to: number) => list.push(el.animate(
+    [{ transform: `translate3d(${from}px,0,0)` }, { transform: `translate3d(${to}px,0,0)` }], { duration: SLIDE, easing: IOS, fill: 'both' }))
+  if (live && old) {
+    const h = old.cloneNode(true) as HTMLElement
+    h.classList.add('ghost')
+    h.inert = true
+    h.setAttribute('aria-hidden', 'true')
+    h.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:36'
+    old.style.visibility = 'hidden'
+    g.classList.add('under') // nằm dưới thanh đầu thật
+    app.parentElement!.append(h)
+    extra.push(h)
+    list.push(h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' }))
+  } else mode = 'page' // một bên có đầu trang riêng (Tin nhắn): cả màn trượt liền khối, đầu trang đi theo
+  page.classList.add('sliding', 'sl-' + mode)
+  g.classList.add('sliding', 'sl-' + mode)
+  if (mode === 'page') {
+    go(page, dir * w, 0); go(g, 0, -dir * w)
+    if (live && !old) go(live, dir * w, 0)
+  } else if (mode === 'push') { go(page, w, 0); go(g, 0, -w * .3) }
+  else { go(page, -w * .3, 0); go(g, 0, w) }
+  return { list, clean: () => { page.classList.remove('sliding', 'sl-' + mode); g.remove(); extra.forEach((e) => e.remove()) } }
+}
+
+/** Máy tính: màn cũ tan dần ngay trên màn mới đã hiện đủ, nên không có nhịp trống ở giữa. */
+function dissolve(el: HTMLElement, g: HTMLElement): Run {
+  g.style.minHeight = `${window.innerHeight - g.getBoundingClientRect().top}px` // màn mới dài hơn thì phần dưới không bật ra trước
+  return {
+    list: [
+      g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }),
+      el.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 340, easing: IOS }),
+    ],
+    clean: () => g.remove(),
+  }
+}
+
+const histIdx = () => (window.history.state as { idx?: number } | null)?.idx ?? 0
+
+/** Vùng nội dung của app: đổi màn thì trượt (điện thoại) hoặc tan dần (máy tính) và về đầu trang; bấm quay lại thì về đúng chỗ đang xem. `tabs`: đường dẫn của thanh dưới, theo thứ tự. */
+export function Stage({ tabs, children }: { tabs: string[]; children: ReactNode }) {
   const loc = useLocation()
   const how = useNavigationType()
   const box = useRef<HTMLDivElement>(null)
@@ -121,36 +186,53 @@ export function Stage({ children }: { children: ReactNode }) {
   const sp = new URLSearchParams(loc.search)
   const view = loc.pathname + (sp.has('id') ? '?id' : '')
   const was = useRef(view)
+  const idx = useRef(histIdx())
   const qc = useQueryClient()
   const ghost = useRef<HTMLElement | null>(null)
   const raf = useRef(0)
-  const take = () => {
+  const run = useRef<Run | null>(null)
+  const stop = () => {
     cancelAnimationFrame(raf.current)
+    run.current?.list.forEach((a) => a.cancel())
+    run.current?.clean()
+    run.current = null
     ghost.current?.remove()
+    ghost.current = null
+    delete document.documentElement.dataset.hold
+  }
+  const take = () => {
+    stop()
     ghost.current = box.current && !isStill() && !sp.has('r') ? snapshot(box.current) : null
   }
-  /** Màn mới còn chờ dữ liệu lần đầu thì để yên màn cũ (tối đa 0,45 giây), có rồi thì màn cũ mờ đi, màn mới hiện lên. */
-  const reveal = () => {
+  /** Kiểu chuyển: giữa hai tab thì theo thứ tự trái phải; bấm quay lại, hoặc từ màn con về tab, thì trượt ngược. */
+  const kind = (from: string, back: boolean): ['page' | 'push' | 'pop', 1 | -1] => {
+    const a = tabs.indexOf(from), b = tabs.indexOf(view)
+    if (a >= 0 && b >= 0) return ['page', b > a ? 1 : -1]
+    return back || (how !== 'POP' && b >= 0) ? ['pop', -1] : ['push', 1]
+  }
+  /** Màn mới còn chờ dữ liệu lần đầu thì để yên màn cũ một nhịp ngắn (tối đa 0,12 giây) rồi chuyển, để bấm là thấy chạy. */
+  const reveal = (from: string, back: boolean) => {
     const el = box.current!, g = ghost.current
     if (!g) { if (!sp.has('r')) rise(el, 8, 220); return }
+    const page = el.closest('.m-app') && el.closest<HTMLElement>('.m-page')
     el.style.opacity = '0'
     el.style.pointerEvents = 'none'
     document.documentElement.dataset.hold = '1'
-    const end = performance.now() + 450
+    const end = performance.now() + 120
     let calm = 0
     const f = () => {
       const busy = qc.isFetching({ predicate: (q) => q.state.status === 'pending' }) > 0
       calm = busy ? 0 : calm + 1
-      if (calm < 3 && performance.now() < end) { raf.current = requestAnimationFrame(f); return }
+      if (calm < 2 && performance.now() < end) { raf.current = requestAnimationFrame(f); return }
       el.style.opacity = el.style.pointerEvents = ''
-      delete document.documentElement.dataset.hold
-      rise(el, 8, 220, 60)
       ghost.current = null
-      g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' }).onfinish = () => g.remove()
+      const r = run.current = page ? slide(page, g, ...kind(from, back)) : dissolve(el, g)
+      setTimeout(() => { if (run.current === r) delete document.documentElement.dataset.hold }, 200) // nút nổi hiện lại khi màn đã gần vào chỗ
+      Promise.all(r.list.map((a) => a.finished)).then(() => { if (run.current === r) stop() }, () => { /* bị lần đổi màn sau chen ngang */ })
     }
     raf.current = requestAnimationFrame(f)
   }
-  useEffect(() => () => { cancelAnimationFrame(raf.current); ghost.current?.remove(); delete document.documentElement.dataset.hold }, [])
+  useEffect(() => stop, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     history.scrollRestoration = 'manual'
     const f = () => { scrolls.set(key.current, window.scrollY) }
@@ -159,24 +241,26 @@ export function Stage({ children }: { children: ReactNode }) {
   }, [])
   useLayoutEffect(() => {
     key.current = loc.key
-    if (was.current === view) return
+    const back = how === 'POP' && histIdx() < idx.current, from = was.current
+    idx.current = histIdx()
+    if (from === view) return
     was.current = view
-    reveal() // mở thẳng một phòng chat (?r=) thì phòng tự trượt vào
+    reveal(from, back) // mở thẳng một phòng chat (?r=) thì phòng tự trượt vào
     const y = how === 'POP' ? scrolls.get(loc.key) ?? 0 : 0
     window.scrollTo(0, y)
     if (!y) return
     // Dữ liệu chưa về thì trang còn ngắn: chờ đủ dài rồi cuộn, người dùng chạm vào thì thôi
     let id = 0
     const end = performance.now() + 1500
-    const stop = () => cancelAnimationFrame(id)
+    const halt = () => cancelAnimationFrame(id)
     const f = () => {
       if (window.scrollY < y - 1) window.scrollTo(0, y)
       if (window.scrollY < y - 1 && performance.now() < end) id = requestAnimationFrame(f)
     }
     id = requestAnimationFrame(f)
-    window.addEventListener('touchstart', stop, { once: true, passive: true })
-    window.addEventListener('wheel', stop, { once: true, passive: true })
-    return () => { stop(); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop) }
+    window.addEventListener('touchstart', halt, { once: true, passive: true })
+    window.addEventListener('wheel', halt, { once: true, passive: true })
+    return () => { halt(); window.removeEventListener('touchstart', halt); window.removeEventListener('wheel', halt) }
   }, [loc.key, view]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Before view={view} take={take}><div ref={box}>{children}</div></Before>
 }

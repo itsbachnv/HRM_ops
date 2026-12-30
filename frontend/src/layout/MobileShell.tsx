@@ -30,6 +30,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
   const [tap, setTap] = useState<string>()
   useEffect(() => setTap(undefined), [loc.key])
   const active = more ? 'more' : tap ? tap : home ? '/' : tabs.find((t) => loc.pathname.startsWith(t.key))?.key ?? 'more'
+  const at = active === 'more' ? tabs.length + 1 : active === '/' ? 0 : tabs.findIndex((t) => t.key === active) + 1
   const isTab = home || tabs.some((t) => loc.pathname === t.key)
   const chat = curCode === '2101' // màn Tin nhắn có đầu trang riêng, nền trắng
   const name = me?.employee_name || me?.username || ''
@@ -48,6 +49,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
       </header>}
       <main className="m-page">{children}</main>
       <div className="m-tabbar">
+        <i className="m-pill" style={{ width: `${100 / (tabs.length + 2)}%`, transform: `translateX(${at * 100}%)` }} />
         <TabBar activeKey={active} onChange={(k) => { if (k !== 'more') { setMore(false); setTap(k); nav(k) } }}>
           <TabBar.Item key="/" icon={(on: boolean) => (on ? <HomeFilled /> : <HomeOutlined />)} title="Trang chủ" />
           {tabs.map((t) => (
