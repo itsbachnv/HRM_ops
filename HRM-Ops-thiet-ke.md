@@ -714,6 +714,7 @@ Dùng chung ở `app/motion.tsx`, thời lượng ở đầu `global.css` (`--t-
 - Đổi màn: màn cũ được giữ lại (bản chụp `.ghost`) một nhịp tối đa 0,12 giây chờ dữ liệu lần đầu, rồi hai màn chạy cùng lúc. Không có nhịp trống ở giữa.
 - Mở phòng chat: tên, ảnh, ô nhập có ngay từ khung đầu (lấy ở danh sách); tin và thông tin phòng tải trước (`chat/prime.ts`), rời phòng thì cất lại 40 tin cuối.
 - Bàn phím điện thoại (`chat/keyboard.ts`): Safari báo cỡ mới muộn, nên khung chat co ngay theo chiều cao bàn phím lần trước rồi chỉnh lại. Ô nhập nhận con trỏ với `preventScroll` để Safari không đẩy trang. Sau phòng luôn có nền trắng `.ch-back`.
+- Bảng thao tác với tin (`chat/Menu.tsx`) mở ngay dưới ngón tay đang giữ, nên chỉ nhận cú chạm bắt đầu sau khi bảng mở; cú bấm điện thoại tự phát lúc nhấc tay bị bỏ qua.
 - Đổi màn thì về đầu trang; bấm quay lại thì về đúng chỗ đang xem.
 - Máy bật "Giảm chuyển động" thì tắt hết. Kiểm tra: `npx playwright test --project=motion`.
 

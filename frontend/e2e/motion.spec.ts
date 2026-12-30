@@ -168,3 +168,34 @@ test('các màn trên thanh dưới được tải trước lúc rảnh, bấm v
   expect(late).toEqual([])
   await page.context().close()
 })
+
+test('điện thoại: nhấn giữ tin rồi nhấc tay thì bảng thao tác vẫn còn, bấm được Thu hồi', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.goto('/f/2101')
+  await page.getByTestId('chat-item').first().click()
+  const text = `tin để thu hồi ${Date.now()}`
+  await page.getByTestId('chat-input').fill(text)
+  await page.getByTestId('chat-send').click()
+  const b = page.getByTestId('chat-msg').filter({ hasText: text }).locator('.b')
+  await expect(b).toBeVisible()
+  await page.waitForTimeout(800)
+  const cdp = await page.context().newCDPSession(page)
+  const r = (await b.boundingBox())!
+  const at = { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  const menu = page.locator('.ch-menu:not(.leaving)')
+  for (const end of ['touchEnd', 'touchCancel'] as const) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + 3, y: at.y }] }) // ngón tay luôn rung nhẹ
+    await expect(menu).toBeVisible()
+    await cdp.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] })
+    // Hệ điều hành giành cử chỉ rồi phát cú bấm vào thứ nằm dưới ngón tay
+    await page.evaluate(({ x, y }) => { for (const p of [[x, y], [5, 5]]) document.elementFromPoint(p[0], p[1])!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })) }, at)
+    await page.waitForTimeout(500)
+    await expect(menu).toBeVisible()
+    if (end === 'touchEnd') { await page.touchscreen.tap(5, 5); await expect(page.locator('.ch-menu')).toHaveCount(0) } // chạm ra ngoài thì đóng
+  }
+  await menu.getByRole('button', { name: 'Thu hồi' }).tap()
+  await page.locator('.ant-modal-confirm').getByRole('button', { name: 'Thu hồi' }).tap()
+  await expect(page.getByTestId('chat-msg').last()).toContainText('đã thu hồi')
+  await page.context().close()
+})

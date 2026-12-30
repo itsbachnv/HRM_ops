@@ -49,6 +49,7 @@ export const Bubble = memo(function Bubble({ m, mine, head, tail, name, status, 
   const [age] = useState(() => (born == null ? null : born && performance.now() - born))
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const held = useRef(false)
+  const from = useRef([0, 0])
   const stop = () => clearTimeout(timer.current)
   const rx = REACTIONS.filter((x) => m.reactions[x.k])
   return (
@@ -58,9 +59,9 @@ export const Bubble = memo(function Bubble({ m, mine, head, tail, name, status, 
         {!mine && head && name && <span className="n">{name}</span>}
         <div className="r">
           <div className="b" title={dayjs(m.created_at).format('HH:mm DD/MM/YYYY')}
-            onTouchStart={(e) => { held.current = false; const el = e.currentTarget; if (!m.recalled) timer.current = setTimeout(() => { held.current = true; onAct(m, el) }, 450) }}
+            onTouchStart={(e) => { held.current = false; stop(); from.current = [e.touches[0]?.clientX ?? 0, e.touches[0]?.clientY ?? 0]; const el = e.currentTarget; if (!m.recalled) timer.current = setTimeout(() => { held.current = true; onAct(m, el) }, 450) }}
             // Nhấc tay sau khi giữ: không để thành một cú bấm vào ảnh, thẻ hay nền bảng thao tác
-            onTouchEnd={(e) => { stop(); if (held.current) e.preventDefault() }} onTouchMove={stop} onTouchCancel={stop}
+            onTouchEnd={(e) => { stop(); if (held.current) e.preventDefault() }} onTouchMove={(e) => { const t = e.touches[0]; if (Math.hypot(t.clientX - from.current[0], t.clientY - from.current[1]) > 10) stop() }} onTouchCancel={stop}
             onContextMenu={(e) => { if (!m.recalled && window.matchMedia('(pointer: coarse)').matches) e.preventDefault() }}>
             <Content m={m} onView={(f) => onView(m, f)} />
           </div>

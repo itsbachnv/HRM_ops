@@ -472,6 +472,7 @@ button.ch-card:hover .go{background:var(--brand-tint-2)}
 .ch-th.full .ch-tray{width:100%;margin:0;border-radius:26px 26px 0 0;padding:24px 14px calc(28px + env(safe-area-inset-bottom))}
 .ch .ch-tray button{display:grid;justify-items:center;align-content:start;gap:8px;font-size:13.5px;line-height:1.25;text-align:center}.ch-tray i{width:54px;height:54px;border-radius:19px;display:grid;place-items:center;color:#fff}
 .ch-menu{position:fixed;inset:0;z-index:900;font:14px/1.5 var(--font);color:var(--ink)}.ch-menu:not(.pc){background:rgba(15,30,58,.45);display:flex;align-items:center;overflow-y:auto}
+.ch-menu:not(.pc){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ch-menu .in{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.ch-menu:not(.pc) .in{width:100%;padding:16px;margin:auto}.ch-menu.me .in{align-items:flex-end}
 .ch-menu.pc .in{position:fixed;gap:6px}.ch-menu .ch-m{margin:0;max-width:86%}.ch-menu .ch-m .b{max-height:34vh;overflow:hidden}.ch-menu .ch-m .x{border-radius:20px!important}.ch-menu .fw,.ch-menu .q{display:none}
 .ch-menu .pk{display:flex;background:#fff;border-radius:24px;padding:4px}.ch-menu .pk button{height:40px;padding:0 15px;border-radius:20px;font-weight:600;font-size:14.5px;color:var(--brand-dark)}.ch-menu .pk button:hover{background:var(--brand-tint)}.ch-menu .pk button[aria-pressed=true]{background:var(--brand);color:#fff}
