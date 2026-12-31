@@ -19,10 +19,11 @@ import { CallLayer } from '../features/call/CallLayer'
 
 function FeatureRoute() {
   const { code = '' } = useParams()
-  const { features, can, moduleOn } = useAuth()
+  const { me, features, can, moduleOn } = useAuth()
   const f = features.find((x) => x.code === code)
   if (!f && /^\d{4}$/.test(code) && !moduleOn(code.slice(0, 2)))
     return <Result status="info" title="Phân hệ đang tắt" subTitle={`Màn ${code} thuộc phân hệ đang tắt. Liên hệ quản trị nếu cần dùng (màn 1008).`} />
+  if (!f && me?.off?.includes(code)) return <Result status="info" title="Màn này đang tắt" subTitle={`Màn ${code} đã được tắt riêng. Liên hệ quản trị nếu cần dùng (màn 1008).`} />
   if (!f || !can(code)) return <Result status="403" title="Không có quyền" subTitle={`Bạn không có quyền xem tính năng ${code}, hoặc mã không tồn tại.`} />
   const Custom = CUSTOM_SCREENS[code]
   if (Custom) return <Custom />

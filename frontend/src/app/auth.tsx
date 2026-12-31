@@ -14,6 +14,8 @@ export type Me = {
   roles: string[]
   perms: Record<string, Perm>
   modules: string[]
+  /** Màn bị tắt riêng ở 1008 dù phân hệ vẫn chạy. */
+  off?: string[]
   /** Ô mở nhanh tự chọn ở Trang chủ; null = theo mặc định. */
   home_quick: string[] | null
   /** Thanh dưới trên điện thoại, theo thứ tự ưu tiên (tham số MOBILE_TABS ở 1005) */

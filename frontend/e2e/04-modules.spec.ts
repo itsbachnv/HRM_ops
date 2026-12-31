@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { ADMIN_PW, ADMIN_USER, crudAdd, fillCrud, login, openCode, toast } from './helpers'
 
 // 1008: tắt / bật khối Kho và HRM. Chạy sau cùng; luôn bật lại hết khi xong.
-const apiGet = (page: Page, path: string) => page.evaluate(async (p) => {
+const apiGet = (page: Page, path: string, method = 'GET') => page.evaluate(async ([p, method]) => {
   const t = await (await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })).json()
-  const r = await fetch('/api' + p, { headers: { Authorization: 'Bearer ' + t.access_token } })
+  const r = await fetch('/api' + p, { method, body: method === 'POST' ? '{}' : undefined, headers: { Authorization: 'Bearer ' + t.access_token } })
   return { status: r.status, body: await r.json() }
-}, path)
+}, [path, method])
 
 async function open1008(page: Page) {
   if (!page.url().endsWith('/f/1008')) await openCode(page, '1008')
@@ -80,6 +80,32 @@ test.describe('Bật / tắt phân hệ', () => {
     await expect(page.locator('.nav-h').filter({ hasText: /Nhân sự|Kho/ })).toHaveCount(0)
     await expect(page.locator('.nav-h').filter({ hasText: 'Hệ thống' })).toHaveCount(1)
   })
+})
+
+test('tắt riêng 2004, 2005: hai màn ẩn và bị chặn, các màn bán hàng khác vẫn chạy', async ({ page }) => {
+  await login(page, ADMIN_USER, ADMIN_PW)
+  await openCode(page, '1008'); await page.getByTestId('mod-open-20').click()
+  const flip = async (code: string, on: boolean) => {
+    await page.getByTestId(`scr-${code}`).click()
+    if (!on) await page.locator('.ant-modal-confirm').getByRole('button', { name: 'Tắt' }).click()
+    await expect(page.getByTestId(`scr-${code}`)).toHaveAttribute('aria-checked', String(on)); await expect(page.getByTestId(`scr-${code}`)).toBeEnabled()
+  }
+  const codes = (await page.getByTestId('scr-2004').count()) ? ['2004', '2005'] : ['2005'] // 2004 chỉ hiện khi có điểm bán bật bán tại quầy
+  for (const c of codes) await flip(c, false)
+  try {
+    await expect(page.getByText(/^Đang tắt riêng:/)).toContainText('2005 Bảng giá và khuyến mãi')
+    // Đọc giá thì màn khác vẫn cần; sửa giá là việc của 2005 nên bị chặn
+    const r = await apiGet(page, '/sales/prices', 'POST'); expect([r.status, r.body.error?.code]).toEqual([403, 'MODULE_DISABLED'])
+    expect((await apiGet(page, '/sales/products')).status).toBe(200)
+    const fs = (await apiGet(page, '/features')).body.map((f: any) => f.code)
+    for (const c of codes) expect(fs).not.toContain(c)
+    expect(fs).toEqual(expect.arrayContaining(['2002', '2003', '2009', '2010']))
+    await page.goto('/f/2005'); await expect(page.getByText('Màn này đang tắt')).toBeVisible()
+  } finally {
+    await page.goto('/f/1008'); await page.getByTestId('mod-open-20').click()
+    for (const c of codes) await flip(c, true)
+  }
+  expect((await apiGet(page, '/features')).body.map((f: any) => f.code)).toContain('2005')
 })
 
 test('ô tiền: gõ từng phím ra đúng số, lưu đúng số', async ({ page }) => {

@@ -2,6 +2,7 @@
 package system
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -19,6 +20,7 @@ import (
 type Service struct {
 	DB      *pgxpool.Pool
 	Modules []module.Module
+	Replay  http.Handler // API các phân hệ, gọi trong máy chủ khi nạp sổ dự phòng (1010)
 }
 
 func (s *Service) Routes(r chi.Router) {
@@ -35,6 +37,16 @@ func (s *Service) Routes(r chi.Router) {
 	r.Delete("/admin/roles/{id}", platform.H(s.deleteRole))
 	r.Get("/admin/roles/{id}/perms", platform.H(s.rolePerms))
 	r.Put("/admin/roles/{id}/perms", platform.H(s.saveRolePerms))
+	r.Get("/admin/roles/{id}/members", platform.H(s.roleMembers))
+	r.Put("/admin/roles/{id}/members", platform.H(s.saveRoleMembers))
+	r.Get("/admin/book", platform.H(s.book))
+	r.Get("/admin/book/jobs", platform.H(s.bookJobs))
+	r.Post("/admin/book/jobs", platform.H(s.checkBook))
+	r.Get("/admin/book/jobs/{id}", platform.H(s.bookJob))
+	r.Post("/admin/book/jobs/{id}/run", platform.H(s.runBook))
+	r.Get("/admin/perm-people", platform.H(s.permPeople))
+	r.Get("/admin/users/{id}/perms", platform.H(s.userPerms))
+	r.Put("/admin/users/{id}/perms", platform.H(s.saveUserPerms))
 	r.Get("/employees/options", platform.H(s.employeeOptions))
 	r.Get("/departments/options", platform.H(s.deptOptions))
 }
@@ -88,7 +100,7 @@ func (s *Service) roles(w http.ResponseWriter, r *http.Request) error {
 	if err := p.Require("1002", rbac.View); err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT r.id, r.code, r.name, (SELECT count(*) FROM sys_user_role ur WHERE ur.role_id = r.id) FROM sys_role r ORDER BY r.id`)
+	rows, err := s.DB.Query(r.Context(), `SELECT r.id, r.code, r.name, (SELECT count(*) FROM v_user_role ur WHERE ur.role_id = r.id) FROM sys_role r ORDER BY r.id`)
 	if err != nil {
 		return err
 	}
@@ -188,27 +200,36 @@ func (s *Service) rolePerms(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT f.code, f.module_code, m.name, f.name, f.screen_type,
+	out, err := s.permRows(r.Context(), `(SELECT * FROM sys_role_feature WHERE role_id = $1)`, id)
+	if err != nil {
+		return err
+	}
+	platform.OK(w, out)
+	return nil
+}
+
+// permRows: mọi màn kèm quyền lấy từ src (bảng con có feature_code, can_*, data_scope).
+func (s *Service) permRows(ctx context.Context, src string, id int64) ([]permRow, error) {
+	rows, err := s.DB.Query(ctx, `SELECT f.code, f.module_code, m.name, f.name, f.screen_type,
 		COALESCE(rf.can_view,false), COALESCE(rf.can_add,false), COALESCE(rf.can_edit,false), COALESCE(rf.can_delete,false),
 		COALESCE(rf.can_approve,false), COALESCE(rf.can_export,false), COALESCE(rf.data_scope,'SELF'),
 		NOT EXISTS (SELECT 1 FROM v_feature_on o WHERE o.code = f.code)
 		FROM sys_feature f JOIN sys_module m ON m.code = f.module_code
-		LEFT JOIN sys_role_feature rf ON rf.feature_code = f.code AND rf.role_id = $1
+		LEFT JOIN `+src+` rf ON rf.feature_code = f.code
 		WHERE f.is_active ORDER BY m.sort, f.sort, f.code`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 	out := []permRow{}
 	for rows.Next() {
 		var x permRow
 		if err := rows.Scan(&x.FeatureCode, &x.ModuleCode, &x.ModuleName, &x.Name, &x.ScreenType, &x.V, &x.A, &x.E, &x.D, &x.P, &x.X, &x.Scope, &x.Off); err != nil {
-			return err
+			return nil, err
 		}
 		out = append(out, x)
 	}
-	platform.OK(w, out)
-	return nil
+	return out, rows.Err()
 }
 
 func (s *Service) saveRolePerms(w http.ResponseWriter, r *http.Request) error {
@@ -219,6 +240,13 @@ func (s *Service) saveRolePerms(w http.ResponseWriter, r *http.Request) error {
 	id, err := platform.PathInt(r, "id")
 	if err != nil {
 		return err
+	}
+	code, err := s.guardRole(r.Context(), p, id)
+	if err != nil {
+		return err
+	}
+	if code == "ADMIN" {
+		return platform.BadRequest("Nhóm ADMIN luôn có toàn quyền, không chỉnh được")
 	}
 	var in []permRow
 	if err := platform.Decode(r, &in); err != nil {

@@ -20,7 +20,7 @@ test('biến thể: tạo, SKU, giá, ảnh, chi tiết, kho', async ({ page: p 
   await p.getByTestId('sl-gen-a').fill('Trắng, Đen'); await p.getByTestId('sl-gen-b').fill('M, L'); await p.getByTestId('sl-gen').click()
   await expect(p.locator('.ps-sku')).toHaveCount(4)
   await p.getByLabel('Giá Đen, L').fill('179000'); await p.getByLabel('SKU Trắng, L').fill(u + '-RIENG')
-  await p.locator('.ps-sku').nth(2).getByTestId('sku-photo').setInputFiles(await png(p, '#222')); await expect(p.locator('.ps-sku').nth(2).locator('img')).toBeVisible()
+  await p.locator('.ps-sku').nth(2).getByTestId('sku-photo').setInputFiles(await png(p, '#222')); await expect(p.getByTestId('ie-canvas')).toBeVisible(); await p.getByTestId('ie-send').click(); await expect(p.locator('.ps-sku').nth(2).locator('img')).toBeVisible()
   await p.getByTestId('sl-p-save').click(); await say(p, 'Đã lưu sản phẩm')
 
   const list = async () => (await call(p, 'GET', '/sales/products')).products as any[]

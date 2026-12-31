@@ -161,7 +161,8 @@ flowchart LR
 | 1005 | Tham số hệ thống | Meta CRUD | |
 | 1006 | Nhật ký thao tác | Meta CRUD (chỉ xem) | |
 | 1007 | Mẫu nội dung gợi ý | Meta CRUD | Mẫu câu cho mọi ô chữ/mô tả *(thêm v0.3, mục 17.1)* |
-| 1008 | Bật / tắt phân hệ | Màn riêng | Theo khối HRM / Kho hoặc từng phân hệ *(mục 18)* |
+| 1008 | Bật / tắt phân hệ | Màn riêng | Theo khối HRM / Kho, từng phân hệ, hoặc từng màn *(mục 18)* |
+| 1010 | Sổ Excel dự phòng | Màn riêng | Tải sổ ghi tạm khi web ngừng, nạp lại theo lô, dò trùng *(mục 18)* |
 | **11** | **Chấm công** | | |
 | 1101 | Điểm danh hằng ngày | Màn riêng | Tổ trưởng điểm hàng loạt / nhân viên tự khai |
 | 1102 | Khai báo chấm công bù | Màn riêng | Tạo đơn bù |
@@ -246,6 +247,10 @@ flowchart LR
 | `ALL` | Toàn bộ |
 
 - Một người có nhiều vai trò thì **lấy hợp quyền** (thao tác OR, phạm vi lấy rộng nhất).
+- **Nhóm quyền** chính là vai trò. Gán cho từng người (1001 hoặc nút **Thành viên** ở 1002), hoặc cho cả phòng ban gồm phòng con (`sys_dept_role`): vào phòng tự có quyền, rời phòng tự mất.
+- **Quyền riêng từng người** (`sys_user_feature`, tab **Từng người** ở 1002) đè lên quyền nhóm ở từng thao tác và phạm vi: trống = theo nhóm, true = cấp thêm, false = chặn. Người thuộc ADMIN không đặt được quyền riêng.
+- View `v_user_role` (ai ở nhóm nào), `v_user_role_perm` (hợp quyền nhóm), `v_user_perm` (quyền có hiệu lực). Code cần biết ai có quyền gì thì đọc `v_user_perm`, không tự nối `sys_user_role`.
+- Chống tự nâng quyền: người không thuộc ADMIN mà được giao 1002 thì không sửa được quyền riêng của mình, nhóm mình đang ở, nhóm ADMIN, và chỉ cấp riêng được thao tác mình đang có. Luôn phải còn ít nhất một ADMIN đang dùng.
 - Quyền được nạp vào bộ nhớ khi đăng nhập (`/api/me`), kiểm tra **ở backend cho mọi API** (frontend chỉ ẩn/hiện nút).
 
 ### 5.2 Vai trò mặc định
@@ -1031,6 +1036,9 @@ CREATE TABLE py_payroll_line (
 | `00039_warehouse_count.sql` | Kiểm kê kho: `wh_count`, `wh_count_place`, `wh_count_line`, `wh_count_serial`; `wh_move.count_id`; tính năng 1715, 1716 |
 | `00040_item_photo.sql` | Ảnh hàng: `wh_item.photo_id`, `sl_product.photo_id`. Bên chưa có ảnh dùng chung ảnh của bên đang nối; ảnh thu nhỏ còn 1000px trên máy người dùng trước khi gửi |
 | `00041_sku_variant.sql` | Biến thể: `sl_product.attrs` (tên thuộc tính theo thứ tự trong tên biến thể "Trắng, M"), `sl_sku.photo_id`. SKU để trống thì tự đặt từ mã sản phẩm và tên biến thể (AT01-TRANG-M). 1718 và 2003 mặc định xem lưới ảnh, bấm vào ra màn chi tiết (`?id=`) |
+| `00042_user_perm.sql` | `sys_dept_role` (nhóm quyền theo phòng ban), `sys_user_feature` (quyền riêng từng người); view `v_user_role`, `v_user_role_perm`, `v_user_perm` |
+| `00043_feature_switch.sql` | `sys_feature.is_on`: tắt riêng từng màn; `v_feature_on` xét thêm cờ này |
+| `00044_offline_book.sql` | Tính năng 1010; `sys_book_job` (lượt nạp, tiến độ, kết quả từng dòng), `sys_book_row` (dòng nào của sổ nào đã nạp thành chứng từ nào) |
 
 Mỗi file có phần `-- +goose Down` để quay lui khi cần.
 
@@ -1060,7 +1068,13 @@ Tất cả dưới `/api`, JSON, header `Authorization: Bearer <token>`. Lỗi t
 | POST | `/auth/refresh` | Làm mới token (cookie) |
 | POST | `/auth/logout` | |
 | GET | `/me` | Người dùng, nhân viên gắn kèm, danh sách mã tính năng + quyền, `modules` = phân hệ đang bật |
-| GET/PUT | `/admin/modules` | Trạng thái / bật tắt phân hệ `{"14": false}` (1008) |
+| GET/PUT | `/admin/modules` | Trạng thái / bật tắt phân hệ hoặc từng màn `{"14": false, "2004": false}` (1008) |
+| GET/PUT | `/admin/roles/{id}/members` | Thành viên của nhóm quyền: `{users, depts}` (1002) |
+| GET | `/admin/perm-people` | Mọi tài khoản, nhóm đang ở, số màn có quyền riêng (1002) |
+| GET | `/admin/book` | Tải sổ Excel dự phòng, điền danh mục, tồn, công nợ lúc tải (1010) |
+| GET/POST | `/admin/book/jobs`, `/admin/book/jobs/{id}` | Các lượt nạp; gửi file để đọc và dò trùng, chưa ghi gì |
+| POST | `/admin/book/jobs/{id}/run` | Chạy nền lượt nạp; `{"force": [nhóm]}` là các chứng từ nghi trùng mà người nạp xác nhận vẫn ghi |
+| GET/PUT | `/admin/users/{id}/perms` | Quyền theo nhóm và quyền riêng của một người (1002) |
 | GET | `/features?q=` | Tìm tính năng theo mã / tên (cho Ctrl+K) |
 | POST | `/files` | Tải file (multipart) |
 | GET | `/files/{id}` | Lấy file (kiểm tra quyền) |
@@ -1380,6 +1394,14 @@ Vẫn là một ứng dụng, một DB; hai khối tách ở code và bật / t�
 
 **Trạng thái.** Công tắc là `sys_module.is_enabled`. “Bật / Tắt cả khối” ở 1008 chỉ là đổi công tắc của mọi phân hệ trong khối. Phân hệ *chạy thật* (`v_module_on`) khi nó bật và mọi phân hệ trong `requires` cũng bật. Hiện chỉ có 16 cần 11 (khóa lương cần khóa kỳ công).
 
+**Từng màn.** `sys_feature.is_on` là công tắc riêng của một màn (nút **Từng màn** ở 1008), khác `is_active` là màn tự ẩn khi chưa điểm bán nào dùng. Màn tắt riêng thì ẩn khỏi menu và API đòi quyền của màn đó trả 403 `MODULE_DISABLED`; các màn khác trong phân hệ vẫn chạy. Tắt 2005 chỉ khóa màn sửa giá: bảng giá và khuyến mãi đã khai vẫn được tính khi bán. Màn của phân hệ Hệ thống không tắt được.
+
+**Sổ Excel dự phòng (1010).** Mẫu `backend/internal/system/so-du-phong.xlsx` do `scripts/so-du-phong-mau.py` dựng; `book.go` điền danh mục rồi cho tải. `book_import.go` đọc sổ, `book_dup.go` dò trùng.
+- *Ghi:* mỗi chứng từ gọi đúng API của màn tương ứng ngay trong máy chủ, bằng quyền của người nạp. Trừ kho, công nợ, khóa kỳ công giữ nguyên quy tắc. Ngày chứng từ lấy theo sổ (`platform.WithBookDay`), hóa đơn không gắn vào ca đang mở. Thứ tự: theo ngày, trong ngày thì nhập kho, bán, xuất.
+- *Không ghi hai lần:* sổ có mã riêng. Khóa là mã sổ + tên quầy + trang + số dòng, nên nạp lại cùng file bỏ qua dòng đã nạp; dòng đã nạp mà đổi nội dung thì báo lỗi, sửa trên web. Máy chủ tắt giữa chừng thì bấm Nạp tiếp sau 90 giây.
+- *Nghi trùng:* giữ lại, không nạp tới khi người nạp chọn Vẫn nạp. Bán hàng: cùng ngày, điểm bán, mặt hàng, số lượng và lệch giờ không quá 30 phút (không ghi giờ thì phải đúng số tiền); tính cả đơn chưa thu tiền. Kho: cùng ngày, kho, loại, hàng, số lượng. Bốc xếp: cùng ngày, chiều, biển số, số lượng. Thu nợ: cùng ngày, khách, số tiền. Còn so với dòng ghi đúp trong sổ và dòng chép từ sổ khác. Chấm công đã có trên web thì không ghi đè. Công của ngày đã qua thành khai báo bù 1102 chờ duyệt (theo `ATT_EDIT_SAME_DAY`). Dò lại lần nữa lúc bấm Nạp.
+- *Không nạp:* chuyển kho, hàng theo serial, thu chi ngoài thu nợ khách (web chưa có sổ quỹ). VAT không có trong sổ, hóa đơn nạp vào có VAT bằng 0.
+
 **Danh mục dùng chung.** `sys_feature.shared_with` liệt kê phân hệ giữ cho màn đó còn mở dù phân hệ chứa nó tắt: 1201 / 1203 / 1204 (cho 11, 13, 14, 16), 1205 (cho 16), 1105 (cho 13). Menu gom chúng vào nhóm “Danh mục dùng chung”.
 
 **Chặn ở đâu.**
@@ -1474,6 +1496,8 @@ Hướng dẫn sử dụng: `docs/huong-dan-ban-hang.md`.
 
 - **2101 Tin nhắn** (mọi vai trò), **2102 Đội trong tin nhắn** (mặc định chỉ ADMIN). Code: `backend/internal/chat`, `frontend/src/features/chat`, bảng `chat_*` (migration 31).
 - **Sửa ảnh trước khi gửi**: chọn hoặc dán ảnh thì mở khung xem trước, cắt (tự do, theo tỉ lệ), xoay, lật, vẽ, thêm chữ, hoàn tác. Xử lý ngay trên máy người gửi (`Editor.tsx`, `edit.ts`); ảnh không sửa đi như cũ, ảnh động không sửa được.
+- **Ảnh hàng** (sản phẩm, biến thể, mặt hàng kho) dùng chung khung sửa ảnh trên: chọn ảnh xong mở khung cắt, sửa rồi bấm **Dùng ảnh này**; ảnh đã lưu bấm **Cắt, sửa** để chỉnh lại (`Photo.tsx`).
+- **Dữ liệu mẫu quán cà phê**: `node scripts/quan-ca-phe-du-lieu-mau.mjs` thao tác trên màn hình, dựng 2 kho, 23 nguyên liệu, phiếu nhập, 30 món có ảnh vẽ minh họa và định lượng, điểm bán 12 bàn, khuyến mãi, hóa đơn mẫu. Chạy lại không nhân đôi.
 - Ba loại phòng: `TEAM` nội bộ đội; `ASK` một người hỏi một đội, cả đội cùng thấy và một người **Nhận trả lời** (`NEW → DOING → DONE`, hỏi tiếp thì về `NEW`); `DM` hai người.
 - Thành viên đội = theo vai trò, theo phòng ban (gồm phòng con), hoặc thêm tay. Đội có sẵn: Toàn công ty (chỉ trưởng đội / quản trị gửi), Đội xe (**phải tự thêm người**), Kế toán, Nhân sự, Kho, Admin. Người mới vào đội xem được tin cũ của đội.
 - **Quyền đọc chỉ có một nguồn: view `v_chat_room_user`.** ADMIN không đọc được phòng mình không thuộc về; tự thêm mình vào đội thì đội thấy một dòng thông báo và có nhật ký. User `hrm_ro` (SQL ở 1004) không đọc được bảng `chat_*`, và 1004 không nhận bảng `chat_*` làm bảng ghi. Tệp đính kèm chỉ mở được bởi người trong phòng.

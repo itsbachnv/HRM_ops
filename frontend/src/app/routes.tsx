@@ -3,6 +3,7 @@ import { screen } from './screen'
 import { HRM_SCREENS } from '../features/hrm/routes'
 import { KHO_SCREENS } from '../features/kho/routes'
 import { ModulesPage } from '../features/system/Modules'
+import { BookPage } from '../features/system/Book'
 import { RolesPage } from '../features/system/Roles'
 import { ParamsPage } from '../features/system/Params'
 import { SearchAdminPage } from '../features/system/SearchAdmin'
@@ -17,6 +18,7 @@ export const CUSTOM_SCREENS: Screens = {
   '1005': ParamsPage,
   '1008': ModulesPage,
   '1009': NotificationsPage,
+  '1010': BookPage,
   '1801': screen(() => import('../features/crm/CRM').then((m) => ({ default: m.CustomersPage }))),
   '1802': screen(() => import('../features/crm/CRM').then((m) => ({ default: m.SalesPipelinePage }))),
   '1901': screen(() => import('../features/procurement/Requests').then((m) => ({ default: m.PurchaseRequestsPage }))),

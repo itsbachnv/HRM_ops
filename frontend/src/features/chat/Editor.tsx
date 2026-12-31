@@ -1,5 +1,5 @@
 import { App } from 'antd'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as PE } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as KE, type MouseEvent as ME, type PointerEvent as PE } from 'react'
 import { createPortal } from 'react-dom'
 import { useClosing } from '../../app/motion'
 import { drag, fit, flip, hit, measure, open, paint, render, start, turn, type Edit, type Handle, type Label, type Rect } from './edit'
@@ -17,8 +17,11 @@ const NAMES: Record<Handle, string> = { nw: 'Góc trên trái', ne: 'Góc trên 
 export const isPic = (f: File) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)
 let seq = 0
 
-/** Xem, cắt, xoay, vẽ, thêm chữ lên ảnh trước khi gửi. Ảnh không sửa thì gửi đúng tệp gốc. */
-export function Editor({ files, onClose, onSend }: { files: File[]; onClose: () => void; onSend: (files: File[]) => void }) {
+/**
+ * Xem, cắt, xoay, vẽ, thêm chữ lên ảnh trước khi gửi. Ảnh không sửa thì gửi đúng tệp gốc.
+ * `goods`: ảnh hàng hóa, mở từ biểu mẫu. Ảnh luôn được lưu thành ảnh tĩnh nên ảnh động cũng sửa được.
+ */
+export function Editor({ files, goods, onClose, onSend }: { files: File[]; goods?: boolean; onClose: () => void; onSend: (files: File[]) => void }) {
   const { message, modal } = App.useApp()
   const out = useClosing()
   const [items, setItems] = useState<Item[]>([])
@@ -50,7 +53,7 @@ export function Editor({ files, onClose, onSend }: { files: File[]; onClose: () 
   }, [])
 
   const it = items[at] as Item | undefined
-  const gif = !!it && (/gif$/i.test(it.file.type) || /\.gif$/i.test(it.file.name)) // sửa là mất chuyển động
+  const gif = !goods && !!it && (/gif$/i.test(it.file.type) || /\.gif$/i.test(it.file.name)) // sửa là mất chuyển động
   const key = it?.key, url = it?.url
   useEffect(() => {
     if (!key || !url) return
@@ -150,10 +153,12 @@ export function Editor({ files, onClose, onSend }: { files: File[]; onClose: () 
   const close = () => {
     if (busy || document.querySelector('.ant-modal-confirm')) return
     if (mode) return leave()
-    if (items.some((x) => x.past.length)) modal.confirm({ title: 'Bỏ ảnh đang sửa?', content: 'Ảnh chưa gửi, phần đã sửa sẽ mất.', okText: 'Bỏ', okButtonProps: { danger: true }, cancelText: 'Sửa tiếp', zIndex: 1100, onOk: onClose })
+    if (items.some((x) => x.past.length)) modal.confirm({ title: 'Bỏ ảnh đang sửa?', content: goods ? 'Phần vừa sửa sẽ mất.' : 'Ảnh chưa gửi, phần đã sửa sẽ mất.', okText: 'Bỏ', okButtonProps: { danger: true }, cancelText: 'Sửa tiếp', zIndex: 1100, onOk: onClose })
     else onClose()
   }
   useEsc(close)
+  // Khung nằm trong một biểu mẫu: phím và cú bấm ở đây không được lọt xuống biểu mẫu (Esc sẽ đóng luôn cả biểu mẫu)
+  const guard = goods ? { onKeyDown: (ev: KE) => { ev.stopPropagation(); if (ev.key === 'Escape') close() }, onClick: (ev: ME) => ev.stopPropagation(), onMouseDown: (ev: ME) => ev.stopPropagation() } : {}
   const remove = (i: number) => { setItems((l) => l.filter((_, j) => j !== i)); setAt((a) => Math.min(i < a ? a - 1 : a, items.length - 2)) }
   const send = async () => {
     setBusy(true)
@@ -175,10 +180,10 @@ export function Editor({ files, onClose, onSend }: { files: File[]; onClose: () 
   const dots = (v: string, on: (c: string) => void) => <div className="ie-cs" role="group" aria-label="Màu">{COLORS.map(([c, t]) => <button key={c} aria-label={t} aria-pressed={c === v} onMouseDown={(ev) => ev.preventDefault()} onClick={() => on(c)}><i style={{ background: c }} /></button>)}</div>
   const box = cut && { left: cut.e.crop.x * scale, top: cut.e.crop.y * scale, width: cut.e.crop.w * scale, height: cut.e.crop.h * scale }
   return createPortal(
-    <div className={'ie' + (out ? ' leaving' : '')} role="dialog" aria-modal aria-label="Sửa ảnh trước khi gửi" aria-hidden={out || undefined} tabIndex={-1} ref={root} data-testid="img-editor">
+    <div {...guard} className={'ie' + (goods ? ' ie-top' : '') + (out ? ' leaving' : '')} role="dialog" aria-modal aria-label={goods ? 'Sửa ảnh' : 'Sửa ảnh trước khi gửi'} aria-hidden={out || undefined} tabIndex={-1} ref={root} data-testid="img-editor">
       <header>
         {mode === 'draw' ? <span /> : mode ? <button className="ie-tx" onClick={leave}>Hủy</button> : ib('x', 'Đóng', close, busy)}
-        <strong>{mode === 'crop' ? 'Cắt ảnh' : mode === 'draw' ? 'Vẽ' : mode === 'text' ? 'Chữ' : items.length > 1 ? `Ảnh ${at + 1}/${items.length}` : 'Gửi ảnh'}</strong>
+        <strong>{mode === 'crop' ? 'Cắt ảnh' : mode === 'draw' ? 'Vẽ' : mode === 'text' ? 'Chữ' : items.length > 1 ? `Ảnh ${at + 1}/${items.length}` : goods ? 'Ảnh hàng' : 'Gửi ảnh'}</strong>
         {(!mode || mode === 'draw') && ib('undo', 'Hoàn tác', undo, !it?.past.length || busy)}
         {mode && <button className="ie-tx ok" onClick={finish} data-testid="ie-done">Xong</button>}
       </header>
@@ -204,7 +209,7 @@ export function Editor({ files, onClose, onSend }: { files: File[]; onClose: () 
               {items.length > 1 && <div className="ie-th">{items.map((x, i) => <span key={x.key} className={i === at ? 'on' : ''}><button aria-label={`Ảnh ${i + 1}`} aria-current={i === at} disabled={busy} onClick={() => setAt(i)}><img src={x.thumb} alt="" /></button><button className="ie-rm" aria-label={`Bỏ ảnh ${i + 1}`} disabled={busy} onClick={() => remove(i)}><Ic n="x" s={14} w={3} /></button></span>)}</div>}
               {gif && <p>Ảnh động được gửi nguyên bản, không sửa được.</p>}
               <div className="ie-ts">{tool('crop', 'Cắt, xoay', () => enter('crop'), 'ie-crop-open')}{tool('pen', 'Vẽ', () => enter('draw'), 'ie-draw-open')}{tool('text', 'Chữ', () => enter('text'), 'ie-text-open')}
-                <button className="ie-go" disabled={busy || !items.length} onClick={send} data-testid="ie-send">{busy ? 'Đang xử lý…' : items.length > 1 ? `Gửi ${items.length} ảnh` : 'Gửi'}</button></div></>}
+                <button className="ie-go" disabled={busy || !items.length} onClick={send} data-testid="ie-send">{busy ? 'Đang xử lý…' : items.length > 1 ? `Gửi ${items.length} ảnh` : goods ? 'Dùng ảnh này' : 'Gửi'}</button></div></>}
       </footer>
     </div>, document.body)
 }

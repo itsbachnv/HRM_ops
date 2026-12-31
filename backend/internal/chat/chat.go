@@ -211,8 +211,8 @@ func (s *Service) rooms(w http.ResponseWriter, r *http.Request, p *rbac.Principa
 func (s *Service) people(w http.ResponseWriter, r *http.Request, p *rbac.Principal) error {
 	rows, err := s.DB.Query(r.Context(), `SELECT u.id, COALESCE(NULLIF(e.full_name,''), u.username), COALESCE(d.name,''), false
 		FROM sys_user u LEFT JOIN hr_employee e ON e.id = u.employee_id LEFT JOIN hr_department d ON d.id = e.dept_id
-		WHERE u.is_active AND EXISTS (SELECT 1 FROM sys_user_role ur JOIN sys_role_feature f ON f.role_id = ur.role_id
-		  WHERE ur.user_id = u.id AND f.feature_code = '2101' AND f.can_view) ORDER BY 2`)
+		WHERE u.is_active AND EXISTS (SELECT 1 FROM v_user_perm f
+		  WHERE f.user_id = u.id AND f.feature_code = '2101' AND f.can_view) ORDER BY 2`)
 	if err != nil {
 		return err
 	}

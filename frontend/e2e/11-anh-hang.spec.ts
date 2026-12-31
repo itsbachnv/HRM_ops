@@ -20,10 +20,23 @@ test('ảnh mặt hàng và sản phẩm', async ({ page: p }) => {
   await p.getByTestId('photo-file').setInputFiles({ name: 'hong.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('khong phai anh') })
   await say(p, 'Không đọc được ảnh này')
   await p.getByTestId('wh-item-code').fill('A' + u); await p.getByTestId('wh-item-name').fill('Hàng ' + u)
+  const box = p.getByTestId('img-editor'), use = async () => { await p.getByTestId('ie-send').click(); await expect(box).toHaveCount(0) }
   await p.getByTestId('photo-file').setInputFiles(await photo(p, '#c33'))
-  await width(p, '.ph-in img').toBe(1000) // đã thu nhỏ
+  // Esc chỉ đóng khung ảnh, biểu mẫu và phần đã gõ còn nguyên
+  await expect(p.getByTestId('ie-canvas')).toBeVisible(); await p.keyboard.press('Escape'); await expect(box).toHaveCount(0)
+  await expect(p.getByTestId('wh-item-name')).toHaveValue('Hàng ' + u); await expect(p.getByTestId('photo-img')).toHaveCount(0)
+  // Chọn lại, cắt vuông, thêm chữ (gõ được dù đang nằm trên biểu mẫu)
+  await p.getByTestId('photo-file').setInputFiles(await photo(p, '#c33'))
+  await p.getByTestId('ie-crop-open').click(); await p.getByRole('button', { name: '1:1', exact: true }).click(); await p.getByTestId('ie-done').click()
+  await p.getByTestId('ie-text-open').click(); await p.keyboard.type('Mới về'); await expect(p.getByTestId('ie-text')).toHaveValue('Mới về'); await p.getByTestId('ie-done').click()
+  await p.screenshot({ path: `e2e-shots/11-sua-anh-hang.png` }); await use()
+  const size = () => p.locator('.ph-in img').last().evaluate((e) => [(e as HTMLImageElement).naturalWidth, (e as HTMLImageElement).naturalHeight])
+  await expect.poll(size).toEqual([1000, 1000]) // đã cắt vuông và thu nhỏ
+  // Sửa tiếp ảnh đang có: xoay, cắt dọc
+  await p.getByTestId('photo-edit').click(); await p.getByTestId('ie-crop-open').click(); await p.getByRole('button', { name: '3:4', exact: true }).click(); await p.getByTestId('ie-done').click(); await use()
+  await expect.poll(size).toEqual([750, 1000])
   await p.getByTestId('wh-item-save').click(); await say(p, 'Đã lưu mặt hàng')
-  await find(u); await width(p, '.pg-i img').toBe(1000)
+  await find(u); await width(p, '.pg-i img').toBe(750)
 
   // sửa ghi chú: ảnh còn nguyên
   await row.click(); await expect(p.getByTestId('big-photo')).toBeVisible(); await p.getByTestId('wh-edit').click(); await p.locator('.m-sheet textarea').first().fill('đổi ghi chú'); await p.getByTestId('wh-item-save').click()
@@ -39,7 +52,7 @@ test('ảnh mặt hàng và sản phẩm', async ({ page: p }) => {
   await p.goto('/f/2003'); await find(u); await expect(img).toBeVisible()
   const shared = (await img.getAttribute('src'))!.split('?')[0]
   await row.click(); await p.getByTestId('sl-edit').click(); await expect(p.getByText('Đang dùng chung ảnh')).toBeVisible()
-  await p.getByTestId('photo-file').setInputFiles(await photo(p, '#36c')); await expect(p.getByRole('button', { name: 'Bỏ ảnh' })).toBeVisible()
+  await p.getByTestId('photo-file').setInputFiles(await photo(p, '#36c')); await use(); await expect(p.getByRole('button', { name: 'Bỏ ảnh' })).toBeVisible()
   await p.getByTestId('sl-p-save').click(); await say(p, 'Đã lưu sản phẩm')
   await expect(p.locator('.m-sheet')).toHaveCount(0); await back(); await expect(img).not.toHaveAttribute('src', new RegExp(shared + '\\?'))
   await row.click(); await p.getByTestId('sl-edit').click(); await p.getByRole('button', { name: 'Bỏ ảnh' }).click(); await p.getByTestId('sl-p-save').click()

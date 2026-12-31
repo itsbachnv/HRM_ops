@@ -167,7 +167,7 @@ func (s *Service) savePOS(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		if id == 0 {
-			no, err := platform.NextNo(ctx, tx, "HD", platform.Today())
+			no, err := platform.NextNo(ctx, tx, "HD", platform.DayOf(ctx))
 			if err != nil {
 				return err
 			}
@@ -180,14 +180,15 @@ func (s *Service) savePOS(w http.ResponseWriter, r *http.Request) error {
 					return platform.Err(409, "STALE", "Bàn vừa có người khác mở đơn, màn hình đã tải lại")
 				}
 			}
-			if err := tx.QueryRow(ctx, `INSERT INTO sl_sale (kind,status,code,client_key,shop_id,sale_date,created_by) VALUES ('POS','TICKET',$1,NULLIF($2,''),$3,$4,$5) RETURNING id`, no, in.Key, shop.ID, platform.Today(), p.UserID).Scan(&id); err != nil {
+			if err := tx.QueryRow(ctx, `INSERT INTO sl_sale (kind,status,code,client_key,shop_id,sale_date,created_by) VALUES ('POS','TICKET',$1,NULLIF($2,''),$3,$4,$5) RETURNING id`, no, in.Key, shop.ID, platform.DayOf(ctx), p.UserID).Scan(&id); err != nil {
 				return err
 			}
 		}
 		if err := putSale(ctx, tx, id, &in, t); err != nil {
 			return err
 		}
-		if shop.on("bep") && in.Do != "save" {
+		_, late := platform.BookDay(ctx) // nạp từ sổ dự phòng: món đã pha, đã giao rồi
+		if shop.on("bep") && in.Do != "save" && !late {
 			ids := []int64{}
 			for _, l := range in.Lines {
 				if l.sku.Kitchen {
@@ -252,10 +253,11 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, p *rbac.Principal, shop
 	if err := tx.QueryRow(ctx, `SELECT max(id) FROM sl_shift WHERE shop_id = $1 AND user_id = $2 AND closed_at IS NULL`, shop.ID, p.UserID).Scan(&shift); err != nil {
 		return err
 	}
-	if shop.on("ca") && shift == nil {
+	_, late := platform.BookDay(ctx)
+	if shop.on("ca") && shift == nil && !late {
 		return platform.Conflict("Mở ca trước khi bán")
 	}
-	if !shop.on("ca") {
+	if !shop.on("ca") || late { // tiền ghi trong sổ dự phòng không thuộc ca đang mở
 		shift = nil
 	}
 	for _, x := range in.Pays {
@@ -282,7 +284,7 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, p *rbac.Principal, shop
 		if err := tx.QueryRow(ctx, `SELECT s.code, COALESCE(c.name,'Khách lẻ') FROM sl_sale s LEFT JOIN crm_customer c ON c.id = s.customer_id WHERE s.id = $1`, id).Scan(&code, &cus); err != nil {
 			return err
 		}
-		d, miss, err := wms.Sell(ctx, tx, p.UserID, shop.Sites, id, code, cus, platform.Today().Format("2006-01-02"), ws, true, shop.on("banam"))
+		d, miss, err := wms.Sell(ctx, tx, p.UserID, shop.Sites, id, code, cus, platform.DayOf(ctx).Format("2006-01-02"), ws, true, shop.on("banam"))
 		if err != nil {
 			return err
 		}
@@ -297,7 +299,7 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, p *rbac.Principal, shop
 			}
 		}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE sl_sale SET status='DONE', done_at=now(), sale_date=$2, out_docs=$3, points_earned=$4, updated_by=$5 WHERE id=$1`, id, platform.Today(), docs, earned, p.UserID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE sl_sale SET status='DONE', done_at=now(), sale_date=$2, out_docs=$3, points_earned=$4, updated_by=$5 WHERE id=$1`, id, platform.DayOf(ctx), docs, earned, p.UserID); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `UPDATE sl_sale_line SET delivered = qty WHERE sale_id = $1`, id)

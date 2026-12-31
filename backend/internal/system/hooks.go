@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -59,11 +60,23 @@ func RegisterHooks() {
 				if !p.Can("1002", rbac.Edit) && !p.Can("1001", rbac.Edit) {
 					return platform.Forbidden("Không có quyền gán vai trò")
 				}
+				var was bool
+				if err := tx.QueryRow(ctx, `SELECT `+sqlIsAdmin, id).Scan(&was); err != nil {
+					return err
+				}
+				if will := slices.Contains(codes, "ADMIN"); will != was && !isAdmin(p) {
+					return platform.Forbidden("Chỉ quản trị hệ thống thêm hoặc bớt được vai trò ADMIN")
+				}
 				if _, err := tx.Exec(ctx, `DELETE FROM sys_user_role WHERE user_id = $1::bigint`, id); err != nil {
 					return err
 				}
 				if _, err := tx.Exec(ctx, `INSERT INTO sys_user_role (user_id, role_id) SELECT $1::bigint, id FROM sys_role WHERE code = ANY($2)`, id, codes); err != nil {
 					return err
+				}
+				if was {
+					if err := keepAdmin(ctx, tx); err != nil {
+						return err
+					}
 				}
 			}
 			rbac.Invalidate()

@@ -29,6 +29,7 @@ Các màn 2004, 2006, 2007, 2011 lúc đầu bị ẩn. Chúng tự hiện khi c
    - **Thêm sản phẩm**: khai từng cái.
    - **Lấy từ kho**: chuyển mặt hàng kho đã có thành sản phẩm bán, sau đó điền giá.
    - **Nhập Excel**: tải file mẫu, điền rồi tải lên. Dòng sai được báo rõ số dòng và lý do.
+   Ảnh hàng: chọn hoặc chụp ảnh, cắt và sửa rồi bấm **Dùng ảnh này**. Ảnh đã có thì bấm **Cắt, sửa** để chỉnh lại.
 3. **Nhập hàng vào kho (1712).** Sản phẩm mới có tồn bằng 0. Lập phiếu nhập, chọn **Tồn đầu kỳ** nếu là hàng có sẵn. Nên ghi đơn giá nhập để báo cáo có giá vốn.
 4. **Điểm bán (2009).** Có sẵn điểm bán "Bán sỉ" nhưng **chưa chọn kho**. Mở ra và chọn **Kho lấy hàng**, nếu không thì bán hàng sẽ không trừ tồn.
 5. **Phân quyền (1002).** Xem mục Quyền ở cuối.
@@ -120,7 +121,7 @@ Sửa giá lúc bán chỉ được khi sản phẩm bật cho sửa giá, hoặ
 
 ## Quyền
 
-Quyền có sẵn, sửa được ở 1002:
+Quyền có sẵn, sửa được ở 1002. Thẻ **Theo nhóm** sửa quyền của cả vai trò, gán cho nhiều người hoặc cả phòng ban. Thẻ **Từng người** cho thêm hoặc chặn riêng một người:
 
 | Vai trò | Được làm |
 |---|---|
@@ -129,6 +130,14 @@ Quyền có sẵn, sửa được ở 1002:
 | SALES | Lập đơn, bán tại quầy, đổi trả, pha chế. Không sửa sản phẩm, giá, thiết lập; không xem báo cáo |
 
 Quyền **Duyệt** ở 2010 dùng để duyệt đơn vượt hạn mức nợ. Quyền **Duyệt** ở 2004 dùng để giảm giá tay, sửa giá và bán nợ vượt hạn mức.
+
+## Khi web ngừng
+
+1. **Hằng ngày:** vào 1010 › **Tải sổ mới**, cất trên máy ở quầy. Web ngừng rồi thì không tải được nữa.
+2. **Web ngừng:** mở sổ, điền tên quầy ở trang Hướng dẫn, ghi vào các trang màu xanh. Trang Bán hàng nên ghi giờ (Ctrl + Shift + ;) để máy nhận ra hóa đơn trùng.
+3. **Web chạy lại:** vào 1010 › **Chọn sổ để nạp**. Máy cho xem trước từng dòng, chưa ghi gì.
+4. **Nghi trùng:** hóa đơn web đã kịp lưu trước lúc treo mà bạn ghi lại vào sổ sẽ hiện ở đây. Đúng là trùng thì để yên. Là hai lần bán khác nhau thì chọn **Vẫn nạp**.
+5. Bấm **Nạp**. Dòng lỗi thì sửa trong sổ rồi nạp lại cả file, dòng đã nạp không bị ghi lần hai.
 
 ## Hay gặp
 

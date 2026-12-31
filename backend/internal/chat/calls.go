@@ -137,7 +137,7 @@ func (s *Service) callStart(w http.ResponseWriter, r *http.Request, p *rbac.Prin
 	c.s[0] = side{id: p.UserID, name: displayName(p), dev: in.Dev, seen: time.Now()}
 	var can bool
 	if err := s.DB.QueryRow(ctx, `SELECT u.id, COALESCE(NULLIF(e.full_name,''), u.username), COALESCE(d.name,''),
-		EXISTS (SELECT 1 FROM sys_user_role ur JOIN sys_role_feature f ON f.role_id = ur.role_id WHERE ur.user_id = u.id AND f.feature_code = '2101' AND f.can_view),
+		EXISTS (SELECT 1 FROM v_user_perm f WHERE f.user_id = u.id AND f.feature_code = '2101' AND f.can_view),
 		COALESCE((SELECT md.name FROM sys_user mu JOIN hr_employee me ON me.id = mu.employee_id JOIN hr_department md ON md.id = me.dept_id WHERE mu.id = $2), '')
 		FROM chat_room r JOIN sys_user u ON u.id = CASE WHEN r.dm_a = $2 THEN r.dm_b ELSE r.dm_a END
 		LEFT JOIN hr_employee e ON e.id = u.employee_id LEFT JOIN hr_department d ON d.id = e.dept_id WHERE r.id = $1`, in.Room, p.UserID).

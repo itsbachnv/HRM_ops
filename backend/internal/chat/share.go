@@ -168,7 +168,7 @@ func (s *Service) pushNew(ctx context.Context, p *rbac.Principal, room int64, m 
 		WHERE v.room_id = $1 AND v.user_id <> $2 AND NOT COALESCE(rd.muted, false)
 		  AND (r.kind <> 'ASK' OR r.assignee_id IS NULL OR v.user_id IN (r.assignee_id, r.asker_id))
 		  AND EXISTS (SELECT 1 FROM sys_push_sub s WHERE s.user_id = v.user_id)
-		  AND EXISTS (SELECT 1 FROM sys_user_role ur JOIN sys_role_feature f ON f.role_id = ur.role_id WHERE ur.user_id = v.user_id AND f.feature_code = '2101' AND f.can_view)`, room, p.UserID)
+		  AND EXISTS (SELECT 1 FROM v_user_perm f WHERE f.user_id = v.user_id AND f.feature_code = '2101' AND f.can_view)`, room, p.UserID)
 	if err != nil {
 		return
 	}

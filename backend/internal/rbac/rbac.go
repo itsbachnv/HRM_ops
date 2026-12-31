@@ -4,6 +4,7 @@ package rbac
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -58,8 +59,6 @@ func (p Perm) Ops() string {
 	return s
 }
 
-var scopeRank = map[string]int{"SELF": 1, "DEPT": 2, "ALL": 3}
-
 type Principal struct {
 	UserID       int64
 	Username     string
@@ -71,7 +70,7 @@ type Principal struct {
 	Roles        []string
 	Perms        map[string]Perm
 	Modules      map[string]bool // phân hệ đang bật (v_module_on)
-	off          map[string]bool // tính năng bị ẩn vì phân hệ tắt
+	off          map[string]bool // tính năng bị ẩn vì phân hệ tắt hoặc tắt riêng (1008)
 	deptIDs      []int64
 	deptLoaded   bool
 	mu           sync.Mutex
@@ -85,12 +84,27 @@ func (p *Principal) Can(code string, op byte) bool {
 // ModuleOn cho biết phân hệ (2 số đầu của mã) đang bật.
 func (p *Principal) ModuleOn(code string) bool { return p.Modules[code] }
 
+// Off: các màn bị tắt riêng ở 1008 trong khi phân hệ của nó vẫn chạy.
+func (p *Principal) Off() []string {
+	out := []string{}
+	for c := range p.off {
+		if p.Modules[c[:2]] {
+			out = append(out, c)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 func ErrModuleOff(code string) error {
 	return platform.Err(403, "MODULE_DISABLED", "Phân hệ %s đang tắt. Quản trị bật lại ở màn 1008", code)
 }
 
 func (p *Principal) Require(code string, op byte) error {
 	if p.off[code] {
+		if p.Modules[code[:2]] {
+			return platform.Err(403, "MODULE_DISABLED", "Màn %s đang tắt. Quản trị bật lại ở màn 1008", code)
+		}
 		return ErrModuleOff(code[:2])
 	}
 	if !p.Can(code, op) {
@@ -242,7 +256,7 @@ func Load(ctx context.Context, db *pgxpool.Pool, userID int64) (*Principal, erro
 	if empName != nil {
 		p.EmpName = *empName
 	}
-	rows, err := db.Query(ctx, `SELECT r.code FROM sys_user_role ur JOIN sys_role r ON r.id = ur.role_id WHERE ur.user_id = $1 ORDER BY r.code`, userID)
+	rows, err := db.Query(ctx, `SELECT r.code FROM v_user_role ur JOIN sys_role r ON r.id = ur.role_id WHERE ur.user_id = $1 ORDER BY r.code`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -252,32 +266,20 @@ func Load(ctx context.Context, db *pgxpool.Pool, userID int64) (*Principal, erro
 		p.Roles = append(p.Roles, c)
 	}
 	rows.Close()
-	rows, err = db.Query(ctx, `SELECT rf.feature_code, rf.can_view, rf.can_add, rf.can_edit, rf.can_delete, rf.can_approve, rf.can_export, rf.data_scope
-		FROM sys_user_role ur JOIN sys_role_feature rf ON rf.role_id = ur.role_id
-		JOIN v_feature_on f ON f.code = rf.feature_code
-		WHERE ur.user_id = $1`, userID)
+	// v_user_perm: hợp quyền các nhóm, rồi áp quyền riêng của người đó
+	rows, err = db.Query(ctx, `SELECT v.feature_code, v.can_view, v.can_add, v.can_edit, v.can_delete, v.can_approve, v.can_export, v.data_scope
+		FROM v_user_perm v JOIN v_feature_on f ON f.code = v.feature_code WHERE v.user_id = $1`, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var code, scope string
+		var code string
 		var pm Perm
-		if err := rows.Scan(&code, &pm.V, &pm.A, &pm.E, &pm.D, &pm.P, &pm.X, &scope); err != nil {
+		if err := rows.Scan(&code, &pm.V, &pm.A, &pm.E, &pm.D, &pm.P, &pm.X, &pm.Scope); err != nil {
 			return nil, err
 		}
-		cur, ok := p.Perms[code]
-		// Hợp quyền: thao tác OR, phạm vi lấy rộng nhất
-		if !ok {
-			pm.Scope = scope
-			p.Perms[code] = pm
-			continue
-		}
-		cur.V, cur.A, cur.E, cur.D, cur.P, cur.X = cur.V || pm.V, cur.A || pm.A, cur.E || pm.E, cur.D || pm.D, cur.P || pm.P, cur.X || pm.X
-		if scopeRank[scope] > scopeRank[cur.Scope] {
-			cur.Scope = scope
-		}
-		p.Perms[code] = cur
+		p.Perms[code] = pm
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

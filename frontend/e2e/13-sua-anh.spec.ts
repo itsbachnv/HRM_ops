@@ -25,7 +25,8 @@ const read = async (p: Page, n: number, at: [number, number][]) => {
 for (const mobile of [false, true])
   test(`sửa ảnh trước khi gửi @ ${mobile ? 'điện thoại' : 'máy tính'}`, async ({ browser }) => {
     const p = await room(browser, mobile), had = await sent(p).count(), file = p.getByTestId('chat-file')
-    const box = async (id: string) => (await p.getByTestId(id).boundingBox())!
+    // Vào chế độ cắt thì khung ảnh co lại một nhịp: chờ đứng yên rồi mới lấy vị trí, không thì bấm trượt góc
+    const box = async (id: string) => { let a = '', b = await p.getByTestId(id).boundingBox(); while (a !== JSON.stringify(b)) { a = JSON.stringify(b); await p.waitForTimeout(60); b = await p.getByTestId(id).boundingBox() } return b! }
     const pull = async (x: number, y: number, x2: number, y2: number) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move((x + x2) / 2, (y + y2) / 2, { steps: 4 }); await p.mouse.move(x2, y2, { steps: 4 }); await p.mouse.up() }
 
     await test.step('không sửa: gửi đúng ảnh gốc; đóng lại thì không gửi gì', async () => {
@@ -55,7 +56,7 @@ for (const mobile of [false, true])
     await test.step('nhiều ảnh: sửa một ảnh, bỏ một ảnh, gửi kèm tệp', async () => {
       await file.setInputFiles([await photo(p, 'a.png'), await photo(p, 'b.png'), await photo(p, 'c.png'), { name: 'ghi-chu.txt', mimeType: 'text/plain', buffer: Buffer.from('thử') }])
       await expect(p.getByTestId('ie-send')).toHaveText('Gửi 3 ảnh')
-      await p.getByRole('button', { name: 'Ảnh 3', exact: true }).click(); await p.getByTestId('ie-crop-open').click(); await p.getByRole('button', { name: '1:1' }).click(); await p.getByTestId('ie-done').click()
+      await p.getByRole('button', { name: 'Ảnh 3', exact: true }).click(); await p.getByTestId('ie-crop-open').click(); await p.getByRole('button', { name: '1:1', exact: true }).click(); await p.getByTestId('ie-done').click()
       await p.getByRole('button', { name: 'Bỏ ảnh 1' }).click(); await expect(p.getByText('Ảnh 2/2')).toBeVisible(); await p.screenshot({ path: `e2e-shots/13-nhieu-${mobile ? 'm' : 'pc'}.png` })
       await p.getByTestId('ie-send').click(); const r = await read(p, had + 5, []); expect([r.w, r.h]).toEqual([600, 600])
       await expect(p.getByTestId('chat-msg').last()).toContainText('ghi-chu.txt')

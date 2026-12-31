@@ -188,7 +188,7 @@ func price(ctx context.Context, tx pgx.Tx, p *rbac.Principal, screen string, sho
 	if err != nil {
 		return
 	}
-	rules, err := loadRules(ctx, tx, shop, in.Customer, platform.Today())
+	rules, err := loadRules(ctx, tx, shop, in.Customer, platform.DayOf(ctx))
 	if err != nil {
 		return
 	}
@@ -266,7 +266,7 @@ func price(ctx context.Context, tx pgx.Tx, p *rbac.Principal, screen string, sho
 		}
 	}
 	if in.Promo != nil {
-		promos, e := loadPromos(ctx, tx, shop, platform.Today())
+		promos, e := loadPromos(ctx, tx, shop, platform.DayOf(ctx))
 		if e != nil {
 			return t, e
 		}
@@ -440,7 +440,7 @@ func addPay(ctx context.Context, tx pgx.Tx, uid, sale int64, key string, shift *
 	if err := method(m); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO sl_pay (sale_id, client_key, shift_id, paid_on, method, amount, note, created_by) VALUES ($1,NULLIF($2,''),$3,$4,$5,$6,NULLIF($7,''),$8)`, sale, key, shift, platform.Today(), m, amount, note, uid)
+	_, err := tx.Exec(ctx, `INSERT INTO sl_pay (sale_id, client_key, shift_id, paid_on, method, amount, note, created_by) VALUES ($1,NULLIF($2,''),$3,$4,$5,$6,NULLIF($7,''),$8)`, sale, key, shift, platform.DayOf(ctx), m, amount, note, uid)
 	return err
 }
 
