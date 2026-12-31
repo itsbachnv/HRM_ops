@@ -10,7 +10,8 @@ import { App } from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { AuthProvider } from './app/auth'
 import { isPreloading } from './app/screen'
-import { theme } from './app/theme'
+import { useLook } from './app/look'
+import { themeOf } from './app/theme'
 import { UpdateNotice } from './app/UpdateNotice'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/be-vietnam-pro/600.css'
@@ -22,6 +23,12 @@ dayjs.locale('vi')
 
 // Máy bật "Giảm chuyển động" thì các hộp thoại của antd cũng không chạy hiệu ứng
 const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function Skin({ children }: { children: React.ReactNode }) {
+  const look = useLook()
+  const theme = React.useMemo(() => themeOf(look, still), [look])
+  return <ConfigProvider locale={viVN} theme={theme}>{children}</ConfigProvider>
+}
 
 const qc = new QueryClient({
   defaultOptions: {
@@ -40,7 +47,7 @@ window.addEventListener('vite:preloadError', () => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ConfigProvider locale={viVN} theme={still ? { ...theme, token: { ...theme.token, motion: false } } : theme}>
+    <Skin>
       <AntApp>
         <UpdateNotice />
         <QueryClientProvider client={qc}>
@@ -51,6 +58,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           </ErrorBoundary>
         </QueryClientProvider>
       </AntApp>
-    </ConfigProvider>
+    </Skin>
   </React.StrictMode>,
 )

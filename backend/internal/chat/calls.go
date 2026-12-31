@@ -351,6 +351,7 @@ func (s *Service) callHang(w http.ResponseWriter, r *http.Request, p *rbac.Princ
 	var in struct {
 		Dev  string `json:"dev"`
 		Fail bool   `json:"fail"` // chưa lần nào nối được hai máy
+		Why  string `json:"why"`  // số đếm loại đường nối, để tìm nguyên nhân
 	}
 	if err := platform.Decode(r, &in); err != nil {
 		return err
@@ -365,6 +366,7 @@ func (s *Service) callHang(w http.ResponseWriter, r *http.Request, p *rbac.Princ
 			return platform.Conflict("Cuộc gọi đang ở máy khác")
 		case live && in.Fail:
 			result = "FAIL"
+			slog.Warn("chat: gọi không nối được", "call", id, "nguoi_goi", i == 0, "co_turn", s.RTC.HasRelay(), "chi_tiet", in.Why[:min(len(in.Why), 300)])
 		case !live && i == 0:
 			result = "CANCEL"
 		case !live:

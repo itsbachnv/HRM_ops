@@ -43,6 +43,19 @@ let beat: ReturnType<typeof setInterval> | undefined
 let sound: Tone | null = null
 let lock: WakeLockSentinel | null = null
 let ever = false // đã từng nối được
+// Đếm loại đường nối tìm được để biết vì sao không nối được. Chỉ gửi số đếm, không gửi địa chỉ.
+type Paths = { kinds: Record<string, number>; pub: Set<string> }
+const paths = (): Paths => ({ kinds: {}, pub: new Set() })
+let mineP = paths(), peerP = paths(), unsent = 0
+function note(p: Paths, c?: RTCIceCandidateInit | null) {
+  const f = c?.candidate?.split(' ') ?? [], kind = f[7]
+  if (!kind) return
+  p.kinds[kind] = (p.kinds[kind] ?? 0) + 1
+  if (kind === 'srflx' && !f[4].includes(':')) p.pub.add(f[4])
+}
+/** Hai máy ra Internet bằng cùng một địa chỉ, tức là chung một mạng. */
+const sameNet = () => [...mineP.pub].some((x) => peerP.pub.has(x))
+const why = () => `ice=${pc?.iceConnectionState ?? '-'} sdp=${pc?.signalingState ?? '-'}/${pc?.remoteDescription ? 1 : 0} may=${JSON.stringify(mineP.kinds)} kia=${JSON.stringify(peerP.kinds)} chung=${sameNet() ? 1 : 0} guihong=${unsent}`
 export const localStream = () => local
 export const remoteStream = () => remote
 
@@ -52,6 +65,7 @@ const quiet = () => { sound?.stop(); sound = null; navigator.vibrate?.(0) }
 function send(data?: Sig) {
   if (!cur?.id) return Promise.resolve()
   return api.post(`/chat/calls/${cur.id}/signal`, { dev: DEV, data }).then(() => {}, (e) => {
+    if (data) unsent++
     // Máy chủ không còn biết cuộc gọi (vừa khởi động lại): vẫn nói chuyện được vì hai máy nối thẳng, chỉ kết thúc khi mất hẳn
     if (e instanceof ApiError && e.status === 404 && cur && cur.phase !== 'live') finish('Cuộc gọi đã kết thúc')
   })
@@ -76,7 +90,7 @@ function release() {
   local?.getTracks().forEach((t) => t.stop())
   local = remote = null
   lock?.release().catch(() => {}); lock = null
-  early = []; seq = 0; ever = false; ice = []; downAt = redo = 0
+  early = []; seq = 0; ever = false; mineP = paths(); peerP = paths(); unsent = 0; ice = []; downAt = redo = 0
   chain = Promise.resolve()
 }
 
@@ -146,7 +160,7 @@ export async function accept(video: boolean) {
 export function hang() {
   const c = cur
   if (!c || c.phase === 'end') return
-  if (c.id) api.post(`/chat/calls/${c.id}/hang`, { dev: DEV, fail: c.phase === 'join' && !ever }).catch(() => {})
+  if (c.id) api.post(`/chat/calls/${c.id}/hang`, { dev: DEV, fail: c.phase === 'join' && !ever, why: c.phase === 'join' && !ever ? why() : undefined }).catch(() => {})
   if (c.phase === 'live') finish('Đã kết thúc', 900)
   else { release(); cur = null; emit() }
 }
@@ -154,8 +168,8 @@ export function hang() {
 function lost() {
   const c = cur
   if (!c) return
-  api.post(`/chat/calls/${c.id}/hang`, { dev: DEV, fail: !ever }).catch(() => {})
-  finish(ever ? 'Mất kết nối' : 'Không nối được hai máy. Thử đổi sang Wi-Fi hoặc mạng khác rồi gọi lại.', ever ? 2500 : 4500)
+  api.post(`/chat/calls/${c.id}/hang`, { dev: DEV, fail: !ever, why: ever ? undefined : why() }).catch(() => {})
+  finish(ever ? 'Mất kết nối' : sameNet() ? 'Hai máy chung mạng nhưng không nối được với nhau. Wi-Fi có thể đang chặn các máy liên lạc; thử tắt VPN hoặc đổi mạng.' : 'Không nối được hai máy. Thử cho hai máy vào chung một Wi-Fi rồi gọi lại.', ever ? 2500 : 4500)
 }
 
 /** Dựng đường nối. Người gọi gửi lời mời trước; hai luồng tiếng, hình mở sẵn nên bật tắt camera không phải bắt tay lại. */
@@ -165,7 +179,7 @@ function connect() {
   const p = (pc = new RTCPeerConnection({ iceServers: ice }))
   remote = new MediaStream()
   p.ontrack = (e) => { remote!.addTrack(e.track); emit() }
-  p.onicecandidate = (e) => { send({ ice: e.candidate?.toJSON() ?? null }) }
+  p.onicecandidate = (e) => { note(mineP, e.candidate); send({ ice: e.candidate?.toJSON() ?? null }) }
   p.onconnectionstatechange = () => {
     if (p !== pc) return
     if (p.connectionState === 'connected') {
@@ -225,7 +239,7 @@ async function onSig(d: Sig) {
     }
     const l = early; early = []
     for (const c of l) await p.addIceCandidate(c).catch(() => {})
-  } else if (d.ice) { if (p.remoteDescription) await p.addIceCandidate(d.ice).catch(() => {}); else early.push(d.ice) }
+  } else if (d.ice) { note(peerP, d.ice); if (p.remoteDescription) await p.addIceCandidate(d.ice).catch(() => {}); else early.push(d.ice) }
 }
 const take = (n: number, d: Sig) => {
   if (n <= seq || !pc) return // chưa dựng đường nối: connect() sẽ lấy bù

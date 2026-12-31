@@ -67,11 +67,11 @@ export function ScheduleBoardPage() {
     if (v === undefined) return <span className="muted">·</span>
     if (v === null) return <span className="muted small">Nghỉ</span>
     const s = shiftById[v]
-    return <Tag style={{ background: s?.color, color: s?.is_night ? '#fff' : undefined, margin: 0, minWidth: 34, textAlign: 'center' }}>{s?.code ?? v}</Tag>
+    return <Tag style={{ background: s?.color, color: s?.is_night ? '#fff' : s?.color && '#0f1e3a', margin: 0, minWidth: 34, textAlign: 'center' }}>{s?.code ?? v}</Tag>
   }
   const picker = (r: Row, d: string) => (
     <Space wrap style={{ maxWidth: 260 }}>
-      {shifts.map((s) => <Button key={s.id} size="small" onClick={() => setCell(r.employee_id, d, s.id)} style={{ background: s.color, color: s.is_night ? '#fff' : undefined }}>{s.code} {s.start_time}</Button>)}
+      {shifts.map((s) => <Button key={s.id} size="small" onClick={() => setCell(r.employee_id, d, s.id)} style={{ background: s.color, color: s.is_night ? '#fff' : '#0f1e3a' }}>{s.code} {s.start_time}</Button>)}
       <Button size="small" onClick={() => setCell(r.employee_id, d, null)}>Nghỉ</Button>
     </Space>
   )
@@ -99,7 +99,7 @@ export function ScheduleBoardPage() {
           <Button type={brush === undefined ? 'primary' : 'default'} size="small" onClick={() => setBrush(undefined)}>Tắt (chọn từng ô)</Button>
           {shifts.map((s) => (
             <Button key={s.id} size="small" onClick={() => setBrush(s.id)} data-testid={`brush-${s.code}`}
-              style={{ background: s.color, color: s.is_night ? '#fff' : undefined, outline: brush === s.id ? '2px solid var(--brand)' : undefined }}>{s.code} · {s.name}</Button>
+              style={{ background: s.color, color: s.is_night ? '#fff' : '#0f1e3a', outline: brush === s.id ? '2px solid var(--brand)' : undefined }}>{s.code} · {s.name}</Button>
           ))}
           <Button size="small" onClick={() => setBrush(null)} style={{ outline: brush === null ? '2px solid var(--brand)' : undefined }}>Nghỉ</Button>
           <span style={{ flex: 1 }} />

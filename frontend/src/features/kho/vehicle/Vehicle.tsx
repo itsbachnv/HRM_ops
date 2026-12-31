@@ -368,7 +368,7 @@ function TicketReview({ id, queue, onGo }: { id: number; queue: number[]; onGo: 
           <div className="fld"><b className="small">Số chứng từ WMS</b><Input value={v.wms_doc_no ?? ''} onChange={(e) => setV({ ...v, wms_doc_no: e.target.value })} disabled={!editable} /></div>
           <div className="fld"><b className="small">Ghi chú</b><SuggestInput textarea rows={2} source={sg.key('vt.note')} value={v.note ?? ''} onChange={(x) => setV({ ...v, note: x })} disabled={!editable} /></div>
           {editable && (
-            <div style={{ position: mobile ? 'sticky' : 'static', bottom: mobile ? 66 : undefined, background: '#fff', padding: '10px 0', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ position: mobile ? 'sticky' : 'static', bottom: mobile ? 66 : undefined, background: 'var(--card)', padding: '10px 0', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button danger onClick={() => setRejecting(true)}>Từ chối</Button>
               <Button onClick={() => save.mutate()} loading={save.isPending} data-testid="vt-save">Lưu & kiểm tra</Button>
               {can('1502', 'P') && (

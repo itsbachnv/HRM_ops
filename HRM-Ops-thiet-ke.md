@@ -743,6 +743,9 @@ Dùng chung ở `app/motion.tsx`, thời lượng ở đầu `global.css` (`--t-
 
 - **Logo**: chữ H, thanh ngang là dấu tích. Nguồn: `frontend/public/favicon.svg` và `components/Logo.tsx`; icon PWA gồm `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`.
 - **Màu chính** `#1457D9` · đậm `#0F45B0` · nền nhạt `#E3EDFE` / `#F1F6FF` · nền trang `#F3F6FB` · chữ `#0F1E3A` · chữ phụ `#53627C` · viền `#DFE6F1`. Khai báo ở `app/global.css` (biến CSS) và `app/theme.ts` (Ant Design), sửa thì sửa cả hai.
+- **Chọn giao diện**: Sáng (mặc định), Tối, Tết, hoặc Theo máy (sáng/tối theo cài đặt của máy). Đổi trong menu tài khoản (máy tính) hoặc tab Thêm (điện thoại); nhớ theo từng máy (`app/look.ts`). In ra giấy luôn theo màu sáng; ảnh nền sơ đồ kho giữ sáng.
+- **Giao diện Tết**: đỏ, vàng, cành mai ở đầu Trang chủ và màn đăng nhập (`components/Tet.tsx`). Trong 60 ngày trước Tết có dòng đếm ngược, từ mùng 1 đến mùng 10 là lời chúc. Ngày Tết 2027–2032 khai trong `app/tet.ts`, hết thì thêm.
+- **Viết màu mới**: dùng biến, không ghi mã màu thẳng. Chữ và biểu tượng dùng `--brand-ink`, nền nút dùng `--brand`; nền đậm của trạng thái dùng `--ok-f`, `--bad-f`… Thêm giao diện mới: thêm một khối biến trong `global.css`, một bộ màu trong `app/theme.ts`, `app/look.ts` và đoạn script đầu `index.html`.
 - **Màu trạng thái** (không dùng để trang trí): xanh lá = có mặt / đạt, vàng cam = nửa công / cần chú ý, đỏ = vắng / lỗi, tím = nghỉ phép.
 - **Font**: Be Vietnam Pro cho tiêu đề, Inter cho nội dung và số. Font đóng gói cùng ứng dụng, không tải từ Google.
 - **Mobile**: thanh đầu màu xanh liền thanh trạng thái. Thanh dưới có Trang chủ, tối đa 4 màn theo quyền và Thêm; 4 màn này đặt ở **1005**, nút **Thanh menu điện thoại** (tham số `MOBILE_TABS`, chọn tối đa 8 mã theo thứ tự ưu tiên, mỗi người thấy 4 màn đầu tiên mình có quyền). Trang chủ có thẻ ca hôm nay, tối đa 8 ô mở nhanh. Mỗi người tự chọn và sắp xếp bằng nút **Tùy chỉnh** (lưu ở `sys_user.home_quick`, `PUT /api/me/quick`); chưa chọn thì theo quyền và thứ tự `QUICK` trong `features/home/Home.tsx`. Đây chỉ là lối tắt, không cấp thêm quyền, rồi số liệu và việc cần làm.
@@ -1470,6 +1473,7 @@ Hướng dẫn sử dụng: `docs/huong-dan-ban-hang.md`.
 ## 24. Tin nhắn (phân hệ 21)
 
 - **2101 Tin nhắn** (mọi vai trò), **2102 Đội trong tin nhắn** (mặc định chỉ ADMIN). Code: `backend/internal/chat`, `frontend/src/features/chat`, bảng `chat_*` (migration 31).
+- **Sửa ảnh trước khi gửi**: chọn hoặc dán ảnh thì mở khung xem trước, cắt (tự do, theo tỉ lệ), xoay, lật, vẽ, thêm chữ, hoàn tác. Xử lý ngay trên máy người gửi (`Editor.tsx`, `edit.ts`); ảnh không sửa đi như cũ, ảnh động không sửa được.
 - Ba loại phòng: `TEAM` nội bộ đội; `ASK` một người hỏi một đội, cả đội cùng thấy và một người **Nhận trả lời** (`NEW → DOING → DONE`, hỏi tiếp thì về `NEW`); `DM` hai người.
 - Thành viên đội = theo vai trò, theo phòng ban (gồm phòng con), hoặc thêm tay. Đội có sẵn: Toàn công ty (chỉ trưởng đội / quản trị gửi), Đội xe (**phải tự thêm người**), Kế toán, Nhân sự, Kho, Admin. Người mới vào đội xem được tin cũ của đội.
 - **Quyền đọc chỉ có một nguồn: view `v_chat_room_user`.** ADMIN không đọc được phòng mình không thuộc về; tự thêm mình vào đội thì đội thấy một dòng thông báo và có nhật ký. User `hrm_ro` (SQL ở 1004) không đọc được bảng `chat_*`, và 1004 không nhận bảng `chat_*` làm bảng ghi. Tệp đính kèm chỉ mở được bởi người trong phòng.

@@ -1,3 +1,5 @@
+import { useLook } from '../../app/look'
+import { Mai, TetLine } from '../../components/Tet'
 import { useQuery } from '@tanstack/react-query'
 import { ClockCircleOutlined, EditOutlined } from '@ant-design/icons'
 import { Button, Empty, List, Tag } from 'antd'
@@ -35,8 +37,10 @@ function MobileTop({ d }: { d: any }) {
   return (
     <>
       <section className={'mh' + (showShift ? '' : ' bare')}>
+        <Mai />
         <p>{dayjs().format('dddd, DD/MM/YYYY').replace(/^./, (c) => c.toUpperCase())}</p>
         <h1>Xin chào, {me?.employee_name || me?.username}</h1>
+        <TetLine />
       </section>
       {showShift && (
         <section className="mh-shift">
@@ -71,6 +75,7 @@ function MobileTop({ d }: { d: any }) {
 }
 
 export function HomePage() {
+  const look = useLook()
   const { me, can, moduleOn, features } = useAuth()
   const nav = useNavigate()
   const mobile = useMobile()
@@ -82,7 +87,7 @@ export function HomePage() {
   return (
     <div>
       {mobile && <MobileTop d={d} />}
-      <PageHeader title={`Xin chào, ${me?.employee_name || me?.username}`} desc={`Hôm nay ${fdate(new Date())}. Gõ Ctrl+K rồi nhập mã tính năng để mở nhanh.`} />
+      {!mobile && look === 'tet' ? <section className="tet-ban"><Mai /><h1>Xin chào, {me?.employee_name || me?.username}</h1><p>Hôm nay {fdate(new Date())}. Gõ Ctrl+K rồi nhập mã tính năng để mở nhanh.</p><TetLine /></section> : <PageHeader title={`Xin chào, ${me?.employee_name || me?.username}`} desc={`Hôm nay ${fdate(new Date())}. Gõ Ctrl+K rồi nhập mã tính năng để mở nhanh.`} />}
       <div className="grid-stats" style={{ marginBottom: 18 }}>
         {!mobile && me?.employee_id && (moduleOn('11') || moduleOn('13')) && (
           <div className="stat" onClick={() => nav(moduleOn('11') ? '/f/1101' : '/f/1301')} style={{ cursor: 'pointer' }}>

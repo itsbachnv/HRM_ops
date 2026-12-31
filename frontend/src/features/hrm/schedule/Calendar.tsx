@@ -53,7 +53,7 @@ export function CalendarPage() {
     <div>
       <h3 style={{ margin: '0 0 8px' }}>{sel.format('dddd, DD/MM/YYYY')}</h3>
       {selDay?.shift ? (
-        <div style={{ marginBottom: 8 }}><Tag style={{ background: selDay.shift.color, color: selDay.shift.code === 'D' ? '#fff' : undefined }}>{selDay.shift.code}</Tag>{selDay.shift.name} {selDay.shift.start_time}–{selDay.shift.end_time}</div>
+        <div style={{ marginBottom: 8 }}><Tag style={{ background: selDay.shift.color, color: selDay.shift.code === 'D' ? '#fff' : '#0f1e3a' }}>{selDay.shift.code}</Tag>{selDay.shift.name} {selDay.shift.start_time}–{selDay.shift.end_time}</div>
       ) : <div className="muted" style={{ marginBottom: 8 }}>{selDay?.scheduled ? 'Nghỉ (đã xếp)' : 'Chưa xếp ca'}</div>}
       {selDay?.att && (
         <div style={{ marginBottom: 8 }}>Chấm công: <StatusTag map={ATT_STATUS} v={selDay.att.status} /> {selDay.att.check_in && `vào ${selDay.att.check_in}`} {selDay.att.check_out && `· ra ${selDay.att.check_out}`} {selDay.att.ot_hours > 0 && `· OT ${selDay.att.ot_hours}h`}</div>
@@ -123,10 +123,10 @@ export function CalendarPage() {
                     <span className="dn">{d.date()}</span>
                     {x?.att && <span className={`pill ${x.att.status === 'ABSENT' ? 'p-bad' : x.att.status === 'LEAVE' ? 'p-leave' : x.att.status === 'HALF' ? 'p-warn' : 'p-ok'}`}>{ATT_STATUS[x.att.status]?.sym}</span>}
                   </div>
-                  {x?.shift && <span className="sh" style={{ background: x.shift.color, color: x.shift.code === 'D' ? '#fff' : undefined }}>{x.shift.code} {x.shift.start_time}</span>}
+                  {x?.shift && <span className="sh" style={{ background: x.shift.color, color: x.shift.code === 'D' ? '#fff' : '#0f1e3a' }}>{x.shift.code} {x.shift.start_time}</span>}
                   {x?.tasks?.slice(0, 2).map((t) => (
                     <div key={t.id} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: t.overdue ? 'var(--bad)' : undefined }}>
-                      <span className="dot" style={{ background: t.overdue ? 'var(--bad)' : t.status === 'DONE' ? 'var(--ok)' : 'var(--half)' }} />{t.title}
+                      <span className="dot" style={{ background: t.overdue ? 'var(--bad-f)' : t.status === 'DONE' ? 'var(--ok-f)' : 'var(--half-f)' }} />{t.title}
                     </div>
                   ))}
                   {(x?.tasks?.length ?? 0) > 2 && <div className="muted">+{x!.tasks.length - 2} việc</div>}

@@ -42,6 +42,9 @@ const P = {
   micoff: '<path d="M15 9.500V6a3 3 0 0 0-5.700-1.300M9 9v2a3 3 0 0 0 4.500 2.600M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.5 2.600M12 18v3M3 3l18 18"/>',
   flip: '<path d="M4 10a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 14a8 8 0 0 1-14 3l-2-2M4 20v-5h5"/>',
   mini: '<path d="m6 9 6 6 6-6"/>',
+  crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
+  rot: '<path d="M20 11a8 8 0 1 0-2.300 6M20 4v7h-7"/>',
+  mirror: '<path d="M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z"/>',
   full: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
 }

@@ -1,3 +1,4 @@
+import { Mai } from '../../components/Tet'
 import { App, Button, Form, Input } from 'antd'
 import { useState } from 'react'
 import { useAuth } from '../../app/auth'
@@ -15,6 +16,7 @@ export function LoginPage() {
           <h1>Nhân sự & vận hành<br />trong một chỗ.</h1>
           <p>Lịch, công việc, chấm công, bốc xếp, phiếu cân xe hàng và lương nháp. Gõ mã tính năng (Ctrl+K) để mở nhanh.</p>
         </div>
+        <Mai />
         <div className="wm"><LogoMark size={420} inverse /></div>
       </div>
       <div className="login-form">

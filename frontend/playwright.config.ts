@@ -26,9 +26,10 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /[\/]m01-.*\.spec\.ts/, dependencies: ['ops'] },
     { name: 'close', use: desktop, testMatch: /[\/]03-.*\.spec\.ts/, dependencies: ['mobile'] },
     { name: 'modules', use: desktop, testMatch: /[\/]04-.*\.spec\.ts/, dependencies: ['close'] },
-    { name: 'chat', use: desktop, testMatch: /[\/]05-.*\.spec\.ts/, dependencies: ['setup'] },
+    { name: 'chat', use: desktop, testMatch: /[\/](05|13)-.*\.spec\.ts/, dependencies: ['setup'] },
     { name: 'call', use: desktop, testMatch: /[\/]06-.*\.spec\.ts/, dependencies: ['setup'] },
     { name: 'kho', use: desktop, testMatch: /[\/](0[789]|1[0-2])-.*\.spec\.ts/ },
+    { name: 'giao-dien', use: desktop, testMatch: /[\/]14-.*\.spec\.ts/ },
     { name: 'motion', use: desktop, testMatch: /[\/]motion\.spec\.ts/ },
     // Rà bố cục mọi màn ở 4 độ rộng (chạy riêng, cần dữ liệu từ setup): npx playwright test --project=layout
     { name: 'popup', use: desktop, testMatch: /[\/]popup\.spec\.ts/, fullyParallel: true },

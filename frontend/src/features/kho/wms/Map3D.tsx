@@ -77,9 +77,9 @@ export default function Map3D({ scope, units, drawing, lots, items, sel, onSel, 
   useEffect(() => {
     const el = host.current!
     let gl: THREE.WebGLRenderer
-    try { gl = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }) } catch { setErr('Máy này không bật được đồ họa 3D (WebGL). Xem ở chế độ 2D.'); return }
+    try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }) } catch { setErr('Máy này không bật được đồ họa 3D (WebGL). Xem ở chế độ 2D.'); return }
     gl.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    gl.setClearColor('#ffffff')
+    gl.setClearColor('#ffffff', 0) // trong suốt: nền theo khung .fm, đổi được theo giao diện
     gl.domElement.setAttribute('aria-hidden', 'true')
     el.prepend(gl.domElement)
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 2000), ctl = new OrbitControls(cam, gl.domElement)

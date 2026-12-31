@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth'
 import { FeatureSearch } from '../components/FeatureSearch'
+import { LookPicker } from '../components/LookPicker'
 import { Logo } from '../components/Logo'
 import { Popup } from '../components/Popup'
 import { groupFeatures, type ModuleGroup } from './nav'
@@ -112,6 +113,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
           </div>
         ))}
         <div className="m-card">
+          <LookPicker />
           <PushSwitch />
           <button className="m-row" style={{ minHeight: 52 }} onClick={() => { setMore(false); setPw(true) }}><KeyOutlined /> Đổi mật khẩu</button>
           <button className="m-row" style={{ minHeight: 52, color: 'var(--bad)' }} onClick={() => logout()}><LogoutOutlined /> Đăng xuất</button>

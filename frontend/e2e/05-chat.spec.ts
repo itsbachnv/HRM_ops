@@ -78,6 +78,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     await expect(boc.locator('.ch-pin')).toContainText('đổi ca')
     // Ảnh
     await an.getByTestId('chat-file').setInputFiles('e2e/fixtures/phieu-can.jpg')
+    await an.getByTestId('ie-send').click()
     const img = boc.getByTestId('chat-msg').locator('.ch-imgs img')
     await expect(img).toBeVisible()
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
@@ -200,6 +201,7 @@ test.describe.serial('05 · Tin nhắn', () => {
     // Thêm vài byte cuối tệp để mỗi lần chạy là một ảnh khác nhau (ảnh trùng bị từ chối)
     const jpg = Buffer.concat([readFileSync('e2e/fixtures/phieu-can.jpg'), Buffer.from(String(Date.now()))])
     await boc.getByTestId('chat-file').setInputFiles({ name: 'phieu.jpg', mimeType: 'image/jpeg', buffer: jpg })
+    await boc.getByTestId('ie-send').click()
     await expect(boc.getByTestId('chat-msg').locator('img')).toHaveCount(1)
     await say(boc, 'Xe 29C cân lệch, nhờ kiểm tra lại\nChi tiết em gửi ảnh ở trên')
     await ad.getByTestId('chat-item').filter({ hasText: 'cân lệch' }).click()

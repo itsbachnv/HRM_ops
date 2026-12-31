@@ -12,6 +12,7 @@ import { TaskForm } from '../hrm/tasks/TaskDetail'
 import { Bubble, FileBox, isImage, Quote, Rich } from './Bubble'
 import { Composer } from './Composer'
 import { AttachTray, CardView } from './CardPicker'
+import { Editor, isPic } from './Editor'
 import { Ic } from './ic'
 import { useRoomInfo } from './Info'
 import { isInbox, joined, mergeMessages, newKey, roomTitle, taskTitle, textOf } from './logic'
@@ -72,6 +73,7 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
   const [fmt, setFmt] = useState(false)
   const [fresh, setFresh] = useState(false)
   const [attach, setAttach] = useState(false)
+  const [draft, setPics] = useState<{ pics: File[]; rest: File[] } | null>(null) // ảnh vừa chọn, đang xem và sửa trước khi gửi
   const [fwd, setFwd] = useState<Msg | null>(null)
   const [job, setJob] = useState<Msg | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -266,7 +268,9 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
     if (!f.length) return
     if (f.length > 10) { message.warning('Mỗi lần gửi tối đa 10 tệp'); return }
     if (f.some((x) => x.size > 25 * 1024 * 1024)) { message.warning('Tệp lớn quá 25 MB'); return }
-    send('', f)
+    const pics = f.filter(isPic)
+    if (pics.length) setPics({ pics, rest: f.filter((x) => !isPic(x)) })
+    else send('', f)
   }
   const retry = (p: Pending) => { const n = { ...p, state: 'sending' as const }; setPending((l) => l.map((x) => (x.key === p.key ? n : x))); push(n) }
 
@@ -418,6 +422,7 @@ export function Thread({ id, jump, calm, onBack, onInfo }: { id: number; jump?: 
 
       <Keep>{act && <Menu m={act.m} mine={act.m.sender_id === uid} at={act.at} actions={actions(act.m)} onReact={(kind) => { call(`/chat/messages/${act.m.id}/react`, { kind }); setAct(null) }} onClose={() => setAct(null)} />}</Keep>
       <Keep>{attach && <AttachTray onClose={() => setAttach(false)} onFile={() => { setAttach(false); pick.current?.click() }} onFormat={() => { setAttach(false); setFmt(true); setTimeout(() => input.current?.focus({ preventScroll: true }), 60) }} onCard={(c) => { setAttach(false); send('', [], c) }} />}</Keep>
+      <Keep>{draft && <Editor files={draft.pics} onClose={() => setPics(null)} onSend={(l) => { setPics(null); send('', [...l, ...draft.rest]) }} />}</Keep>
       <Keep>{fwd && <Forward m={fwd} onClose={() => setFwd(null)} />}</Keep>
       <Keep>{job && <TaskForm id={null} heading="Giao thành việc" init={{ title: taskTitle(job.body), description: job.body ? `${job.body}\n\n(Từ tin nhắn của ${job.sender_name})` : `Từ tin nhắn của ${job.sender_name}` }} onClose={() => setJob(null)}
         onSaved={(t) => { setJob(null); if (t && d?.can_send) send('', [], { kind: 'TASK', id: t.id, title: t.task_no, sub: '', feature: '1303', link: `/f/1303?task=${t.id}` }, job) }} />}</Keep>

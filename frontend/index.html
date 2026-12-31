@@ -9,6 +9,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>
+      // Đặt giao diện đã chọn trước khi vẽ, để không nháy trắng. Cùng bộ màu với src/app/look.ts
+      ;(function () {
+        var v = 'light'
+        try { v = localStorage.getItem('look') || 'light' } catch (e) {}
+        if (v === 'auto') v = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        var c = { light: ['#1457d9', '#f3f6fb'], dark: ['#14223d', '#0c1322'], tet: ['#b8141f', '#fff6ec'] }[v]
+        if (!c) return
+        document.documentElement.setAttribute('data-theme', v)
+        document.documentElement.style.backgroundColor = c[1]
+        document.querySelector('meta[name=theme-color]').setAttribute('content', c[0])
+      })()
       // Chạy trước file JS chính: xóa bản giao diện cũ (service worker + cache) rồi tải lại.
       window.__hrmReset = function () {
         var jobs = []
