@@ -3,6 +3,7 @@ import { Input, Modal } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth, type Feature } from '../app/auth'
+import { focusSoon } from '../app/grabKeyboard'
 import { unaccent } from '../utils/format'
 import { useMobile } from '../app/useMobile'
 
@@ -28,11 +29,10 @@ export function FeatureSearch({ open, onClose }: { open: boolean; onClose: () =>
       .sort((a, b) => (a.code === k ? -1 : b.code === k ? 1 : a.code.localeCompare(b.code)))
   }, [features, q])
   useEffect(() => {
-    if (open) {
-      setQ('')
-      setIdx(0)
-      setTimeout(() => ref.current?.focus(), 50)
-    }
+    if (!open) return
+    setQ('')
+    setIdx(0)
+    return focusSoon(() => ref.current?.input, setQ)
   }, [open])
   useEffect(() => setIdx(0), [q])
   const go = (f?: Feature) => {

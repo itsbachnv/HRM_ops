@@ -3,6 +3,7 @@ import { AppstoreOutlined, AppstoreFilled, HomeOutlined, HomeFilled, SearchOutli
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth'
+import { grabKeyboard } from '../app/grabKeyboard'
 import { FeatureSearch } from '../components/FeatureSearch'
 import { LookPicker } from '../components/LookPicker'
 import { Logo } from '../components/Logo'
@@ -59,7 +60,7 @@ export function MobileShell({ children }: { children: ReactNode }) {
             {cur && <span>{cur.code} · {cur.module_name}</span>}
           </div>
         )}
-        <button className="ibtn" aria-label="Tìm tính năng" onClick={() => setPal(true)}><SearchOutlined /></button>
+        <button className="ibtn" aria-label="Tìm tính năng" onClick={() => { grabKeyboard(); setPal(true) }}><SearchOutlined /></button>
         {home && <button className="av" aria-label="Tài khoản và tất cả tính năng" onClick={openMore}>{initials(name)}</button>}
       </header>}
       <main className="m-page">{children}</main>

@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../app/auth'
 import { api } from '../api/client'
+import { grabKeyboard } from '../app/grabKeyboard'
 import { FeatureSearch } from '../components/FeatureSearch'
 import { LookPicker } from '../components/LookPicker'
 import { Logo } from '../components/Logo'
@@ -49,7 +50,7 @@ export function DesktopShell({ children }: { children: ReactNode }) {
     <div className="shell">
       <aside className="side">
         <button className="brand" aria-label="HRM-Ops, về trang tổng quan" onClick={() => nav('/')}><Logo size={34} /></button>
-        <button className="codebox" onClick={() => setPal(true)} data-testid="open-search">
+        <button className="codebox" onClick={() => { grabKeyboard(); setPal(true) }} data-testid="open-search">
           <span>Nhập mã hoặc tên…</span><span className="kbd">Ctrl K</span>
         </button>
         <nav className="nav">
