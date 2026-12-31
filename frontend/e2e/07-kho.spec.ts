@@ -3,8 +3,10 @@ import { ADMIN_PW, ADMIN_USER, login } from './helpers'
 
 // Kho đợt 1: khai kho, kệ, mặt hàng → nhập (quét, tách dòng, tự xếp chỗ) → xuất (tự chia lô) → chuyển → tra tồn. Mỗi lần chạy dùng kho và hàng riêng.
 const u = Date.now().toString(36).slice(-5).toUpperCase()
-const pick = async (p: Page, id: string, t: string) => {
+// type: gõ để tìm, vì danh sách dài chỉ dựng phần đang nhìn thấy
+const pick = async (p: Page, id: string, t: string, type = false) => {
   await p.getByTestId(id).click()
+  if (type) await p.keyboard.type(t)
   await p.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: t }).first().click()
 }
 const scan = async (p: Page, code: string) => { await p.getByTestId('wh-scan').fill(code); await p.keyboard.press('Enter') }
@@ -38,6 +40,14 @@ test('kho: nhập, xuất, chuyển và tra tồn', async ({ page: p }) => {
   await p.getByTestId('wh-item-save').click()
   await expect(p.getByTestId('wh-item-save')).toBeHidden()
 
+  // Điện thoại: kho có kệ thì hàng nút đủ 4 thứ, ô chọn hàng vẫn phải đủ rộng để đọc và gõ
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.goto('/f/1712?doc=new')
+  await pick(p, 'wh-doc-site', 'U' + u)
+  await expect(p.getByTestId('wh-into')).toBeVisible()
+  expect((await p.getByTestId('wh-add-item').boundingBox())!.width).toBeGreaterThan(240)
+  await p.setViewportSize({ width: 1440, height: 900 })
+
   await p.goto('/f/1712?doc=new')
   await pick(p, 'wh-doc-site', 'U' + u)
   await scan(p, 'h' + u.toLowerCase())
@@ -54,7 +64,7 @@ test('kho: nhập, xuất, chuyển và tra tồn', async ({ page: p }) => {
   await p.goto('/f/1713?doc=new')
   await pick(p, 'wh-doc-site', 'U' + u)
   await p.getByTestId('wh-add-lots').click()
-  await pick(p, 'wh-pick-item', 'H' + u)
+  await pick(p, 'wh-pick-item', 'H' + u, true)
   await p.getByTestId('wh-allot-qty').fill('120'); await p.getByTestId('wh-allot').click()
   await expect(p.getByTestId('wh-qty')).toHaveCount(2)
   await p.locator('[data-testid=sheet-x]').last().click()

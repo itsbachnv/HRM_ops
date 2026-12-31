@@ -216,14 +216,14 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
       {edit && <div className="wh-tools">
         <ScanBar onScan={scan} placeholder={kind === 'IN' ? 'Quét mã hàng, tem lô' : 'Quét hàng, lô, serial hoặc vị trí'} />
         <div className="row">
-          {kind === 'IN' ? <>
+          {kind === 'IN' ? <div className="add">
             <Select size="large" showSearch value={null} placeholder="Thêm mặt hàng" style={{ flex: 1, minWidth: 0 }} filterOption={searchLabel} data-testid="wh-add-item" disabled={!v.site_id}
               onChange={(x: number | null) => { const i = x && itemOf.get(x); if (i) put((ls) => [...ls, lineOf(i)]) }} notFoundContent={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có mặt hàng phù hợp với kho này" />}
               options={items.filter((i) => i.is_active && (!site || i.kind === site.kind)).map((i) => ({ value: i.id, label: `${i.code} · ${i.name}`, search: `${i.code} ${i.name} ${i.barcode ?? ''}` }))} />
             {can('1718', 'A') && <Button size="large" icon={<PlusOutlined />} aria-label="Tạo mặt hàng mới" onClick={() => setNewItem(true)} />}
-          </> : <Button size="large" type="primary" ghost icon={<PlusOutlined />} disabled={!v.site_id} onClick={() => setLots(true)} data-testid="wh-add-lots">Chọn hàng trong kho</Button>}
+          </div> : <Button size="large" type="primary" ghost icon={<PlusOutlined />} disabled={!v.site_id} onClick={() => setLots(true)} data-testid="wh-add-lots">Chọn hàng trong kho</Button>}
           {kind !== 'OUT' && <Button size="large" icon={<AimOutlined />} disabled={!lines.some((l) => !l.unit_id && l.qty) || !target} loading={auto_.isPending} onClick={() => auto_.mutate(undefined)} data-testid="wh-auto">Tự xếp chỗ</Button>}
-          {kind !== 'OUT' && spots.length > 0 && <Select size="large" showSearch value={null} placeholder="Xếp vào kệ, khu" style={{ flex: '0 1 190px', minWidth: 150 }} filterOption={searchLabel} disabled={!lines.some((l) => l.qty) || auto_.isPending} onChange={(x: number | null) => x && auto_.mutate(x)} data-testid="wh-into"
+          {kind !== 'OUT' && spots.length > 0 && <Select size="large" showSearch value={null} placeholder="Xếp vào kệ, khu" style={{ flex: '1 1 150px', minWidth: 0 }} filterOption={searchLabel} disabled={!lines.some((l) => l.qty) || auto_.isPending} onChange={(x: number | null) => x && auto_.mutate(x)} data-testid="wh-into"
             options={spots.map((u) => ({ value: u.id, label: u.name !== u.code ? `${u.code} · ${u.name}` : u.code }))} />}
         </div>
       </div>}

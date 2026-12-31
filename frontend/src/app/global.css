@@ -313,6 +313,13 @@ td.ant-table-cell{word-break:normal}
   .ant-modal .ant-form .ant-space-horizontal>.ant-space-item>span{display:block;width:auto!important}
   .ant-modal .ant-form .ant-space-horizontal .ant-input,.ant-modal .ant-form .ant-space-horizontal .ant-input-number,.ant-modal .ant-form .ant-space-horizontal .ant-picker,.ant-modal .ant-form .ant-space-horizontal .ant-select{width:100%!important}
   .ant-drawer-content-wrapper{max-width:100vw}
+  /* iPhone mở từ màn hình chính: chừa đồng hồ, tai thỏ ở trên và vạch vuốt ở dưới */
+  .ant-drawer-right .ant-drawer-header{padding-top:calc(16px + env(safe-area-inset-top))}
+  .ant-drawer-right .ant-drawer-footer{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .ant-drawer-right .ant-drawer-body:last-child{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .m-sheet .m-pop-body{max-height:min(94vh,calc(100dvh - env(safe-area-inset-top) - 8px))!important}
+  .ant-message{top:calc(8px + env(safe-area-inset-top))!important}
+  .ant-image-preview-close{top:calc(12px + env(safe-area-inset-top))}
 }
 /* Bảng công tháng (mobile): lịch 7 cột */
 .tsm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:4px 12px 14px;text-align:center}
@@ -640,10 +647,10 @@ html[data-hold] :is(.m-fab,.m-bar){display:none}
 .wh-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}.wh-board section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:240px;display:grid;gap:8px;align-content:start}.wh-board section.can{border:1px dashed var(--brand);background:var(--brand-tint-2)}.wh-board section.no{opacity:.55}
 .wh-board h3{display:flex;justify-content:space-between;margin:0;font-size:14px}.wh-board h3 span{color:var(--muted)}.wh-card{display:grid;gap:2px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 11px;font:inherit;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}.wh-card:hover{border-color:var(--brand)}
 .wh-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.wh-head{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}.wh-head .tv-l>.ant-input,.wh-line .tv-l>*{margin-top:4px;font-weight:400}.wh-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 14px}.wh-tools .row{display:flex;gap:8px;min-width:0}
+.wh-head{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}.wh-head .tv-l>.ant-input,.wh-line .tv-l>*{margin-top:4px;font-weight:400}.wh-tools{display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 14px}.wh-tools .row{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.wh-tools .add{display:flex;gap:8px;flex:1 1 260px;min-width:0}
 .wh-lines{display:grid;gap:10px;margin-bottom:12px}.wh-line{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.wh-line .h{display:flex;align-items:flex-start;gap:9px;margin-bottom:6px}.wh-line .h .t{flex:1;min-width:0;overflow-wrap:anywhere}.wh-line .h .n{min-width:22px;height:22px;border-radius:6px;background:var(--panel);display:grid;place-items:center;font-size:12px;color:var(--muted)}
 .wh-line .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}.wh-line .tv-l{font-size:12.5px;margin-bottom:8px}.wh-at{overflow:hidden}.wh-at>span:last-child{overflow:hidden;text-overflow:ellipsis}
-@media(max-width:760px){.wh-head{grid-template-columns:repeat(2,minmax(0,1fr))}.wh-tools{grid-template-columns:minmax(0,1fr)}.wh-line .g{grid-template-columns:repeat(2,minmax(0,1fr))}.wh-foot .ant-btn-primary{flex:1}.wh-doc .ant-drawer-body{padding:14px}}
+@media(max-width:760px){.wh-head{grid-template-columns:repeat(2,minmax(0,1fr))}.wh-tools{grid-template-columns:minmax(0,1fr)}.wh-tools .add{flex-basis:100%}.wh-line .g{grid-template-columns:repeat(2,minmax(0,1fr))}.wh-foot .ant-btn-primary{flex:1}.wh-doc .ant-drawer-body{padding:14px}}
 /* Tem, phiếu in */
 /* Sơ đồ kho (1719) */
 .wm-split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}.wm-main{position:relative;min-width:0}.wm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:40px;margin-bottom:8px}

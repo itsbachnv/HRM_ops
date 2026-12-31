@@ -18,8 +18,11 @@ const SHOTS = 'e2e-shots/layout'
 
 type Issue = { where: string; kind: string; detail: string }
 
+// iPhone mở từ màn hình chính: đồng hồ chiếm 59px trên, vạch vuốt 34px dưới
+const NOTCH = { top: 59, bottom: 34 }
+
 async function audit(page: Page, where: string): Promise<Issue[]> {
-  const found = await page.evaluate(() => {
+  const found = await page.evaluate((notch) => {
     const out: { kind: string; detail: string }[] = []
     const vis = (el: Element) => {
       const r = el.getBoundingClientRect()
@@ -38,6 +41,13 @@ async function audit(page: Page, where: string): Promise<Issue[]> {
       if (!vis(el) || el.closest('.ant-table-content, .ant-table-body, .tbl-scroll, .ant-tabs-nav-list')) continue
       const r = el.getBoundingClientRect()
       if (r.right > window.innerWidth + 2 || r.left < -2) out.push({ kind: 'lấn-khung', detail: `${el.tagName.toLowerCase()} "${name(el)}" ${Math.round(r.left)}→${Math.round(r.right)}` })
+    }
+    // Điện thoại: đầu và chân của khung đang mở không nằm dưới đồng hồ, tai thỏ hay vạch vuốt
+    if (window.innerWidth <= 760) for (const el of document.querySelectorAll('.ant-drawer-title, .ant-drawer-close, .ant-drawer-header .ant-btn, .ant-drawer-footer .ant-btn, .sheet-head, .m-pop .ibtn, .tv-foot .ant-btn')) {
+      if (!vis(el)) continue
+      const r = el.getBoundingClientRect()
+      if (r.top < notch.top) out.push({ kind: 'đè-đồng-hồ', detail: `"${name(el)}" cách mép trên ${Math.round(r.top)}px` })
+      if (el.closest('.ant-drawer-footer, .tv-foot') && r.bottom > window.innerHeight - notch.bottom) out.push({ kind: 'đè-vạch-dưới', detail: `"${name(el)}" cách mép dưới ${Math.round(window.innerHeight - r.bottom)}px` })
     }
     // Ô nhập bị bóp quá hẹp
     for (const el of document.querySelectorAll('.ant-input:not(textarea), .ant-select, .ant-picker, .ant-input-number, .ant-input-affix-wrapper')) {
@@ -60,7 +70,7 @@ async function audit(page: Page, where: string): Promise<Issue[]> {
       else if (r.height > 46 && !el.classList.contains('ant-btn-lg') && !el.classList.contains('m-big') && !((el as HTMLElement).style.height) && !el.closest('.bigbtn,.clock-btn,.tv-foot,.tv-date,.m-bar')) out.push({ kind: 'nút-bẻ-dòng', detail: `"${name(el)}" cao ${Math.round(r.height)}` })
     }
     return out
-  })
+  }, NOTCH)
   // Gộp trùng
   const seen = new Set<string>()
   return found.filter((f) => !seen.has(f.kind + f.detail) && seen.add(f.kind + f.detail)).map((f) => ({ where, ...f }))
@@ -71,17 +81,18 @@ async function settle(page: Page) {
   await page.waitForTimeout(350)
 }
 
-// Mỗi độ rộng chia hai nửa để chạy song song: --workers=4
-for (const vp of VIEWPORTS) for (const half of [0, 1]) {
-  test(`bố cục @ ${vp.name} ${half + 1}/2`, async ({ browser }) => {
+// Mỗi độ rộng chia bốn phần để chạy song song: --workers=6
+for (const vp of VIEWPORTS) for (const part of [0, 1, 2, 3]) {
+  test(`bố cục @ ${vp.name} ${part + 1}/4`, async ({ browser }) => {
     test.setTimeout(240_000)
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' })
     const page = await ctx.newPage()
+    if (vp.mobile) await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride' as any, { insets: NOTCH })
     fs.mkdirSync(SHOTS, { recursive: true })
     await login(page, ADMIN_USER, ADMIN_PW)
     const issues: Issue[] = []
     let opened = 0
-    for (const code of CODES.filter((_, i) => i % 2 === half)) {
+    for (const code of CODES.filter((_, i) => i % 4 === part)) {
       await page.goto(`/f/${code}`)
       await settle(page)
       issues.push(...(await audit(page, `${vp.name}/${code}`)))
@@ -118,8 +129,8 @@ for (const vp of VIEWPORTS) for (const half of [0, 1]) {
       }
     }
     console.log(`${vp.name}: đã mở và tắt thử ${opened} form`)
-    expect(opened).toBeGreaterThan(4)
-    fs.writeFileSync(`${SHOTS}/${vp.name}-${half + 1}-issues.json`, JSON.stringify(issues, null, 1))
+    expect(opened).toBeGreaterThan(1)
+    fs.writeFileSync(`${SHOTS}/${vp.name}-${part + 1}-issues.json`, JSON.stringify(issues, null, 1))
     await ctx.close()
     expect(issues, issues.map((i) => `${i.where} · ${i.kind} · ${i.detail}`).join('\n')).toEqual([])
   })
