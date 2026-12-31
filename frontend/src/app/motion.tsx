@@ -2,6 +2,7 @@ import { Component, createContext, useCallback, useContext, useEffect, useLayout
 import { createPortal } from 'react-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { goBack, histIdx } from './history'
 
 // Nhịp chuyển động dùng chung. Thời lượng cho CSS nằm ở đầu global.css (--t-*), sửa thì sửa cả hai.
 /** Khung đang đóng được giữ lại chừng này để chạy hết hiệu ứng (dài hơn mọi hiệu ứng đóng, gồm cả Drawer của antd). */
@@ -175,13 +176,10 @@ function dissolve(el: HTMLElement, g: HTMLElement): Run {
   }
 }
 
-/** Vị trí trong lịch sử của app; 0 là màn đầu tiên, không còn gì để quay lại. */
-const histIdx = () => (window.history.state as { idx?: number } | null)?.idx ?? 0
-
 /** Quay lại màn trước. App mở thẳng vào màn này (từ thông báo, đường dẫn) thì không có màn trước: về Trang chủ. */
 export function useBack() {
   const nav = useNavigate()
-  return () => (histIdx() > 0 ? nav(-1) : nav('/', { replace: true }))
+  return () => (histIdx() > 0 ? goBack(nav) : nav('/', { replace: true }))
 }
 
 /** Vùng nội dung của app: đổi màn thì trượt (điện thoại) hoặc tan dần (máy tính) và về đầu trang; bấm quay lại thì về đúng chỗ đang xem. `tabs`: đường dẫn của thanh dưới, theo thứ tự. */
@@ -228,18 +226,22 @@ export function Stage({ tabs, children }: { tabs: string[]; children: ReactNode 
     el.style.pointerEvents = 'none'
     document.documentElement.dataset.hold = '1'
     const end = performance.now() + 120
-    let calm = 0
+    let calm = 0, late: ReturnType<typeof setTimeout>
     const f = () => {
       const busy = qc.isFetching({ predicate: (q) => q.state.status === 'pending' }) > 0
       calm = busy ? 0 : calm + 1
       if (calm < 2 && performance.now() < end) { raf.current = requestAnimationFrame(f); return }
+      clearTimeout(late)
       el.style.opacity = el.style.pointerEvents = ''
       ghost.current = null
       const r = run.current = page ? slide(page, g, ...kind(from, back)) : dissolve(el, g)
       setTimeout(() => { if (run.current === r) delete document.documentElement.dataset.hold }, 200) // nút nổi hiện lại khi màn đã gần vào chỗ
+      // Máy đang vuốt quay lại hoặc vừa bị ẩn có thể ngưng hiệu ứng giữa chừng: quá giờ thì tự dọn, không để màn bị khóa bấm
+      setTimeout(() => { if (run.current === r) stop() }, SLIDE + 500)
       Promise.all(r.list.map((a) => a.finished)).then(() => { if (run.current === r) stop() }, () => { /* bị lần đổi màn sau chen ngang */ })
     }
     raf.current = requestAnimationFrame(f)
+    late = setTimeout(() => { if (ghost.current === g) stop() }, 700)
   }
   useEffect(() => stop, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

@@ -1,7 +1,8 @@
 import { CloseOutlined } from '@ant-design/icons'
-import { Input, Modal } from 'antd'
+import { Input } from 'antd'
+import { Modal } from './Modal'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useGo } from '../app/history'
 import { useAuth, type Feature } from '../app/auth'
 import { focusSoon } from '../app/grabKeyboard'
 import { unaccent } from '../utils/format'
@@ -15,7 +16,7 @@ export function openFeature(nav: (p: string) => void, f: Feature) {
 /** Ô "Nhập mã" + Ctrl+K: gõ 1101 + Enter mở thẳng màn; gõ chữ tìm theo tên (không dấu). */
 export function FeatureSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { features } = useAuth()
-  const nav = useNavigate()
+  const nav = useGo()
   const mobile = useMobile()
   const [q, setQ] = useState('')
   const [idx, setIdx] = useState(0)

@@ -239,7 +239,7 @@ func putProduct(ctx context.Context, tx pgx.Tx, uid, id int64, v *productIn) (in
 		if id > 0 {
 			return 0, platform.BadRequest("Nhập mã hàng")
 		}
-		if v.Code, err = platform.NextCode(ctx, tx, "SP", 5); err != nil {
+		if v.Code, err = platform.FreeCode(ctx, tx, "SP", 5, "sl_product", "sl_sku", "wh_item"); err != nil {
 			return 0, err
 		}
 	}

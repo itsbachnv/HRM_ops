@@ -24,7 +24,7 @@ Các màn 2004, 2006, 2007, 2011 lúc đầu bị ẩn. Chúng tự hiện khi c
 
 ## Làm một lần lúc đầu
 
-1. **Kho (1717).** Tạo kho, rồi thêm ít nhất một khu hoặc kệ trong kho. Kho chưa có khu nào thì không nhập hàng được.
+1. **Kho (1717).** Tạo kho, mã để trống thì máy tự đặt. Kho nhỏ không cần chia kệ: hàng nhập được cất thẳng vào kho. Muốn quản theo chỗ thì thêm khu, kệ, lúc nào cũng được.
 2. **Sản phẩm (2003).** Có ba cách:
    - **Thêm sản phẩm**: khai từng cái.
    - **Lấy từ kho**: chuyển mặt hàng kho đã có thành sản phẩm bán, sau đó điền giá.

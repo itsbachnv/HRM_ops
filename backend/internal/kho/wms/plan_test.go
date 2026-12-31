@@ -225,3 +225,18 @@ func TestNextCode(t *testing.T) { // Warehouse Structure R16
 		t.Error("bỏ qua mã đã dùng:", got)
 	}
 }
+
+func TestBareWarehouse(t *testing.T) { // Goods Receipts R28, R29: kho chưa chia nhỏ thì chính kho là vị trí lá
+	it := &itemT{ID: 1, Code: "A", Volume: 1}
+	s := newSpace([]*unitT{{ID: 1, Kind: "ROOT", Code: "K", Active: true, Cap: 10}})
+	if u, _ := s.putaway(s.leaves(1, false), stockT{Item: it, Qty: 4}, modes{Volume: "BLOCK"}, 0); u == nil || u.ID != 1 {
+		t.Fatal("phải cất thẳng vào kho")
+	}
+	if u, _ := s.putaway(s.leaves(1, false), stockT{Item: it, Qty: 11}, modes{Volume: "WARN"}, 0); u != nil {
+		t.Fatal("tự xếp không được vượt sức chứa của kho")
+	}
+	s = newSpace([]*unitT{{ID: 1, Kind: "ROOT", Code: "K", Active: true}, {ID: 2, Parent: 1, Kind: "AREA", Code: "NHAN", Active: true}})
+	if ls := s.leaves(1, false); len(ls) != 1 || ls[0].ID != 2 {
+		t.Fatal("có khu thì cất vào khu, không cất vào gốc kho")
+	}
+}

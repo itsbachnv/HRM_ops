@@ -1,4 +1,5 @@
-import { Alert, App, Button, Checkbox, Empty, Input, Modal, Popconfirm, Segmented, Select, Space, Spin, Table, Tag } from 'antd'
+import { Alert, App, Button, Checkbox, Empty, Input, Popconfirm, Segmented, Select, Space, Spin, Table, Tag } from 'antd'
+import { Modal } from '../../components/Modal'
 import { PlusOutlined, SaveOutlined, TeamOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'

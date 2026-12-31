@@ -1,9 +1,9 @@
 import { BellOutlined, CloseOutlined } from '@ant-design/icons'
 import { App, Button, Switch } from 'antd'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/auth'
 import { pushAsked, pushDismiss, pushOff, pushOn, usePushState } from './pushClient'
+import { useGo } from '../../app/history'
 
 const HELP = {
   install: 'Trên iPhone: bấm Chia sẻ, chọn “Thêm vào MH chính”, rồi mở app từ màn hình chính để bật thông báo.',
@@ -52,7 +52,7 @@ export function PushSwitch() {
 
 /** Bấm vào thông báo khi app đang mở sẵn: chuyển tới đúng cuộc trò chuyện. */
 export function PushOpen() {
-  const nav = useNavigate()
+  const nav = useGo()
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
     const f = (e: MessageEvent) => { const u = e.data?.open; if (typeof u === 'string' && /^\/(?!\/)/.test(u)) nav(u) }

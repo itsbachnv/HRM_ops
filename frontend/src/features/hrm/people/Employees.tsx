@@ -1,4 +1,5 @@
-import { App, Alert, Button, Modal, Table } from 'antd'
+import { App, Alert, Button, Table } from 'antd'
+import { Modal } from '../../../components/Modal'
 import { CopyOutlined, UserAddOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'

@@ -742,6 +742,11 @@ Dùng chung ở `app/motion.tsx`, thời lượng ở đầu `global.css` (`--t-
 - Bàn phím điện thoại (`chat/keyboard.ts`): Safari báo cỡ mới muộn, nên khung chat co ngay theo chiều cao bàn phím lần trước rồi chỉnh lại. Ô nhập nhận con trỏ với `preventScroll` để Safari không đẩy trang. Sau phòng luôn có nền trắng `.ch-back`.
 - Bảng thao tác với tin (`chat/Menu.tsx`) mở ngay dưới ngón tay đang giữ, nên chỉ nhận cú chạm bắt đầu sau khi bảng mở; cú bấm điện thoại tự phát lúc nhấc tay bị bỏ qua.
 - Đổi màn thì về đầu trang; bấm quay lại thì về đúng chỗ đang xem.
+- **Bấm quay lại** (nút lùi Android, vuốt mép iPhone, nút lùi trình duyệt) theo một luật chung ở `frontend/src/app/history.ts`:
+  - Đang mở form, hộp thoại, khung trượt, ảnh to: đóng khung trên cùng, vẫn ở màn đang làm. Form đang sửa dở mà có hỏi lại thì vẫn hỏi. Khung mới viết phải dùng `Popup`, `Sheet`, `SideDrawer`, `components/Modal`, hoặc tự gọi `useBackClose`.
+  - Không mở gì: về màn trước đúng một nấc. Chi tiết nằm trên đường dẫn (`?id=`, `?doc=`…) mở, đóng bằng `useSubs()`, không tự `setSp`: đóng mà thay tại chỗ sẽ để lại nấc trùng, bấm quay lại màn đứng yên.
+  - App trên điện thoại mở thẳng vào một màn (từ thông báo) có sẵn Trang chủ phía sau, không văng khỏi app.
+- Một màn gặp lỗi thì chỉ màn đó báo lỗi, vẫn quay lại và sang tab khác được.
 - Máy bật "Giảm chuyển động" thì tắt hết. Kiểm tra: `npx playwright test --project=motion`.
 
 ### 7.10 Bộ nhận diện trắng – xanh dương
@@ -1478,6 +1483,9 @@ Hướng dẫn sử dụng: `docs/huong-dan-ban-hang.md`.
 - **Đơn bán (2010)**: báo giá → chốt (giữ hàng) → giao nhiều đợt. Kho trừ và công nợ tăng khi giao. Vượt hạn mức nợ thì chờ duyệt.
 - **Bán tại quầy (2004)**: kho trừ khi thu tiền. Mỗi đơn có số `rev`; hai máy cùng sửa thì máy sau nhận 409 và tải lại. Món đã gửi pha chế bị khóa, bớt phải có lý do.
 - **Kho**: bán hàng sinh phiếu xuất kho thật (`wh_doc.sale_id`), theo lô gần hết hạn trước; phiếu này không sửa, xóa tay ở 1713. Trả hàng sinh phiếu nhập lại.
+- **Mã tự đặt**: mã mặt hàng, mã kho, mã sản phẩm để trống thì máy tự đặt (`VT`, `KHO`, `SP`), bỏ qua mã đã có người tự đặt.
+- **Kho chưa chia khu, kệ** (theo nfactory, R28, R29): chính kho là chỗ cất. Phiếu nhập tự đặt mọi dòng vào kho, tự xếp chỗ vẫn chạy và vẫn tính sức chứa của kho; kiểm kê, nhập tồn từ Excel (để trống mã vị trí) cũng dùng được. Thêm khu, kệ sau thì hàng cũ nằm lại ở kho, 1717 nhắc số lô chưa lên kệ, đưa lên kệ bằng phiếu chuyển (1714). Còn phiếu đang mở cất thẳng vào kho thì chưa cho chia.
+- **Chọn lại mặt hàng đã có trong phiếu**: cộng thêm 1 vào dòng cũ. Cần dòng riêng (lô khác, chỗ khác) thì bấm nút chép dòng.
 - Gửi lặp không tạo chứng từ trùng (`client_key`). Phiếu thu, trả hàng không xóa.
 - Chưa phát hành hóa đơn điện tử (chỉ ghi lại số), chưa bán được khi mất mạng.
 

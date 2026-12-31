@@ -17,6 +17,7 @@ import { useChatLive } from './socket'
 import { Thread } from './Thread'
 import type { Hit, Room, Tile } from './types'
 import { Avatar, TeamIcon, when } from './ui'
+import { goBack } from '../../app/history'
 
 const FILTERS: [Filter, string][] = [['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['wait', 'Chờ nhận'], ['team', 'Đội'], ['dm', 'Cá nhân']]
 
@@ -65,7 +66,7 @@ export function ChatPage() {
       go(r.id)
     } catch (e: any) { message.error(e.message) }
   }
-  const back = () => { setInfo(false); if ((loc.state as any)?.list) nav(-1); else nav('/f/2101', { replace: true }) }
+  const back = () => { setInfo(false); if ((loc.state as any)?.list) goBack(nav); else nav('/f/2101', { replace: true }) }
 
   // Bấm thông báo lúc đang soạn tin mới hoặc xem thông tin phòng: đóng khung đó lại, nếu không nó che phòng vừa mở
   useEffect(() => { setCompose(false); shut() }, [loc.key]) // eslint-disable-line react-hooks/exhaustive-deps

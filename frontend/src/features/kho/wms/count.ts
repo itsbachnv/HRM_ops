@@ -61,8 +61,9 @@ export function groupsOf(units: Unit[], d: CountData) {
   const at = (u: Unit): CountState => { const s = empty.has(u.id) ? cellState(of.get(u.id) ?? [], empty.get(u.id)!) : 'off'; state.set(u.id, s); return s }
   const groups: Group[] = []
   for (const u of units) {
-    if (u.kind === 'ROOT' || u.kind === 'CELL') continue
+    if (u.kind === 'CELL') continue
     const inner = kids.get(u.id) ?? []
+    if (u.kind === 'ROOT' && inner.length && !u.own && !empty.has(u.id)) continue // kho chưa chia nhỏ, hoặc còn hàng chưa lên kệ, thì chính kho là một chỗ đếm
     if (u.kind === 'AREA' && inner.length) continue
     const cells = (u.kind === 'RACK' ? inner.filter((c) => !kids.get(c.id)?.length) : [u]).filter((c) => c.open || c.lots || empty.has(c.id))
     if (!cells.length) continue

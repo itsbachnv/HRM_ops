@@ -15,6 +15,7 @@ import { LotTable } from './LotTable'
 import { PlaceDetail } from './Places'
 import { ScanBar } from './Scan'
 import { childrenOf, docCode, docPath, has, isExpired, ITEM_KIND, q4, useLots, useSites, useTree } from './wh'
+import { useSubs } from '../../../app/history'
 
 type Row = { id: number; code: string; name: string; unit: string; kind: string; category: string | null; min_stock: number | null; max_stock: number | null; total: number; booked: number; available: number; value: number; lots: number; places: string; expiry_date: string | null }
 type Move = { id: number; at: string; kind: string; qty: number; unit_code: string; site: string; lot_no: string; doc_id: number | null; count_id: number | null; doc_code: string | null; partner: string | null; user: string; balance: number; unit: string }
@@ -26,7 +27,7 @@ export function StockPage() {
   const { message } = App.useApp()
   const mobile = useMobile()
   const nav = useNavigate()
-  const [sp, setSp] = useSearchParams()
+  const [sp] = useSearchParams(), steps = useSubs()
   const [view, setView] = useState('item')
   const [site, setSite] = useState<number | undefined>()
   const [kw, setKw] = useState('')
@@ -39,7 +40,7 @@ export function StockPage() {
   const lots = useLots({ site_id: site, kw: find, expiry: f === 'low' ? '' : f }, view === 'lot')
   const rows = (q.data ?? []).filter((r) => (!kw || has(kw, r.code, r.name, r.category, r.places)) && (f !== 'low' || low(r)) && (f !== 'expired' || isExpired(r.expiry_date)))
   const u = Number(sp.get('u')) || 0
-  const setU = (id: number | null) => setSp(id ? { u: String(id) } : {}, { replace: !!u })
+  const setU = (id: number | null) => (id ? steps.open({ u: String(id) }, { replace: !!u }) : steps.close())
   const scan = async (code: string) => {
     const r = await api.get<{ kind: string; data: any }>('/wh/scan' + qs({ code, site_id: site }))
     if (r.kind === 'unit') { setU(r.data.id); return `Vị trí ${r.data.code}` }

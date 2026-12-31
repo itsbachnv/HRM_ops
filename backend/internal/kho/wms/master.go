@@ -122,7 +122,7 @@ func (s *Service) items(w http.ResponseWriter, r *http.Request) error {
 func putItem(ctx context.Context, tx pgx.Tx, id int64, v *itemInput, uid int64) (int64, string, error) {
 	var err error
 	if v.Code == "" && id == 0 {
-		if v.Code, err = platform.NextCode(ctx, tx, "VT", 5); err != nil {
+		if v.Code, err = platform.FreeCode(ctx, tx, "VT", 5, "wh_item"); err != nil {
 			return 0, "", err
 		}
 	}
@@ -270,7 +270,7 @@ func (s *Service) saveSite(w http.ResponseWriter, r *http.Request) error {
 		if id == 0 {
 			var err error
 			if v.Code == "" {
-				if v.Code, err = platform.NextCode(ctx, tx, "KHO", 2); err != nil {
+				if v.Code, err = platform.FreeCode(ctx, tx, "KHO", 2, "wh_site"); err != nil {
 					return err
 				}
 			}

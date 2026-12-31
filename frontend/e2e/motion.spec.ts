@@ -161,9 +161,12 @@ test('điện thoại: đổi tab trượt liền nhau theo thứ tự tab, than
 
 test('các màn trên thanh dưới được tải trước lúc rảnh, bấm vào không phải tải thêm gói', async ({ browser }) => {
   const page = await phone(browser, { serviceWorkers: 'block' })
-  await page.waitForTimeout(4000)
-  const late: string[] = []
-  page.on('request', (r) => { if (/\/assets\/.*\.js/.test(r.url())) late.push(r.url()) })
+  // Tải nền lấy lần lượt mọi màn được phép: chờ đến khi 1,5 giây không còn gói nào mới, nếu không sẽ bắt nhầm gói của màn khác
+  let late: string[] = [], last = Date.now()
+  page.on('request', (r) => { if (/\/assets\/.*\.js/.test(r.url())) { late.push(r.url()); last = Date.now() } })
+  await page.waitForTimeout(2500)
+  await expect.poll(() => Date.now() - last, { timeout: 40_000 }).toBeGreaterThan(1500)
+  late = []
   for (const t of ['Công việc', 'Chấm công']) { await page.locator('.m-tabbar').getByText(t, { exact: true }).tap(); await page.waitForTimeout(500) }
   expect(late).toEqual([])
   await page.context().close()

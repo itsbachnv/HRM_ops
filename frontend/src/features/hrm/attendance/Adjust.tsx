@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Empty, Form, Input, Modal, Segmented, Select, Space, Table, Tag, TimePicker } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Form, Input, Segmented, Select, Space, Table, Tag, TimePicker } from 'antd'
+import { Modal } from '../../../components/Modal'
 import { NumInput } from '../../../components/NumInput'
 import { PlusOutlined } from '@ant-design/icons'
 import { Popup, SideDrawer } from '../../../components/Popup'

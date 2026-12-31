@@ -31,6 +31,28 @@ func NextCode(ctx context.Context, q Querier, prefix string, width int) (string,
 	return fmt.Sprintf("%s%0*d", prefix, width, n), nil
 }
 
+// FreeCode như NextCode nhưng bỏ qua mã người dùng đã tự đặt. Bỏ qua ngay trong một lần gọi: nếu để báo trùng rồi
+// giao dịch hủy thì số đếm cũng lùi lại, lần sau vẫn trùng. tables là tên bảng viết sẵn trong code.
+func FreeCode(ctx context.Context, q Querier, prefix string, width int, tables ...string) (string, error) {
+next:
+	for {
+		code, err := NextCode(ctx, q, prefix, width)
+		if err != nil {
+			return "", err
+		}
+		for _, t := range tables {
+			var used bool
+			if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+t+` WHERE lower(code) = lower($1))`, code).Scan(&used); err != nil {
+				return "", err
+			}
+			if used {
+				continue next
+			}
+		}
+		return code, nil
+	}
+}
+
 // Audit ghi nhật ký thao tác (lỗi ghi log không chặn nghiệp vụ).
 func Audit(ctx context.Context, q Querier, userID int64, feature, action, entity string, entityID any, oldData, newData any, ip string) {
 	toJSON := func(v any) any {

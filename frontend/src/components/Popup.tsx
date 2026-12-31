@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLockScroll } from 'antd-mobile/es/utils/use-lock-scroll'
 import { Drawer, type DrawerProps } from 'antd'
 import { Keep, useClosing } from '../app/motion'
+import { useBackClose } from '../app/history'
 
 type Props = { visible?: boolean; onMaskClick?: () => void; className?: string; bodyClassName?: string; bodyStyle?: CSSProperties; children: ReactNode }
 
@@ -19,6 +20,7 @@ function Layer({ onMaskClick, className = '', bodyClassName = '', bodyStyle, chi
   const body = useRef<HTMLDivElement>(null)
   // Đang đóng thì Enter hay phím Tab cũng không còn tác dụng, tránh lưu hai lần
   useEffect(() => { if (body.current) body.current.inert = out }, [out])
+  useBackClose(!out && !!onMaskClick, () => onMaskClick?.())
   useLockScroll(body, out ? false : 'strict')
   return createPortal(
     // Sự kiện React đi xuyên portal: chặn lại để bấm trong khung không thành bấm vào dòng đang chứa nó
@@ -31,5 +33,6 @@ function Layer({ onMaskClick, className = '', bodyClassName = '', bodyStyle, chi
 /** Form trượt từ phải (máy tính), mở theo điều kiện trong `<Keep>`. */
 export function SideDrawer(p: Omit<DrawerProps, 'open'>) {
   const out = useClosing()
+  useBackClose(!out, () => p.onClose?.({} as any))
   return <Drawer {...p} open={!out} rootClassName={out ? 'leaving' : undefined} />
 }

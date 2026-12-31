@@ -23,7 +23,7 @@ export type Site = { id: number; code: string; name: string; kind: string; manag
 export type Unit = {
   id: number; parent_id: number | null; kind: 'ROOT' | 'AREA' | 'RACK' | 'CELL'; code: string; name: string; capacity: number | null; max_kg: number | null; length: number | null; width: number | null; height: number | null
   rack_kind: string | null; sections: number | null; section_w: number | null; depth: number | null; levels: number | null; rack_h: number | null; per_level: number | null; deep: number | null
-  section_no: number | null; level_no: number | null; slots: number; note: string | null; is_active: boolean; leaf: boolean; open: boolean; room: number; m3: number; kg: number; used: number; lots: number; unknown: number
+  section_no: number | null; level_no: number | null; slots: number; note: string | null; is_active: boolean; leaf: boolean; open: boolean; room: number; m3: number; kg: number; used: number; lots: number; /** Số lô nằm ngay ở đây, không tính bên trong */ own?: number; unknown: number
   items: number[]; taken: number[]
 }
 export type Lot = {

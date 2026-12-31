@@ -1,4 +1,5 @@
-import { App, Button, Form, Input, Modal } from 'antd'
+import { App, Button, Form, Input } from 'antd'
+import { Modal } from '../../components/Modal'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'

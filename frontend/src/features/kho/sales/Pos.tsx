@@ -16,6 +16,7 @@ import { useBill, useRefresh } from './Detail'
 import { newKey } from './OrderForm'
 import { Bill80 } from './Paper80'
 import { CustomerPick, fromBill, lineBody, LineSheet, mustAsk, newLine, Picker, ShopSelect, Step, useCatalog, useIndex, useShop, type Shop } from './sell'
+import { useBackClose } from '../../../app/history'
 
 type Ticket = { id: number; code: string; rev: number; table_id: number | null; label: string; customer_id: number | null; customer: string | null; promo_id: number | null; discount: number; points_used: number; note: string; total: number; created_at: string; created_by: string; lines: any[] }
 type Shift = { id: number; opened_at: string; open_cash: number; cash: number; bank: number; bills: number }
@@ -90,6 +91,8 @@ function Till({ shop, list, choose }: { shop: Shop; list: Shop[]; choose: (v: nu
   const kill = useMutation({ mutationFn: () => api.post(`/sales/pos/${c.id}/void`, { note }), onSuccess: () => { message.success('Đã hủy đơn'); setNote(''); refresh(); clear() }, onError: (e: any) => { message.error(e.message) } })
 
   const changed = !c.id || JSON.stringify(c.lines.map(lineBody)) !== JSON.stringify((tickets.find((x) => x.id === c.id)?.lines ?? []).map((l) => lineBody(fromBill(l, by))))
+  const toTables = () => { if (c.id && !changed) setC(empty()); setView('tables') }
+  useBackClose(on('ban') && view === 'sell', toTables)
   const pay = () => (on('ca') && !shift ? setSheet('open') : setSheet('pay'))
   const busy = send.isPending
   const cart = <div className="ps-cart">
@@ -109,7 +112,7 @@ function Till({ shop, list, choose }: { shop: Shop; list: Shop[]; choose: (v: nu
   return (
     <div className={'ps' + (mobile ? ' m' : '')}>
       <PageHeader code="2004" title="Bán tại quầy" actions={<><ShopSelect list={list} value={shop.id} onChange={choose} />
-        {on('ban') && view === 'sell' && <Button icon={<ArrowLeftOutlined />} onClick={() => { if (c.id && !changed) setC(empty()); setView('tables') }} data-testid="ps-tables">Sơ đồ bàn</Button>}
+        {on('ban') && view === 'sell' && <Button icon={<ArrowLeftOutlined />} onClick={toTables} data-testid="ps-tables">Sơ đồ bàn</Button>}
         {!on('ban') && loose.length > 0 && <Button icon={<UnorderedListOutlined />} onClick={() => setView(view === 'sell' ? 'tables' : 'sell')} data-testid="ps-held">Đơn treo ({loose.length})</Button>}
         {on('ca') && <Button icon={<ClockCircleOutlined />} type={shift ? 'default' : 'primary'} onClick={() => setSheet(shift ? 'shift' : 'open')} data-testid="ps-shift">{shift ? `Ca từ ${dayjs(shift.opened_at).format('HH:mm')}` : 'Mở ca'}</Button>}</>} />
       {(cq.error || pq.error) && <Alert type="error" showIcon message={((cq.error ?? pq.error) as any).message} style={{ marginBottom: 10 }} />}

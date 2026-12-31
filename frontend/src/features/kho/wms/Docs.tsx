@@ -15,6 +15,7 @@ import { DocForm } from './DocForm'
 import { ImportSheet } from './Excel'
 import { FROM, NEXT, useMay, useSteps, type Step } from './steps'
 import { CODE, DOC_NAME, has, REF, STATUS, StatusOf, useSites, type DocHead, type Kind, type Status } from './wh'
+import { useSubs } from '../../../app/history'
 
 const DESC: Record<Kind, string> = {
   IN: 'Hàng vào kho: nháp, gửi duyệt, duyệt, hoàn tất. Tồn kho chỉ tăng khi phiếu hoàn tất.',
@@ -30,7 +31,7 @@ function DocsPage({ kind }: { kind: Kind }) {
   const code = CODE[kind]
   const may = useMay(kind)
   const steps = useSteps(kind)
-  const [sp, setSp] = useSearchParams()
+  const [sp] = useSearchParams(), subs = useSubs()
   const [site, setSite] = useState<number | undefined>()
   const [status, setStatus] = useState<Status | ''>('')
   const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null)
@@ -46,7 +47,7 @@ function DocsPage({ kind }: { kind: Kind }) {
   const count = (s: Status) => all.filter((d) => d.status === s).length
   // Phiếu đang mở nằm trên đường dẫn: mở từ mã quét, từ sổ kho, và bấm quay lại là đóng
   const at = sp.get('doc')
-  const open = (id: number | 'new' | null, replace = false) => setSp((o) => { const n = new URLSearchParams(o); if (id) n.set('doc', String(id)); else n.delete('doc'); return n }, { replace: replace || !id })
+  const open = (id: number | 'new' | null, replace = false) => { const n = new URLSearchParams(sp); if (id) { n.set('doc', String(id)); subs.open(n, { replace }) } else { n.delete('doc'); subs.close(n) } }
   const picked = all.filter((d) => keys.includes(d.id))
   const go = (step: Step, docs: DocHead[]) => steps.mutate({ step, docs }, { onSuccess: (r) => { if (r) setKeys([]) } })
   const board = view === 'board' && !mobile

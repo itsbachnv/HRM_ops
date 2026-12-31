@@ -313,10 +313,11 @@ func (s *space) rackCode(u *unitT) string {
 }
 
 // leaves: các vị trí nhận hàng dưới root. Có kệ thì chỉ lấy ô kệ; khu nhận hàng, chờ kiểm… chỉ tự xếp khi không có kệ nào.
+// leaves: ô kệ trước; không có kệ thì mọi vị trí không chia nhỏ. Kho chưa chia gì thì chính kho là chỗ cất (nfactory: bareWarehouse).
 func (s *space) leaves(root int64, racksOnly bool) []*unitT {
 	var racks, other []*unitT
 	for _, u := range s.units {
-		if u.kids > 0 || u.Kind == "ROOT" || u.Kind == "RACK" || !s.open(u) || !s.under(u, root) {
+		if u.kids > 0 || u.Kind == "RACK" || !s.open(u) || !s.under(u, root) {
 			continue
 		}
 		if s.inRack(u) {

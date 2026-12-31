@@ -139,7 +139,7 @@ func openCount(ctx context.Context, tx pgx.Tx, id int64) (*countT, error) {
 func addPlaces(ctx context.Context, tx pgx.Tx, c *countT, units []int64) error {
 	if len(units) > 0 {
 		var bad string
-		err := tx.QueryRow(ctx, `SELECT COALESCE(u.code, 'này') FROM unnest($1::bigint[]) x LEFT JOIN wh_unit u ON u.id = x WHERE u.id IS NULL OR u.site_id <> $2 OR EXISTS (SELECT 1 FROM wh_unit k WHERE k.parent_id = u.id) LIMIT 1`, units, c.Site).Scan(&bad)
+		err := tx.QueryRow(ctx, `SELECT COALESCE(u.code, 'này') FROM unnest($1::bigint[]) x LEFT JOIN wh_unit u ON u.id = x WHERE u.id IS NULL OR u.site_id <> $2 OR EXISTS (SELECT 1 FROM wh_unit k WHERE k.parent_id = u.id) AND NOT (u.kind = 'ROOT' AND EXISTS (SELECT 1 FROM wh_lot b WHERE b.unit_id = u.id AND b.total > 0)) LIMIT 1`, units, c.Site).Scan(&bad)
 		if err == nil {
 			return platform.BadRequest("Vị trí %s không chọn để đếm được, tải lại trang rồi chọn lại", bad)
 		} else if err != pgx.ErrNoRows {

@@ -152,7 +152,15 @@ func putUnit(ctx context.Context, tx pgx.Tx, id int64, v *unitInput) (int64, []s
 		if pk == "CELL" && v.Rack {
 			return 0, nil, platform.BadRequest("Không đặt kệ trong ô của kệ khác")
 		}
-		if busy {
+		if pk == "ROOT" { // hàng cất thẳng vào kho lúc chưa có kệ thì ở lại đó, chờ phiếu chuyển đưa lên kệ; chỉ chặn khi còn phiếu đang mở
+			var open bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wh_doc_line l JOIN wh_doc d ON d.id = l.doc_id WHERE l.unit_id = $1 AND d.status <> 'DONE')`, v.Parent).Scan(&open); err != nil {
+				return 0, nil, err
+			}
+			if open {
+				return 0, nil, platform.Conflict("Còn phiếu đang mở cất hàng thẳng vào kho. Hoàn tất hoặc xóa phiếu đó rồi mới chia kho thành kệ, khu")
+			}
+		} else if busy {
 			return 0, nil, platform.Conflict("Vị trí cha đang chứa hàng hoặc có phiếu đang mở, chuyển hàng đi trước khi chia nhỏ")
 		}
 		v.kind = "AREA"
@@ -542,6 +550,7 @@ func (s *Service) unitTree(w http.ResponseWriter, r *http.Request) error {
 		Kg       float64  `json:"kg"`
 		Used     int      `json:"used"`
 		Lots     int      `json:"lots"`
+		Own      int      `json:"own"` // số lô nằm ngay ở vị trí này, không tính bên trong
 		Unknown  int      `json:"unknown"` // số lô chưa khai quy cách hay m³ nên chưa tính vào %
 		Items    []int64  `json:"items"`
 		Taken    []int    `json:"taken"` // các chỗ đang có hàng
@@ -568,7 +577,8 @@ func (s *Service) unitTree(w http.ResponseWriter, r *http.Request) error {
 		if m == nil {
 			continue
 		}
-		u.M3, u.Kg, u.Leaf, u.Open = round4(sp.m3[u.ID]), round4(sp.kg[u.ID]), m.kids == 0 && u.Kind != "ROOT" && u.Kind != "RACK", sp.open(m)
+		u.M3, u.Kg, u.Leaf, u.Open = round4(sp.m3[u.ID]), round4(sp.kg[u.ID]), m.kids == 0 && u.Kind != "RACK", sp.open(m)
+		u.Own = len(sp.at[u.ID])
 		if u.Room = m.Cap; u.Kind == "ROOT" || u.Kind == "AREA" && m.kids > 0 {
 			u.Room = round4(sp.branchCap(u.ID))
 			if u.Room == 0 {

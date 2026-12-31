@@ -21,6 +21,7 @@ import type { Product } from './calc'
 import { noPrice, priceText, ProductDetail, productTag, stockOf } from './ProductDetail'
 import { KIND, q3, useShops } from './sell'
 import { combos } from './variant'
+import { useSubs } from '../../../app/history'
 
 type StockItem = { id: number; code: string; name: string; unit: string; kind: string; tracking: string; used: boolean }
 type Data = { products: Product[]; items: StockItem[] }
@@ -38,12 +39,12 @@ export function ProductsPage() {
   const [sheet, setSheet] = useState<'excel' | 'stock' | 'print' | null>(null)
   const [keys, setKeys] = useState<number[]>([])
   const [view, setView] = useView('2003')
-  const [sp, setSp] = useSearchParams()
+  const [sp] = useSearchParams(), steps = useSubs()
   const all = q.data?.products ?? []
   const rows = useMemo(() => all.filter((p) => (!kind || (kind === 'OFF' ? !p.is_active : p.kind === kind && p.is_active)) && (!kw || has(kw, p.code, p.name, p.category, ...p.skus.flatMap((s) => [s.code, s.barcode])))), [all, kind, kw])
   const fresh = (q.data?.items ?? []).filter((i) => !i.used)
   const add = can('2003', 'A')
-  const open = (n: number) => { setSp({ id: String(n) }); window.scrollTo(0, 0) }, back = () => setSp({}, { replace: true })
+  const open = (n: number) => { steps.open({ id: String(n) }); window.scrollTo(0, 0) }, back = () => steps.close()
   const at = all.find((p) => p.id === Number(sp.get('id'))), marked = at ? [at.id] : keys
   return (
     <div style={{ paddingBottom: mobile ? 76 : 0 }}>

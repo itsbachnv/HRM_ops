@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Form, Input, message, Modal, Space, Switch, Tag } from 'antd'
+import { Alert, Button, Form, Input, message, Space, Switch, Tag } from 'antd'
+import { Modal } from '../../components/Modal'
 import { DataTable } from '../../components/DataTable'
 import { useState } from 'react'
 import { api } from '../../api/client'

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import 'dayjs/locale/vi'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
+import { seedHistory } from './app/history'
 import { App } from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { AuthProvider } from './app/auth'
@@ -44,6 +45,8 @@ window.addEventListener('vite:preloadError', () => {
   sessionStorage.setItem('reloaded_at', String(Date.now()))
   location.reload()
 })
+
+seedHistory()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

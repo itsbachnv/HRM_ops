@@ -1,5 +1,5 @@
 import { Alert, App, AutoComplete, Button, DatePicker, Empty, Input, Popconfirm, Select, Spin } from 'antd'
-import { AimOutlined, DeleteOutlined, EnvironmentOutlined, PlusOutlined, PrinterOutlined, SplitCellsOutlined, TagOutlined } from '@ant-design/icons'
+import { AimOutlined, CopyOutlined, DeleteOutlined, EnvironmentOutlined, PlusOutlined, PrinterOutlined, SplitCellsOutlined, TagOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -90,7 +90,13 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
     set(kind === 'MOVE' && p.site_id && !v.to_site_id ? { ...p, to_site_id: p.site_id } : p)
   }
 
-  const spots = (useTree(edit && kind !== 'OUT' ? target : null, { open: 1, doc: doc?.id }).data ?? []).filter((u) => u.open && (u.kind === 'RACK' || u.kind === 'AREA'))
+  const tree = useTree(edit && kind !== 'OUT' ? target : null, { open: 1, doc: doc?.id }).data ?? []
+  // Kho chưa chia khu, kệ: chính kho là chỗ cất, dòng nào chưa có chỗ thì tự đặt vào kho
+  const bare = tree.find((u) => u.kind === 'ROOT' && u.leaf && u.open)
+  useEffect(() => {
+    if (bare && (kind === 'IN' || target !== v.site_id) && lines.some((l) => !l.unit_id)) put((ls) => ls.map((l) => (l.unit_id ? l : { ...l, unit_id: bare.id, unit_code: bare.code, slot_no: null })))
+  }, [bare?.id, lines, target]) // eslint-disable-line react-hooks/exhaustive-deps
+  const spots = tree.filter((u) => u.open && (u.kind === 'RACK' || u.kind === 'AREA'))
   /** Đề xuất chỗ cất cho các dòng chưa có vị trí. Chỉ định `root` (kệ, khu) mà dòng nào cũng có chỗ rồi thì xếp lại cả phiếu vào đó. */
   const auto_ = useMutation({
     mutationFn: async (root: number | undefined) => {
@@ -114,6 +120,15 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
     const n = perPlace(l), out: Line[] = []
     for (let left = l.qty ?? 0; left > 1e-6; left = round4(left - n)) out.push({ ...l, id: undefined, key: seq++, qty: round4(Math.min(n, left)), unit_id: null, unit_code: null, slot_no: null })
     put((ls) => ls.flatMap((x) => (x.key === l.key ? out : [x])))
+  }
+
+  /** Chọn lại hàng đã có trên phiếu thì cộng số lượng. Dòng đã ghi số lô thì giữ nguyên, vì có thể là lô khác. */
+  const addItem = (i: Item) => {
+    const at = now.current.find((l) => l.item_id === i.id && !l.lot_no.trim())
+    if (!at) return put((ls) => [...ls, lineOf(i)])
+    const qty = round4((at.qty ?? 0) + 1)
+    up(at.key, { qty })
+    message.success(`${i.code}: +1, thành ${q4(qty, i.unit)}`)
   }
 
   const addLots = (xs: { lot: Lot; qty: number; serials: string[] }[]) => put((ls) => {
@@ -218,11 +233,12 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
         <div className="row">
           {kind === 'IN' ? <div className="add">
             <Select size="large" showSearch value={null} placeholder="Thêm mặt hàng" style={{ flex: 1, minWidth: 0 }} filterOption={searchLabel} data-testid="wh-add-item" disabled={!v.site_id}
-              onChange={(x: number | null) => { const i = x && itemOf.get(x); if (i) put((ls) => [...ls, lineOf(i)]) }} notFoundContent={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có mặt hàng phù hợp với kho này" />}
+              onChange={(x: number | null) => { const i = x && itemOf.get(x); if (i) addItem(i) }} notFoundContent={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có mặt hàng phù hợp với kho này" />}
               options={items.filter((i) => i.is_active && (!site || i.kind === site.kind)).map((i) => ({ value: i.id, label: `${i.code} · ${i.name}`, search: `${i.code} ${i.name} ${i.barcode ?? ''}` }))} />
             {can('1718', 'A') && <Button size="large" icon={<PlusOutlined />} aria-label="Tạo mặt hàng mới" onClick={() => setNewItem(true)} />}
           </div> : <Button size="large" type="primary" ghost icon={<PlusOutlined />} disabled={!v.site_id} onClick={() => setLots(true)} data-testid="wh-add-lots">Chọn hàng trong kho</Button>}
-          {kind !== 'OUT' && <Button size="large" icon={<AimOutlined />} disabled={!lines.some((l) => !l.unit_id && l.qty) || !target} loading={auto_.isPending} onClick={() => auto_.mutate(undefined)} data-testid="wh-auto">Tự xếp chỗ</Button>}
+          {bare && <span className="small muted" style={{ alignSelf: 'center' }} data-testid="wh-bare">Kho chưa chia kệ, hàng được cất thẳng vào kho.</span>}
+          {kind !== 'OUT' && !bare && <Button size="large" icon={<AimOutlined />} disabled={!lines.some((l) => !l.unit_id && l.qty) || !target} loading={auto_.isPending} onClick={() => auto_.mutate(undefined)} data-testid="wh-auto">Tự xếp chỗ</Button>}
           {kind !== 'OUT' && spots.length > 0 && <Select size="large" showSearch value={null} placeholder="Xếp vào kệ, khu" style={{ flex: '1 1 150px', minWidth: 0 }} filterOption={searchLabel} disabled={!lines.some((l) => l.qty) || auto_.isPending} onChange={(x: number | null) => x && auto_.mutate(x)} data-testid="wh-into"
             options={spots.map((u) => ({ value: u.id, label: u.name !== u.code ? `${u.code} · ${u.name}` : u.code }))} />}
         </div>
@@ -236,6 +252,7 @@ function Form({ kind, doc, saved, onClose, onOpen }: { kind: Kind; doc: DocHead 
           <div key={l.key} className="wh-line" data-testid="wh-line">
             <div className="h"><span className="n">{i + 1}</span><div className="t"><b>{l.code}</b> {l.name}
               {kind !== 'IN' && <div className="small muted">{[l.lot_no && `Lô ${l.lot_no}`, l.expiry_date && `HSD ${fdate(l.expiry_date)}`, l.from_code && `ở ${l.from_code}`, l.available !== null && doc?.status !== 'DONE' && `dùng được ${q4(l.available, l.unit)}`].filter(Boolean).join(' · ')}{isExpired(l.expiry_date) && <b style={{ color: 'var(--bad)' }}> · Hết hạn</b>}</div>}</div>
+              {edit && kind === 'IN' && <Button type="text" icon={<CopyOutlined />} title="Thêm dòng cùng hàng: lô khác, chỗ khác" aria-label={`Thêm dòng cùng hàng với dòng ${i + 1}`} onClick={() => { const it = itemOf.get(l.item_id); if (it) put((ls) => ls.flatMap((x) => (x.key === l.key ? [x, lineOf(it, { unit_cost: l.unit_cost })] : [x]))) }} data-testid="wh-dup" />}
               {edit && <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa dòng ${i + 1}`} onClick={() => put((ls) => ls.filter((x) => x.key !== l.key))} />}</div>
             <div className="g">
               <label className="tv-l">Số lượng<NumInput disabled={!edit || (ser && kind !== 'IN')} min={0} precision={ser ? 0 : 4} addonAfter={l.unit} style={{ width: '100%' }} value={l.qty} onChange={(x) => up(l.key, { qty: x })} data-testid="wh-qty" /></label>

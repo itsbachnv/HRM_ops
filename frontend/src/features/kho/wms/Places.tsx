@@ -91,6 +91,7 @@ export function PlaceDetail({ unit: u, units, kids, onPick, actions }: { unit: U
       <dl className="wh-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {cells.length > 0 && <RackFace cells={cells} on={u.kind === 'CELL' ? u.id : null} onCell={onPick} />}
       {!rack && kids.length > 0 && <div className="wh-kids">{kids.map((k) => <button key={k.id} type="button" onClick={() => onPick(k)}><b>{k.code}</b><Fill u={k} /></button>)}</div>}
+      {u.kind === 'ROOT' && (u.leaf ? <div className="small muted">Kho chưa chia khu, kệ: hàng nhập được cất thẳng vào kho.</div> : !!u.own && <Alert type="info" showIcon style={{ marginTop: 10 }} message={`${u.own} lô còn nằm thẳng trong kho, chưa lên kệ. Lập phiếu chuyển ở 1714 để đưa vào khu, kệ.`} />)}
       <h4 style={{ margin: '16px 0 8px' }}>Hàng ở đây {lots.data ? `(${lots.data.length} lô)` : ''}</h4>
       <LotTable lots={lots.data ?? []} loading={lots.isFetching} />
     </div>
@@ -104,13 +105,13 @@ function SiteForm({ site, onClose, onSaved }: { site: Site | null; onClose: () =
   const [v, setV] = useState({ code: site?.code ?? '', name: site?.name ?? '', kind: site?.kind ?? 'RAW', manager_id: site?.manager_id ?? null, address: site?.address ?? '', note: site?.note ?? '', capacity: site?.capacity ?? null, is_active: site?.is_active ?? true })
   const save = useMutation({ mutationFn: () => (site ? api.put(`/wh/sites/${site.id}`, v) : api.post('/wh/sites', v)), onSuccess: (r: any) => { message.success('Đã lưu kho'); onSaved(r.id); onClose() }, onError: (e: any) => { message.error(e.message) } })
   const del = useMutation({ mutationFn: () => api.del(`/wh/sites/${site!.id}`), onSuccess: () => { message.success('Đã xóa kho'); onSaved(null); onClose() }, onError: (e: any) => { message.error(e.message) } })
-  const miss = !v.code.trim() ? 'Nhập mã kho' : !v.name.trim() ? 'Nhập tên kho' : ''
+  const miss = site && !v.code.trim() ? 'Nhập mã kho' : !v.name.trim() ? 'Nhập tên kho' : ''
   return (
     <Sheet title={site ? `Sửa kho ${site.code}` : 'Thêm kho'} onClose={onClose} footer={<>
       {site && can('1717', 'D') ? <Popconfirm title={`Xóa kho ${site.code}?`} okText="Xóa" cancelText="Không" onConfirm={() => del.mutate()}><Button danger icon={<DeleteOutlined />} aria-label="Xóa kho" style={{ flex: '0 0 56px' }} /></Popconfirm> : <Button onClick={onClose} style={{ flex: '0 0 84px' }}>Hủy</Button>}
       <Button type="primary" disabled={!!miss} loading={save.isPending} onClick={() => save.mutate()} data-testid="wh-site-save">{miss || 'Lưu kho'}</Button></>}>
       <div className="sl-2">
-        <label className="tv-l">Mã kho<Input size="large" maxLength={20} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} data-testid="wh-site-code" /></label>
+        <label className="tv-l">Mã kho<Input size="large" maxLength={20} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} placeholder={site ? '' : 'Tự đặt mã'} data-testid="wh-site-code" /></label>
         <label className="tv-l">Loại hàng chứa<Select size="large" style={{ width: '100%' }} value={v.kind} onChange={(x) => setV({ ...v, kind: x })} options={optionsOf(ITEM_KIND)} /></label>
       </div>
       <label className="tv-l">Tên kho<Input size="large" maxLength={200} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} data-testid="wh-site-name" /></label>
@@ -186,7 +187,7 @@ export function PlacePicker({ site, doc, item, not, onPick, onClose }: { site: n
   const units = useMemo(() => [...(tq.data ?? [])].sort(natural), [tq.data])
   const [kw, setKw] = useState('')
   const kids = useMemo(() => childrenOf(units), [units])
-  const areas = units.filter((u) => u.kind === 'AREA' && u.leaf && u.open)
+  const areas = units.filter((u) => (u.kind === 'AREA' || u.kind === 'ROOT') && u.leaf && u.open)
   const racks = units.filter((u) => u.kind === 'RACK' && u.open)
   const [tab, setTab] = useState<number | 'area' | 'map' | null>(null)
   const [scope, setScope] = useState<number | null>(null) // khu đang mở trên sơ đồ, trống = cả kho
@@ -200,7 +201,7 @@ export function PlacePicker({ site, doc, item, not, onPick, onClose }: { site: n
   const [cell, setCell] = useState<Unit | null>(null)
   const pick = (u: Unit) => (u.id === not ? undefined : u.kind === 'CELL' && u.slots > 1 ? setCell(u) : onPick(u, null))
   const t = unaccent(kw.trim())
-  const hits = t ? units.filter((u) => u.open && (u.kind === 'CELL' || (u.kind === 'AREA' && u.leaf)) && unaccent(`${u.code} ${u.name}`).includes(t)).slice(0, 40) : []
+  const hits = t ? units.filter((u) => u.open && (u.kind === 'CELL' || u.leaf) && unaccent(`${u.code} ${u.name}`).includes(t)).slice(0, 40) : []
   const List = ({ of }: { of: Unit[] }) => <div className="wh-kids">{of.map((u) => <button key={u.id} type="button" disabled={u.id === not} className={cell?.id === u.id ? 'on' : ''} onClick={() => pick(u)}><b>{u.code}</b>{item && u.items.includes(item) ? <Tag color="blue">Cùng mặt hàng</Tag> : null}<Fill u={u} /></button>)}{!of.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có vị trí phù hợp" />}</div>
   return (
     <Sheet title="Chọn chỗ cất" onClose={onClose} footer={cell ? <><Button style={{ flex: '0 0 110px' }} onClick={() => setCell(null)}>Ô khác</Button><Button type="primary" onClick={() => onPick(cell, null)} data-testid="wh-auto-slot">{cell.code} · tự chọn chỗ</Button></> : undefined}>

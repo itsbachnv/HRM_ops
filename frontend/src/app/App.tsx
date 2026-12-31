@@ -11,6 +11,7 @@ import { HomePage } from '../features/home/Home'
 import { CrudPage } from '../components/CrudView/CrudView'
 import { CUSTOM_SCREENS } from './routes'
 import { Stage } from './motion'
+import { ErrorBoundary } from './ErrorBoundary'
 import { preload } from './screen'
 import { pickTabs } from '../layout/pickTabs'
 import { useChatSocket } from '../features/chat/socket'
@@ -29,6 +30,12 @@ function FeatureRoute() {
   if (Custom) return <Custom />
   if (f.screen_type === 'META') return <CrudPage key={code} feature={code} title={f.name} />
   return <Result status="404" title="Chưa có màn hình" subTitle={`${code} · ${f.name}`} />
+}
+
+/** Một màn hỏng thì chỉ màn đó báo lỗi, vẫn quay lại hoặc sang tab khác được. */
+function Guarded() {
+  const { code } = useParams()
+  return <ErrorBoundary key={code}><FeatureRoute /></ErrorBoundary>
 }
 
 export function App() {
@@ -64,8 +71,8 @@ export function App() {
         {/* Một Suspense chung cho mọi màn: đang tải gói của màn mới thì giữ màn cũ, không nháy vòng xoay */}
         <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: 240 }}><Spin /></div>}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/f/:code" element={<FeatureRoute />} />
+          <Route path="/" element={<ErrorBoundary key="home"><HomePage /></ErrorBoundary>} />
+          <Route path="/f/:code" element={<Guarded />} />
           <Route path="*" element={<Result status="404" title="Không tìm thấy trang" />} />
         </Routes>
         </Suspense>

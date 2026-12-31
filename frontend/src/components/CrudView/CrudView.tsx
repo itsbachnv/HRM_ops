@@ -1,4 +1,5 @@
-import { App, Button, Col, Empty, Form, Input, Modal, Popconfirm, Row, Space, Spin, Table, Tabs, Tag, Upload } from 'antd'
+import { App, Button, Col, Empty, Form, Input, Popconfirm, Row, Space, Spin, Table, Tabs, Tag, Upload } from 'antd'
+import { Modal } from '../Modal'
 import { DeleteOutlined, DownloadOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
 import { Popup, SideDrawer } from '../Popup'
 import { SheetHead } from '../Sheet'

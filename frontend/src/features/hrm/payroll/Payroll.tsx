@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Descriptions, Empty, Modal, Popconfirm, Space, Table, Tag } from 'antd'
+import { Alert, App, Button, DatePicker, Descriptions, Empty, Popconfirm, Space, Table, Tag } from 'antd'
+import { Modal } from '../../../components/Modal'
 import { DataTable } from '../../../components/DataTable'
 import { CalculatorOutlined, DownloadOutlined, LockOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'

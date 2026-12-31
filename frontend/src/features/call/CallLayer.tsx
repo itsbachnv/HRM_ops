@@ -1,4 +1,5 @@
-import { App, Modal } from 'antd'
+import { App } from 'antd'
+import { Modal } from '../../components/Modal'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../../api/client'
@@ -10,6 +11,7 @@ import { Avatar } from '../chat/ui'
 import { uploadFiles } from '../chat/upload'
 import { accept, callStart, clearDenied, flip, hang, localStream, remoteStream, toggleCam, toggleMic, useCall, useDenied, type Call } from './engine'
 import { clock } from './text'
+import { useBackClose } from '../../app/history'
 
 /** Hình của một máy. Tạo luồng mới theo từng track, vì Safari không tự cập nhật khi đổi camera. */
 function Vid({ track, flip: mirror, id }: { track?: MediaStreamTrack; flip?: boolean; id?: string }) {
@@ -105,6 +107,7 @@ function Active({ c, big, onBig }: { c: Call; big: boolean; onBig: (v: boolean) 
   const near = lv && <div className="cl-near"><Vid track={lv} flip={!c.back} id="call-near" /></div>
   const note = c.note && c.phase !== 'end' && <p className="cl-note" role="alert">{c.note}</p>
 
+  useBackClose(big && !out, () => onBig(false))
   if (mobile && !big) return createPortal(
     <button className={'cl-mini' + (rv ? ' v' : '') + (out ? ' leaving' : '')} onClick={() => onBig(true)} aria-label={`Về cuộc gọi với ${c.peer.name}`} data-testid="call-mini">
       {rv ? <Vid track={rv} /> : <Ic n="phone" s={18} />}<span>{rv ? '' : c.peer.name.split(' ').pop() + ' · '}{live && !c.weak ? time : c.weak ? 'nối lại…' : 'đang gọi…'}</span>

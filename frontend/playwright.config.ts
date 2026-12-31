@@ -29,7 +29,7 @@ export default defineConfig({
     { name: 'chat', use: desktop, testMatch: /[\/](05|13)-.*\.spec\.ts/, dependencies: ['setup'] },
     { name: 'call', use: desktop, testMatch: /[\/]06-.*\.spec\.ts/, dependencies: ['setup'] },
     { name: 'kho', use: desktop, testMatch: /[\/](0[789]|1[0-2])-.*\.spec\.ts/ },
-    { name: 'giao-dien', use: desktop, testMatch: /[\/]1[45]-.*\.spec\.ts/ },
+    { name: 'giao-dien', use: desktop, testMatch: /[\/]1[458]-.*\.spec\.ts/ },
     { name: 'quyen', use: desktop, testMatch: /[\/]1[67]-.*\.spec\.ts/, dependencies: ['setup'] },
     { name: 'motion', use: desktop, testMatch: /[\/]motion\.spec\.ts/ },
     // Rà bố cục mọi màn ở 4 độ rộng (chạy riêng, cần dữ liệu từ setup): npx playwright test --project=layout

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Form, Input, message, Modal, Select, Space, Tag } from 'antd'
+import { Alert, Button, DatePicker, Form, Input, message, Select, Space, Tag } from 'antd'
+import { Modal } from '../../components/Modal'
 import { NumInput } from '../../components/NumInput'
 import { DataTable } from '../../components/DataTable'
 import dayjs, { type Dayjs } from 'dayjs'

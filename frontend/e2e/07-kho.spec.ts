@@ -9,7 +9,7 @@ const pick = async (p: Page, id: string, t: string, type = false) => {
   if (type) await p.keyboard.type(t)
   await p.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: t }).first().click()
 }
-const scan = async (p: Page, code: string) => { await p.getByTestId('wh-scan').fill(code); await p.keyboard.press('Enter') }
+const scan = async (p: Page, code: string) => { await p.getByTestId('wh-scan').fill(code); await p.getByTestId('wh-scan').press('Enter') }
 const next = async (p: Page, code: string, times: number) => { // mở phiếu mới nhất, bấm bước kế tiếp
   for (let i = 0; i < times; i++) {
     await p.locator('.ant-table-row').first().click()
@@ -87,4 +87,52 @@ test('kho: nhập, xuất, chuyển và tra tồn', async ({ page: p }) => {
   await scan(p, 'H' + u)
   await p.getByText('Lịch sử nhập xuất').click()
   await expect(p.locator('.m-sheet').getByText('−120').or(p.locator('.m-sheet').getByText('-120')).or(p.locator('.m-sheet').getByText('-100')).first()).toBeVisible()
+})
+
+test('kho mới chưa có kệ: tự đặt mã, chọn trùng thì cộng, nhập thẳng vào kho rồi đưa lên kệ sau', async ({ page: p }) => {
+  test.setTimeout(90_000)
+  await login(p, ADMIN_USER, ADMIN_PW)
+  await p.goto('/f/1717')
+  await p.getByTestId('wh-add-site').click()
+  await p.getByTestId('wh-site-name').fill('Kho mới ' + u)
+  await p.getByTestId('wh-site-save').click()
+  await expect(p.locator('.chip.on')).toContainText('Kho mới ' + u)
+  await p.goto('/f/1718')
+  await p.getByRole('button', { name: 'Thêm mặt hàng' }).click()
+  await p.getByTestId('wh-item-name').fill('Trà ' + u)
+  await p.getByTestId('wh-item-save').click()
+  await expect(p.getByTestId('wh-item-save')).toBeHidden()
+  await expect(p.getByText('Trà ' + u).first()).toBeVisible()
+  // Lập phiếu nhập: chọn được ngay, mã do máy đặt
+  await p.goto('/f/1712?doc=new')
+  await pick(p, 'wh-doc-site', 'Kho mới ' + u)
+  await pick(p, 'wh-add-item', 'Trà ' + u, true)
+  await expect(p.getByTestId('wh-line')).toContainText(/VT\d{5}/)
+  // Chọn lại đúng hàng đó: vẫn một dòng, số lượng cộng lên. Cần lô hay chỗ khác thì bấm thêm dòng
+  await pick(p, 'wh-add-item', 'Trà ' + u, true)
+  await expect(p.getByTestId('wh-qty')).toHaveValue('2')
+  await expect(p.getByTestId('wh-line')).toHaveCount(1)
+  // Chưa có kệ: chỗ cất tự là chính kho
+  await expect(p.getByTestId('wh-bare')).toBeVisible()
+  await expect(p.getByTestId('wh-at')).toHaveText(/KHO\d+/)
+  await p.getByTestId('wh-dup').click()
+  await expect(p.getByTestId('wh-at')).toHaveText([/KHO\d+/, /KHO\d+/])
+  await p.getByTestId('wh-doc-submit').click()
+  await expect(p.locator('.ant-drawer-content')).toHaveCount(0)
+  await next(p, '1712', 2)
+  // Thêm kệ khi kho đang có hàng: được, hàng cũ ở lại kho chờ chuyển
+  await p.goto('/f/1717')
+  await p.locator('.chip').filter({ hasText: 'Kho mới ' + u }).click()
+  await p.getByTestId('wh-add-rack').click()
+  await p.getByTestId('wh-unit-code').fill('K1'); await p.getByTestId('wh-unit-save').click()
+  await expect(p.getByTestId('wh-unit-save')).toBeHidden()
+  await p.locator('.wh-node').filter({ hasText: 'Kho mới ' + u }).click()
+  await expect(p.getByText('2 lô còn nằm thẳng trong kho')).toBeVisible()
+  await p.goto('/f/1714?doc=new')
+  await pick(p, 'wh-doc-site', 'Kho mới ' + u)
+  await p.getByTestId('wh-add-lots').click()
+  await p.locator('.m-pop .ant-table-row .ant-checkbox-input').first().check()
+  await p.getByTestId('wh-lots-add').click()
+  await p.getByTestId('wh-auto').click()
+  await expect(p.getByTestId('wh-at').first()).toContainText('K1')
 })

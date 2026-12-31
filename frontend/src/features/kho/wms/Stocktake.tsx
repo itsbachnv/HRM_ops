@@ -20,6 +20,7 @@ import { ScanBar } from './Scan'
 import { useAsk } from './steps'
 import { useCount } from './useCount'
 import { childrenOf, has, isLot, isSerial, place, q4, searchLabel, useConfig, useDrawing, useItems, useSites, useTree, type Item, type Lot, type Unit } from './wh'
+import { useSubs } from '../../../app/history'
 
 const Map3D = lazy(() => import('./Map3D'))
 const CODE = '1715'
@@ -29,9 +30,9 @@ const Diff = ({ v, unit }: { v: number; unit?: string }) => (v ? <b style={{ col
 
 /** 1715 Kiểm kê. `?c=<id>` mở một phiếu, `&k=<id>` mở sẵn một kệ. */
 export function CountPage() {
-  const [sp, setSp] = useSearchParams()
+  const [sp] = useSearchParams(), steps = useSubs()
   const id = Number(sp.get('c')) || 0
-  const open = (c: number | null) => setSp(c ? { c: String(c) } : {})
+  const open = (c: number | null) => (c ? steps.open({ c: String(c) }) : steps.close())
   return id ? <CountView key={id} id={id} onBack={() => open(null)} /> : <CountList onOpen={open} />
 }
 
@@ -126,7 +127,7 @@ function CountView({ id, onBack }: { id: number; onBack: () => void }) {
   const { message } = App.useApp()
   const mobile = useMobile()
   const qc = useQueryClient()
-  const [sp, setSp] = useSearchParams()
+  const [sp] = useSearchParams(), steps = useSubs()
   const c = useCount(id), d = c.data
   const tree = useTree(d?.count.site_id).data
   const units = useMemo(() => tree ?? [], [tree])
@@ -139,7 +140,7 @@ function CountView({ id, onBack }: { id: number; onBack: () => void }) {
   const [flash, setFlash] = useState<number[]>([]) // dòng vừa quét
   const [extra, setExtra] = useState<{ unit: Unit; item?: number; lot?: string; line?: CountLine } | null>(null)
   const g = G?.groups.find((x) => x.id === Number(sp.get('k')))
-  const openRack = (k: number | null, at: number | null = null) => { setCell(at); setSp((o) => { const n = new URLSearchParams(o); if (k) n.set('k', String(k)); else n.delete('k'); return n }, { replace: !!g || !k }) }
+  const openRack = (k: number | null, at: number | null = null) => { setCell(at); const n = new URLSearchParams(sp); if (k) { n.set('k', String(k)); steps.open(n, { replace: !!g }) } else { n.delete('k'); steps.close(n) } }
   const groupOf = (u: number) => G?.groups.find((x) => x.id === u || x.cells.some((y) => y.id === u))
   const places = (add: number[], remove: number[] = []) => c.act.mutateAsync(() => api.post<CountData>(`/wh/counts/${id}/places`, { add, remove }))
   const fin = useFinish()

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useClosing } from '../../app/motion'
+import { useBackClose } from '../../app/history'
 import { useMobile } from '../../app/useMobile'
 import { Ic } from './ic'
 
@@ -20,6 +21,7 @@ export function Full({ title, onClose, onBack, children, footer }: { title: stri
   const box = useRef<HTMLDivElement>(null)
   useEsc(onClose)
   const out = useClosing()
+  useBackClose(!out, onBack ?? onClose)
   // Trả con trỏ ngay khi bắt đầu đóng, không chờ hết hiệu ứng, để không giật con trỏ khỏi ô người dùng vừa chạm
   useEffect(() => {
     if (box.current) box.current.inert = out

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import dayjs from 'dayjs'
 import { useClosing } from '../../app/motion'
+import { useBackClose } from '../../app/history'
 import { useMobile } from '../../app/useMobile'
 import { Content } from './Bubble'
 import { useEsc } from './Full'
@@ -16,6 +17,7 @@ export function Menu({ m, mine, at, actions, onReact, onClose }: { m: Msg; mine:
   const box = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number }>()
   const out = useClosing()
+  useBackClose(!out, onClose)
   // Bảng mở ngay dưới ngón tay đang giữ. Lúc nhấc tay, điện thoại có thể phát thêm một cú bấm vào bảng (nhất là khi hệ điều hành
   // đã giành cử chỉ nhấn giữ), làm bảng đóng ngay. Chỉ nhận cú bấm có lần chạm bắt đầu sau khi bảng mở; detail 0 là bấm bằng phím.
   const fresh = useRef(false)

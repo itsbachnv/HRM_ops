@@ -17,6 +17,7 @@ import { ImportSheet } from './Excel'
 import { ItemDetail, itemLabel, itemTag } from './ItemDetail'
 import { LabelSheet } from './Print'
 import { has, isLot, isSerial, ITEM_KIND, optionsOf, POLICY, q4, TRACKING, useConfig, useItems, type Item } from './wh'
+import { useSubs } from '../../../app/history'
 
 /** 1718 Mặt hàng kho. */
 export function WhItemsPage() {
@@ -31,11 +32,11 @@ export function WhItemsPage() {
   const [print, setPrint] = useState(false)
   const [keys, setKeys] = useState<number[]>([])
   const [view, setView] = useView('1718')
-  const [sp, setSp] = useSearchParams()
-  const id = Number(sp.get('id')) || 0, open = (n: number) => { setSp({ id: String(n) }, { replace: !!id }); window.scrollTo(0, 0) }
+  const [sp] = useSearchParams(), steps = useSubs()
+  const id = Number(sp.get('id')) || 0, open = (n: number) => { steps.open({ id: String(n) }, { replace: !!id }); window.scrollTo(0, 0) }
   const rows = useMemo(() => (q.data ?? []).filter((i) => (!kind || (kind === 'LOW' ? i.is_active && !!i.min_stock && i.total < i.min_stock : i.kind === kind)) && (!kw || has(kw, i.code, i.name, i.barcode, i.category, i.prod_name))), [q.data, kind, kw])
   const picked = (q.data ?? []).filter((i) => keys.includes(i.id))
-  if (id) return <ItemDetail key={id} id={id} onOpen={open} onBack={() => setSp({}, { replace: true })} />
+  if (id) return <ItemDetail key={id} id={id} onOpen={open} onBack={() => steps.close()} />
   return (
     <div style={{ paddingBottom: mobile ? 76 : 0 }}>
       <PageHeader code="1718" title="Mặt hàng kho" desc="Danh mục hàng cất trong kho: cách theo dõi lô hoặc serial, thứ tự xuất và quy cách để tính chỗ cất." actions={<>
@@ -82,7 +83,7 @@ export function ItemForm({ item, start, onClose, onSaved, onDeleted }: { onDelet
   const [busy, setBusy] = useState(false)
   const up = (p: Partial<Item>) => setV((x) => ({ ...x, ...p }))
   const ro = !can('1718', item ? 'E' : 'A')
-  const miss = !v.code?.trim() ? 'Nhập mã hàng' : !v.name?.trim() ? 'Nhập tên hàng' : ''
+  const miss = item && !v.code?.trim() ? 'Nhập mã hàng' : !v.name?.trim() ? 'Nhập tên hàng' : ''
   const done = () => { qc.invalidateQueries({ queryKey: ['sl'] }); return qc.invalidateQueries({ queryKey: ['wh'] }) }
   const save = useMutation({
     mutationFn: () => { const b = { ...v, category: v.category ?? '', barcode: v.barcode ?? '', note: v.note ?? '', code_source: v.code_source ?? '', photo_id: v.photo_id ?? 0 }; return item ? api.put(`/wh/items/${item.id}`, b) : api.post('/wh/items', b) },
@@ -98,7 +99,7 @@ export function ItemForm({ item, start, onClose, onSaved, onDeleted }: { onDelet
       <Button type="primary" disabled={!!miss || busy} loading={save.isPending} onClick={() => save.mutate()} data-testid="wh-item-save">{miss || 'Lưu mặt hàng'}</Button></>}>
       <PhotoInput value={v.photo_id ?? null} shared={item && !item.photo_id ? item.pic : null} disabled={ro} onBusy={setBusy} onChange={(photo_id) => up({ photo_id })} />
       <div className="sl-2">
-        <label className="tv-l">Mã hàng<Input size="large" disabled={ro} maxLength={50} value={v.code} onChange={(e) => up({ code: e.target.value })} data-testid="wh-item-code" /></label>
+        <label className="tv-l">Mã hàng<Input size="large" disabled={ro} maxLength={50} value={v.code} onChange={(e) => up({ code: e.target.value })} placeholder={item ? '' : 'Để trống thì tự đặt mã'} data-testid="wh-item-code" /></label>
         <label className="tv-l">Đơn vị<AutoComplete size="large" disabled={ro} style={{ width: '100%' }} value={v.unit} onChange={(x) => up({ unit: x ?? '' })} options={(cfg?.lists.units ?? []).map((x) => ({ value: x }))} filterOption placeholder="cái, kg, tấm" /></label>
       </div>
       <label className="tv-l">Tên hàng<Input size="large" disabled={ro} maxLength={250} value={v.name} onChange={(e) => up({ name: e.target.value })} data-testid="wh-item-name" /></label>

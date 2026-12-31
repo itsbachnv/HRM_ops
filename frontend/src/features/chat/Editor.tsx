@@ -5,6 +5,7 @@ import { useClosing } from '../../app/motion'
 import { drag, fit, flip, hit, measure, open, paint, render, start, turn, type Edit, type Handle, type Label, type Rect } from './edit'
 import { useEsc } from './Full'
 import { Ic, type IcName } from './ic'
+import { useBackClose } from '../../app/history'
 
 type Item = { key: number; file: File; url: string; edit: Edit | null; past: Edit[]; thumb: string }
 type Mode = 'crop' | 'draw' | 'text' | null
@@ -157,6 +158,7 @@ export function Editor({ files, goods, onClose, onSend }: { files: File[]; goods
     else onClose()
   }
   useEsc(close)
+  useBackClose(!out, close)
   // Khung nằm trong một biểu mẫu: phím và cú bấm ở đây không được lọt xuống biểu mẫu (Esc sẽ đóng luôn cả biểu mẫu)
   const guard = goods ? { onKeyDown: (ev: KE) => { ev.stopPropagation(); if (ev.key === 'Escape') close() }, onClick: (ev: ME) => ev.stopPropagation(), onMouseDown: (ev: ME) => ev.stopPropagation() } : {}
   const remove = (i: number) => { setItems((l) => l.filter((_, j) => j !== i)); setAt((a) => Math.min(i < a ? a - 1 : a, items.length - 2)) }

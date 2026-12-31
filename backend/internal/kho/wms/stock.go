@@ -804,7 +804,7 @@ func itemRow(m map[string]string, v *itemInput) error {
 	return v.check()
 }
 
-var stockColumns = []col{{"site", "Mã kho*", 12}, {"unit", "Mã vị trí*", 16}, {"code", "Mã hàng*", 16}, {"qty", "Số lượng*", 12}, {"lot", "Số lô", 18}, {"expiry", "Hạn dùng", 14}, {"cost", "Đơn giá", 14}, {"serials", "Serial (cách nhau dấu phẩy)", 40}, {"note", "Ghi chú", 30}}
+var stockColumns = []col{{"site", "Mã kho*", 12}, {"unit", "Mã vị trí", 16}, {"code", "Mã hàng*", 16}, {"qty", "Số lượng*", 12}, {"lot", "Số lô", 18}, {"expiry", "Hạn dùng", 14}, {"cost", "Đơn giá", 14}, {"serials", "Serial (cách nhau dấu phẩy)", 40}, {"note", "Ghi chú", 30}}
 
 func (s *Service) stockTemplate(w http.ResponseWriter, r *http.Request) error {
 	if _, err := needAny(r, "1711", "1712"); err != nil {
@@ -881,10 +881,14 @@ func stockRow(ctx context.Context, tx pgx.Tx, m map[string]string) (int64, *line
 		return 0, nil, fmt.Errorf("không có kho “%s”", m["site"])
 	}
 	var ids []int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(array_agg(id),'{}') FROM wh_unit WHERE site_id = $1 AND is_active AND kind <> 'ROOT' AND lower(code) = lower($2)`, site, m["unit"]).Scan(&ids); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(array_agg(id),'{}') FROM wh_unit WHERE site_id = $1 AND is_active AND (kind <> 'ROOT' AND lower(code) = lower($2)
+		OR kind = 'ROOT' AND ($2 = '' OR lower(code) = lower($2)) AND NOT EXISTS (SELECT 1 FROM wh_unit c WHERE c.site_id = $1 AND c.parent_id IS NOT NULL))`, site, m["unit"]).Scan(&ids); err != nil {
 		return 0, nil, err
 	}
 	if len(ids) != 1 {
+		if m["unit"] == "" {
+			return 0, nil, fmt.Errorf("kho %s đã chia khu, kệ nên phải ghi mã vị trí", m["site"])
+		}
 		return 0, nil, fmt.Errorf(map[bool]string{true: "kho %s không có vị trí “%s”", false: "kho %s có nhiều vị trí cùng mã “%s”"}[len(ids) == 0], m["site"], m["unit"])
 	}
 	l.Unit = &ids[0]

@@ -493,7 +493,7 @@ func checkLines(ctx context.Context, tx pgx.Tx, v *docInput, siteKind string, m 
 		if u == nil {
 			return platform.BadRequest("Dòng %d (%s): vị trí cất không thuộc kho nhận", n, it.Code)
 		}
-		if u.kids > 0 || u.Kind == "ROOT" || u.Kind == "RACK" {
+		if u.kids > 0 || u.Kind == "RACK" {
 			return platform.BadRequest("Dòng %d (%s): %s còn vị trí bên trong, chọn đúng ô cất hàng", n, it.Code, u.Code)
 		}
 		if val(l.Slot) < 0 || val(l.Slot) > u.Slots {

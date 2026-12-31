@@ -1,4 +1,5 @@
-import { Alert, Button, Modal, Space } from 'antd'
+import { Alert, Button, Space } from 'antd'
+import { Modal } from './Modal'
 import { CameraOutlined, CloseOutlined, SwapOutlined } from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 

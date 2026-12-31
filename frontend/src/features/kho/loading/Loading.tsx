@@ -1,4 +1,5 @@
-import { App, Button, Checkbox, DatePicker, Empty, Input, Modal, Select, Space, Table, Tag } from 'antd'
+import { App, Button, Checkbox, DatePicker, Empty, Input, Select, Space, Table, Tag } from 'antd'
+import { Modal } from '../../../components/Modal'
 import { DataTable } from '../../../components/DataTable'
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery } from '@tanstack/react-query'

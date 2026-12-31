@@ -1,7 +1,8 @@
 import { TabBar } from 'antd-mobile'
 import { AppstoreOutlined, AppstoreFilled, HomeOutlined, HomeFilled, SearchOutlined, LeftOutlined, KeyOutlined, LogoutOutlined, CloseOutlined, DownOutlined } from '@ant-design/icons'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useGo } from '../app/history'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '../app/auth'
 import { grabKeyboard } from '../app/grabKeyboard'
 import { FeatureSearch } from '../components/FeatureSearch'
@@ -19,7 +20,7 @@ import { ChangePasswordModal } from '../features/system/ChangePassword'
 export function MobileShell({ children }: { children: ReactNode }) {
   const { me, features, logout } = useAuth()
   const loc = useLocation()
-  const nav = useNavigate()
+  const nav = useGo()
   const back = useBack()
   const [pal, setPal] = useState(false)
   const [more, setMore] = useState(false)

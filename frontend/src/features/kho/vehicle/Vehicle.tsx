@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Empty, Input, Modal, Segmented, Select, Space, Spin, Table, Tag, Tooltip, Upload } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Input, Segmented, Select, Space, Spin, Table, Tag, Tooltip, Upload } from 'antd'
+import { Modal } from '../../../components/Modal'
 import { NumInput } from '../../../components/NumInput'
 import { DataTable } from '../../../components/DataTable'
 import { CameraOutlined, CheckOutlined, DownloadOutlined, InboxOutlined, ReloadOutlined, RotateRightOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons'
@@ -17,6 +18,7 @@ import { fdatetime, iso, money, num, VT_STATUS } from '../../../utils/format'
 import { TripForm, type TripPrefill } from '../loading/TripForm'
 import { sg, SuggestInput } from '../../../components/Suggest'
 import { Keep, Swap } from '../../../app/motion'
+import { useSubs } from '../../../app/history'
 
 /** 1501 Tải phiếu cân: chụp/tải ảnh, theo dõi bóc tách. */
 export function UploadPage() {
@@ -198,12 +200,12 @@ const NUM_FIELDS = new Set(['gross_kg', 'tare_kg', 'net_kg', 'unit_price', 'amou
 
 /** 1502 Soát phiếu cân: ảnh bên trái, trường bên phải tô màu theo độ tin cậy. */
 export function ReviewPage() {
-  const [sp, setSp] = useSearchParams()
+  const [sp] = useSearchParams(), steps = useSubs()
   const id = sp.get('id') ? Number(sp.get('id')) : null
   const [status, setStatus] = useState('REVIEW')
   const q = useQuery({ queryKey: ['vt-tickets', status], queryFn: () => api.get<any[]>('/vehicle/tickets' + qs({ status })), refetchInterval: 15000, placeholderData: keepPreviousData })
   const mobile = useMobile()
-  if (id) return <TicketReview id={id} queue={(q.data ?? []).map((t) => t.id)} onGo={(n) => setSp(n ? { id: String(n) } : {})} />
+  if (id) return <TicketReview id={id} queue={(q.data ?? []).map((t) => t.id)} onGo={(n) => (n ? steps.open({ id: String(n) }, { replace: true }) : steps.close())} />
   return (
     <div>
       <PageHeader code="1502" title="Soát phiếu cân" desc="Phiếu chờ soát. Ô đỏ phải kiểm tra (bấm ✓ hoặc sửa) trước khi xác nhận." actions={
@@ -211,12 +213,12 @@ export function ReviewPage() {
       } />
       <Swap k={status} i={['REVIEW', 'CONFIRMED', 'REJECTED'].indexOf(status)} busy={q.isPlaceholderData}><div className={mobile ? 'm-card' : 'card'}>
         {mobile ? (q.data ?? []).map((t) => (
-          <button key={t.id} className="m-row" onClick={() => setSp({ id: String(t.id) })}>
+          <button key={t.id} className="m-row" onClick={() => steps.open({ id: String(t.id) })}>
             <div className="mid"><div className="tt">{t.ticket_no || `Phiếu #${t.id}`}</div><div className="st">{t.vehicle_plate || '—'} · {fdatetime(t.weigh_time)}</div></div>
             <div className="rt">{t.waiting ? <StatusTag map={VT_STATUS} v="WAITING" /> : t.issue_count > 0 ? <Tag color="red">{t.issue_count} lỗi</Tag> : <StatusTag map={VT_STATUS} v={t.status} />}</div>
           </button>
         )) : (
-          <Table rowKey="id" size="middle" loading={q.isFetching} dataSource={q.data ?? []} onRow={(t) => ({ onClick: () => setSp({ id: String(t.id) }), style: { cursor: 'pointer' } })} columns={[
+          <Table rowKey="id" size="middle" loading={q.isFetching} dataSource={q.data ?? []} onRow={(t) => ({ onClick: () => steps.open({ id: String(t.id) }), style: { cursor: 'pointer' } })} columns={[
             { title: '#', dataIndex: 'id', width: 70 },
             { title: 'Mã phiếu', dataIndex: 'ticket_no' },
             { title: 'Biển số', dataIndex: 'vehicle_plate' },

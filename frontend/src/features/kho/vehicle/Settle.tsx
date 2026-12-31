@@ -1,4 +1,5 @@
-import { Alert, App, Button, DatePicker, Empty, Image, Input, Modal, Segmented, Select, Space, Table, Tag, Tooltip } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Image, Input, Segmented, Select, Space, Table, Tag, Tooltip } from 'antd'
+import { Modal } from '../../../components/Modal'
 import { NumInput } from '../../../components/NumInput'
 import { DataTable } from '../../../components/DataTable'
 import { CheckOutlined, DownloadOutlined, LockOutlined, UnlockOutlined, WarningOutlined } from '@ant-design/icons'
